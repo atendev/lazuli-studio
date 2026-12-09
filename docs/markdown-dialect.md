@@ -90,11 +90,23 @@ An Annotation is Obsidian's comment, `%%note%%`, and may span lines. A `%%` pair
 
 ### Text inside a note
 
-Obsidian closes a comment at the first `%%` after the opening one and has no escape. Lazuli writes note text so that rule always finds the right end:
+Obsidian closes a comment at the first `%%` after the opening one and has no escape. Lazuli encodes note text so that the written body never holds two `%` side by side and never touches a delimiter with a `%`. Then Obsidian's rule always finds the right end. This is Lazuli's own encoding, not an Obsidian escape; Obsidian shows the encoded text as written while editing.
 
-- A `%%` inside the note is written `%\%`. Lazuli shows it as `%%`. This is Lazuli's own encoding, not an Obsidian escape; Obsidian shows `%\%` as written while editing.
-- A note that starts or ends with `%` gets one space between that `%` and the delimiter: a note `50%` is written `%%50% %%`, not `%%50%%%`. When reading, Lazuli drops one space that sits between a delimiter and a `%`.
-- A note from elsewhere that contains `%%` ends at the first `%%`, as in Obsidian.
+Writing, in this order:
+
+1. **Backslashes before a `%` are doubled.** Every run of `\` directly before a `%` is written twice as long. A literal `%\%` in a note is written `%\\%`.
+2. **Adjacent `%` get a separator.** One `\` goes between every two `%` that are side by side. `%%` is written `%\%`; `%%%` is written `%\%\%`.
+3. **Padding at the ends.** If the note starts with optional spaces and then a `%`, one space goes after the opening `%%`. If it ends with a `%` and optional spaces, one space goes before the closing `%%`. A note `50%` is written `%%50% %%`, not `%%50%%%`.
+
+Reading reverses it:
+
+1. If the body starts with one or more spaces and then a `%`, one space is dropped. If it ends with a `%` and one or more spaces, one space is dropped.
+2. Each run of `\` directly before a `%` is decoded. If the run is odd and has a `%` directly before it, one `\` is a separator and is dropped; the rest is halved. If the run is even, it is halved. `%\%` reads `%%`, `%\%\%` reads `%%%`, `%\\%` reads `%\%`.
+3. Any other run, such as an odd run with no `%` before it, cannot come from Lazuli and is shown as written. If the writer edits that note, it is encoded from what is shown.
+
+Examples, note text then written form: `50%` → `%%50% %%`; `a%%b` → `%%a%\%b%%`; `a%%%b` → `%%a%\%\%b%%`; `a%\%b` → `%%a%\\%b%%`; ` %x` → `%%  %x%%`.
+
+A note from elsewhere that contains `%%` ends at the first `%%`, as in Obsidian.
 
 ## Emphasis inside HTML
 
@@ -108,7 +120,7 @@ Lazuli writes inline footnotes, `^[note text]`, at the anchor. Nothing needs ren
 
 - Lazuli writes Obsidian's shortest form, `[[Name]]`, where Name is the Document's file name without `.md`.
 - When two Documents in the Project share a name, Lazuli writes the shortest **path ending** that is unique in the Project: the file name plus as few of its parent folders as needed, counted from the file upwards. With `Draft/Part 1/Chapter 1.md` and `Draft/Part 2/Chapter 1.md`, the link is `[[Part 2/Chapter 1]]`, not `[[Draft/Part 2/Chapter 1]]`. If no path ending is unique short of the full path, the link is the full path from the Project folder.
-- Resolution, in order: a unique file name in the Project, then a unique path ending in the Project. A link that matches more than one Document resolves to the one with the shortest path and is flagged as ambiguous. A full path from the Project folder is a path ending too, and it always resolves to its own Document: any other match ends the same way and so has a longer path. A link that matches nothing is shown as a missing link and kept.
+- Resolution, in order: an exact full path from the Project folder, then a unique file name in the Project, then a unique path ending in the Project. So a full path Lazuli writes always reaches its own Document, even when it is also the ending of a deeper path: with `A/B.md` and `X/A/B.md`, `[[A/B]]` is `A/B.md` and `[[X/A/B]]` is the other. A link that still matches more than one Document resolves to the one with the shortest path, then the first path in code-point order, and is flagged as ambiguous. A link that matches nothing is shown as a missing link and kept. A link that matches nothing is shown as a missing link and kept.
 - Uniqueness counts only the Project's Documents. Obsidian resolves against the whole vault, so a name shared with a note outside the Project can resolve differently there (see Open checks).
 - Heading links `[[Name#Heading]]` and display text `[[Name|text]]` follow Obsidian.
 
@@ -157,6 +169,6 @@ Every form stays readable even in the worst case: if Obsidian strips `<u>`, the 
 - `==🔵anchor==%%note%%` renders as a coloured highlight with a hidden note.
 - Obsidian resolves a path-ending link such as `[[Part 2/Chapter 1]]` to the same Document when the Project sits deep inside a vault, and when a note outside the Project shares the name.
 - Obsidian's rename link update leaves the Lazuli forms intact.
-- A note containing `%\%`, or written as `%%50% %%`, stays one comment in Obsidian and does not end early.
+- A note containing `%\%`, `%\%\%` or `%\\%`, or written as `%%50% %%`, stays one comment in Obsidian and does not end early. The encoding itself was checked by script: every note of up to seven characters drawn from `%`, `\`, space and a letter decodes to itself and holds no `%%` in its body.
 - `* * *` with spaces renders as a rule. CommonMark allows it (https://spec.commonmark.org/0.31.2/#thematic-breaks); Obsidian's help shows only the unspaced forms.
 - Obsidian's help says inline footnotes render in Reading view only, but the fetched page did not show their syntax. Confirm `^[note text]` is the form Obsidian reads. If it is not, footnotes fall back to reference form `[^1]` with stable numbers, and the ticket goes back to the user.

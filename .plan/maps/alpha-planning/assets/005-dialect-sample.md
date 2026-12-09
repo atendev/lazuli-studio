@@ -63,6 +63,10 @@ A note with an escaped pair: %%50%\% of readers skip this%%.
 
 A note ending in a percent sign: %%raise it 50% %%.
 
+A note with three percent signs, a%%%b: %%a%\%\%b%%.
+
+A note with a literal %\% in it: %%a%\\%b%%.
+
 ## Footnotes
 
 The ship sank in 1852.^[Some records say 1853.] Nobody survived.
