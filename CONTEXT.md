@@ -57,6 +57,16 @@ Obsidian's six highlight colours (red, orange, yellow, green, blue, purple), eac
 A break between scenes inside one Document, stored as `* * *`.
 _Avoid_: separator (a compile setting in Scrivener)
 
+**Word count**:
+The number of words a reader would see in a Document. Frontmatter, Markdown marks, link targets and the notes of Annotations and Comments do not count; footnote text does.
+
+**Focus mode**:
+A full-screen way of writing that hides everything but the open Document's text.
+_Avoid_: composition mode (Scrivener's name for it), distraction-free mode
+
+**Inspector**:
+The right-hand panel that shows an Item's synopsis, metadata and notes.
+
 ## Relationships
 
 - A **Project** has exactly one **Manuscript**, one **Research** section and one **Trash**.

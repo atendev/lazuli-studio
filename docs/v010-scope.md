@@ -1,0 +1,104 @@
+# v0.1.0 feature scope
+
+Decided with the user on 2026-12-09 in the v0.1.0 feature scope ticket (`.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md`). This page lists what the v0.1.0 app window ships. The alpha-build map turns it into build tickets.
+
+Each part is marked **v0.1.0**, **later** or **out**. "Later" means a later release, with no version chosen yet. "Out" means it is outside the plan's scope (see the map's Out of scope).
+
+Already settled before this ticket: native Projects only, New Project with one blank template (Manuscript, Research, Trash), open, Binder add, rename, reorder and trash, Markdown editing in the CodeMirror 6 live preview, and atomic saves.
+
+## Window
+
+| Part | Scope | Detail |
+|---|---|---|
+| Title bar | v0.1.0 | The OS title bar, showing the Project name. Tauri window decorations stay on. No custom title bar. |
+| Menu bar | v0.1.0 | A native menu bar built with Tauri's menu API. Contents below. |
+| Toolbar | later | No toolbar in v0.1.0. The design's Compile button arrives with compile. |
+| Windows | v0.1.0 | One window per Project, several Projects open at once. New Project and Open Project open a new window. If the start screen is showing, its window is reused. Opening a Project that is already open brings its window forward. Closing the last window quits. |
+| Launch | v0.1.0 | Reopens every Project that was open when Lazuli last quit. The start screen shows when nothing reopens, including when every reopen fails. A Project that fails to reopen shows the open failed dialog. |
+| Restore on reopen | v0.1.0 | The open Document, its cursor and scroll position, Binder folder expansion, window size and Binder width. The project format ticket decides where this state is stored. |
+
+### Menus
+
+- **File**: New Project, Open Project, Open Recent, New Document, New Folder, Close Window, Quit.
+- **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Rename, Move to Trash, Empty Trash.
+- **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
+- **Help**: About Lazuli.
+
+Save-related items (Save, Close with unsaved changes) depend on the save model in the core architecture ticket and are not fixed here.
+
+## Binder
+
+| Part | Scope | Detail |
+|---|---|---|
+| Rows | v0.1.0 | Icon and title only. |
+| Resize | v0.1.0 | Drag the edge to change the width. |
+| Hide | v0.1.0 | View > Hide Binder, with a shortcut. Focus mode also hides it. |
+| Word count per row | later | Comes with targets and the outline. |
+| Vault link rows and badge | out | Obsidian integration. |
+
+## Editor
+
+| Part | Scope | Detail |
+|---|---|---|
+| Panes | v0.1.0 | One pane, one Document. Selecting a Folder or a file the editor can't show gives an empty state. |
+| Breadcrumb | v0.1.0 | Above the editor, the Document's Binder path, such as "Part one / 02 Grinding". |
+| View tabs (Text, Corkboard, Outline) | later | Arrive with the corkboard and outline. |
+| Find and replace | v0.1.0 | In the open Document only: Ctrl+F finds, Ctrl+H replaces. A themed CodeMirror search panel. |
+| Project-wide search | later | |
+| Split editor | later | One pane until the core save model is proven. Two panes on the same file raise sync questions. |
+| Scrivenings | later | Needs a multi-Document view and per-file saves. |
+| Corkboard | later | Needs storage for synopsis, label and status. |
+| Outline | later | Same reason as the corkboard. |
+
+## Inspector
+
+| Part | Scope | Detail |
+|---|---|---|
+| Inspector panel | later | No right-hand panel in v0.1.0. Frontmatter is edited through the editor's Properties pill. |
+| Synopsis, metadata (label, status, target), notes, snapshots | later | Their storage is part of the roadmap after v0.1.0. |
+| Linked vault notes | out | Obsidian integration. |
+
+## Status bar
+
+| Part | Scope | Detail |
+|---|---|---|
+| Document word count | v0.1.0 | Left side. Counts as described under Word count. Updates live as the writer types. |
+| Save state | v0.1.0 | Right side, in text, never animated. The values come from the save model in the core architecture ticket. |
+| Selection count, character count | later | |
+| Session words | later | |
+| Target progress, Manuscript total | later | Comes with targets. |
+| Vault sync state | out | Obsidian integration. |
+
+### Word count
+
+A Document's word count is the words a reader would see. It skips the frontmatter, Markdown marks, link targets (the display text counts) and the note text of Annotations and Comments (`%%…%%`). Inline footnote text (`^[…]`) counts. The core architecture ticket decides whether the UI or the core counts.
+
+## Focus mode
+
+| Part | Scope | Detail |
+|---|---|---|
+| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides the Binder and status bar. Esc leaves. |
+| Esc hint | v0.1.0 | "Esc to leave focus mode" shows on entry, then fades. |
+| Footer | v0.1.0 | A faint footer with the Document word count only. |
+| Session words in the footer | later | |
+| Typewriter scrolling, dimming other paragraphs, custom backgrounds | later | |
+
+## Command palette
+
+| Part | Scope | Detail |
+|---|---|---|
+| Command palette (Ctrl+K) | later | v0.1.0 uses the menu bar and shortcuts. |
+| Vault notes group | out | Obsidian integration. |
+
+## Settings and theme
+
+| Part | Scope | Detail |
+|---|---|---|
+| Settings window | later | No settings window in v0.1.0. |
+| Theme | v0.1.0 | Follows the OS by default. View > Theme overrides it with System, Light or Dark. Lazuli remembers the choice for all windows. |
+| Editor text size | v0.1.0 | View > Zoom in, Zoom out and Actual size, remembered for all windows. |
+| Editor font choice | later | Goes with the settings window. |
+
+## Screens
+
+`docs/needed-screens.md` lists the screens this scope needs, each in light and dark.

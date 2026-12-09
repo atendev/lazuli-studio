@@ -12,5 +12,18 @@ Which parts of the app window does v0.1.0 ship, and which features in each? Sett
 
 ## Done when
 
-- [ ] Each panel and feature is marked v0.1.0, later, or out.
-- [ ] `docs/needed-screens.md` matches the list: v0.1.0 rows confirmed, others marked later.
+- [x] Each panel and feature is marked v0.1.0, later, or out.
+- [x] `docs/needed-screens.md` matches the list: v0.1.0 rows confirmed, others marked later.
+
+## Answer
+
+Decided with the user in a three-round grilling, 2026-12-09. The full list is [docs/v010-scope.md](../../../../docs/v010-scope.md). Decision report and audit: [assets/007-v010-feature-scope-report.md](../assets/007-v010-feature-scope-report.md).
+
+- **v0.1.0 ships:** the OS title bar and a native menu bar (File, Edit, View, Help); one window per Project, several open at once, a Project already open comes forward, closing the last window quits, launch reopens every Project open at quit; restore of the open Document, cursor, scroll, Binder folds, window size and Binder width; a Binder with icon and title rows that can be resized and hidden; a breadcrumb above one editor pane; find and replace in the open Document; a status bar with the Document word count and save state; basic focus mode (full screen, fading Esc hint, faint Document word count footer); theme that follows the OS with a View menu override (System, Light, Dark); zoom for editor text size.
+- **Word count** counts what a reader sees: no frontmatter, Markdown marks, link targets or `%%` notes; footnote text counts.
+- **Later:** inspector (synopsis, metadata, notes, snapshots), corkboard, outline, view tabs, Scrivenings, split editor, command palette, settings window, editor font choice, project-wide search, session words, targets, selection and character counts, Binder word counts, toolbar and Compile button, typewriter scrolling and dimming.
+- **Out** (Obsidian integration, already out of scope): linked vault notes, vault sync state, the palette's vault notes group, vault link rows in the Binder.
+- **Left to other tickets:** the save state's values and the save menu items (core architecture), where restore state is stored (project format), and whether the core or the UI counts words (core architecture).
+- **Screens:** `docs/needed-screens.md` adds the v0.1.0 app window, v0.1.0 focus mode, the find and replace bar and the About dialog as v0.1.0, and marks the full app window, corkboard, outline, full focus mode, inspector, Scrivenings, split editor, command palette, settings window and project search as later.
+
+Excluded: a custom title bar, a single-window app, a settings window in v0.1.0, and pulling synopsis, label and status storage into v0.1.0.

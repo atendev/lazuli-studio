@@ -4,21 +4,27 @@ This is the running list of screens and dialogs to design while the backend gets
 
 Status values: `done`, `in progress`, `needed`, `later`.
 
-The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. The v0.1.0 feature scope ticket settles which panels of the app window (inspector, status bar, focus mode and others) ship in v0.1.0.
+The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
 
 ## Designed
 
-| Screen | Canvas file | Status |
-|---|---|---|
-| App window (binder, editor, inspector, status bar) | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
-| Corkboard | `Corkboard.dc.html`, `CorkboardDark.dc.html` | done |
-| Outline | `Outline.dc.html`, `OutlineDark.dc.html` | done |
-| Focus mode | `FocusMode.dc.html`, `FocusModeDark.dc.html` | done |
+| Screen | Release | Canvas file | Status |
+|---|---|---|---|
+| App window, full (custom title bar with Compile, binder with word counts, view tabs, inspector, status bar with session, target and vault sync) | later | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
+| Corkboard | later | `Corkboard.dc.html`, `CorkboardDark.dc.html` | done |
+| Outline | later | `Outline.dc.html`, `OutlineDark.dc.html` | done |
+| Focus mode, full (footer with session words) | later | `FocusMode.dc.html`, `FocusModeDark.dc.html` | done |
+
+The full app window and focus mode designs are the later target. v0.1.0 needs the cut-down versions listed below.
 
 ## To design
 
 | Screen | Release | Why it is needed | Spec source | Status |
 |---|---|---|---|---|
+| App window, v0.1.0 (OS title bar and native menu bar, binder with icon and title rows, binder resized and hidden, breadcrumb above one editor pane, no view tabs, no inspector, status bar with Document words and save state) | v0.1.0 | The v0.1.0 window is a cut-down version of the full design. | `docs/v010-scope.md` | needed |
+| Focus mode, v0.1.0 (Esc hint that fades, faint footer with the Document word count only) | v0.1.0 | v0.1.0 ships basic focus mode without session words. | `docs/v010-scope.md` | needed |
+| Find and replace bar (themed CodeMirror search panel: find, replace, match case, next, previous, replace all) | v0.1.0 | v0.1.0 finds and replaces in the open Document. | `docs/v010-scope.md` | needed |
+| About dialog (name, version, licence) | v0.1.0 | Help > About Lazuli. | `docs/v010-scope.md` | needed |
 | Start screen (recent projects, New project, Open project) | v0.1.0 | The first window when no project is open. | PRJ-L | needed |
 | New project dialog (name, location, blank template) | v0.1.0 | v0.1.0 creates projects from one blank template. | ADR 0001 | needed |
 | Open failed dialog (not a Lazuli project, damaged `.lazuli/` data, newer format version) | v0.1.0 | Opening can fail, and the writer needs to know why. | Format ticket | needed |
@@ -34,6 +40,12 @@ The Release column says which build first needs the screen. A `?` means a ticket
 | Footnotes (inline footnote marker and its popover or margin view) | later | Footnotes are kept but not rendered in v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
 | Editor prototypes (two or more ways of writing Markdown) | v0.1.0 | The editor feel prototype ticket builds throwaway versions to compare. No polished design needed yet. | Editor ticket | later |
 | Import from Scrivener (pick `.scriv`, progress, import report) | v0.2.0 | The importer is v0.2.0. | IMP, ADR 0001 | later |
+| Inspector (synopsis, metadata, notes, snapshots) | later | Inspector is later; the full app window design already shows it. Linked vault notes are out. | `docs/v010-scope.md` | later |
+| Scrivenings view (several Documents as one scroll) | later | Scrivenings is later. | `docs/v010-scope.md` | later |
+| Split editor (two panes) | later | The split editor is later. | `docs/v010-scope.md` | later |
+| Command palette (documents and commands) | later | The palette is later. The Components canvas covers the component; the vault notes group is out. | `docs/v010-scope.md` | later |
+| Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
+| Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
 | Template picker | later | Comes after the user's own templates. | | later |
 | Close with unsaved changes prompt | later | Depends on the save model. | PRJ-L | later |
 
