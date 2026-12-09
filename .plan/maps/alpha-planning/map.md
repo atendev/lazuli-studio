@@ -19,6 +19,9 @@ A build-ready plan for Lazuli v0.1.0: scope, format, editor engine, architecture
 
 ## Decisions so far
 
+- [Obsidian conventions research](./tickets/003-obsidian-conventions-research.md) — flat frontmatter with Obsidian types; no Documents under `.lazuli/`; safe file names; Lazuli must survive Obsidian rewriting files at any time.
+- [Tauri platform research](./tickets/006-tauri-platform-research.md) — pinned tauri-specta plus channels; temp file, persist, fsync; watch parent folders; build Linux packages on Ubuntu 22.04; webview text input still unverified.
+
 ## Not yet specified
 
 - Scrivener importer (v0.2.0): RTF to Markdown pipeline, what maps and what goes in the import report, the import screen. Depends on the Markdown dialect ticket.

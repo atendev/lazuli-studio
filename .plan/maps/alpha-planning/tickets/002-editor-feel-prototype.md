@@ -11,5 +11,6 @@ What should writing in Lazuli feel like, and which editor engine delivers it? Th
 ## Done when
 
 - [ ] Two or more throwaway editors run on the same sample chapter (typing, bold and italic, headings, a footnote, a comment, a wikilink, frontmatter hidden).
+- [ ] The editors run inside a Tauri window on Linux (WebKitGTK), and IME, spellcheck and scrolling on a 10k-word chapter are checked there.
 - [ ] The user has tried each and picked one.
 - [ ] The decision records the engine, how much syntax shows and when, and what a save does to unchanged lines.
