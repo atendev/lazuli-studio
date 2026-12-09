@@ -1,0 +1,70 @@
+{
+  "engine": {
+    "cm": {
+      "coldMountMs": [
+        27,
+        29,
+        30,
+        30,
+        30
+      ],
+      "domNodes": 40,
+      "docChars": 55226,
+      "typingSyncMiddle": {
+        "median": 4,
+        "p95": 6,
+        "max": 10
+      },
+      "typing": {
+        "median": 32,
+        "p95": 34,
+        "max": 35
+      },
+      "scroll": {
+        "totalPx": 40029,
+        "medianFrameMs": 17,
+        "p95FrameMs": 18,
+        "worstFrameMs": 20
+      },
+      "spellcheckAttr": "true",
+      "contentEditable": "true",
+      "fidelityUneditedIdentical": true
+    },
+    "tt": {
+      "coldMountMs": [
+        162,
+        55,
+        68,
+        62,
+        61
+      ],
+      "domNodes": 352,
+      "docChars": 55223,
+      "typingSyncMiddle": {
+        "median": 2,
+        "p95": 4,
+        "max": 5
+      },
+      "typing": {
+        "median": 32,
+        "p95": 33,
+        "max": 33
+      },
+      "scroll": {
+        "totalPx": 38262,
+        "medianFrameMs": 16,
+        "p95FrameMs": 17,
+        "worstFrameMs": 18
+      },
+      "spellcheckAttr": "true",
+      "contentEditable": "true",
+      "fidelityUneditedIdentical": false
+    }
+  },
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15",
+  "inTauri": true,
+  "webview": {
+    "spellCheckingEnabled": true,
+    "spellCheckingLanguages": []
+  }
+}
