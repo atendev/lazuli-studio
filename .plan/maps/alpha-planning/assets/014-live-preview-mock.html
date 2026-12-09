@@ -1,0 +1,416 @@
+<title>Lazuli live preview choices</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Layout: a single reading column of questions; each option is a card with the light editor pane on top and the dark pane below. */
+:root {
+  --pg-bg: #f7f8fa;
+  --pg-surface: #ffffff;
+  --pg-fg: #1b1d22;
+  --pg-muted: #585e69;
+  --pg-line: #e3e6eb;
+  --pg-accent: #2450b8;
+  --pg-accent-subtle: #e8edfa;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ms: "Literata", "Source Serif 4", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pg-bg: #16181c; --pg-surface: #1b1e23; --pg-fg: #e6e8ec; --pg-muted: #a3a9b4;
+    --pg-line: #2a2e35; --pg-accent: #8aa6f5; --pg-accent-subtle: #1e2a4a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --pg-bg: #16181c; --pg-surface: #1b1e23; --pg-fg: #e6e8ec; --pg-muted: #a3a9b4;
+  --pg-line: #2a2e35; --pg-accent: #8aa6f5; --pg-accent-subtle: #1e2a4a; color-scheme: dark;
+}
+
+/* Lazuli semantic tokens, copied from design-system/tokens.css, pinned per pane */
+.lzl {
+  --lz-bg-page: #ffffff; --lz-bg-raised: #ffffff; --lz-bg-hover: rgba(27,29,34,0.05);
+  --lz-text-primary: #1b1d22; --lz-text-secondary: #585e69; --lz-text-tertiary: #646a75;
+  --lz-text-link: #2450b8; --lz-accent: #2450b8; --lz-accent-text: #1d43a0;
+  --lz-border-subtle: #e3e6eb; --lz-border-default: #cdd1d9;
+  --lz-warning-subtle: #fdf3dc; --lz-selection-text: rgba(58,98,212,0.22);
+  --lz-highlight-search: rgba(229,180,84,0.45);
+  --lz-shadow-md: 0 4px 12px rgba(16,20,28,0.08), 0 1px 3px rgba(16,20,28,0.06);
+  --hl-lemon: rgba(246, 222, 92, 0.45);
+  --hl-stroke: rgba(240, 206, 60, 0.55);
+  color-scheme: light;
+}
+.lzd {
+  --lz-bg-page: #1b1e23; --lz-bg-raised: #23262c; --lz-bg-hover: rgba(230,232,236,0.06);
+  --lz-text-primary: #e6e8ec; --lz-text-secondary: #a3a9b4; --lz-text-tertiary: #8a909b;
+  --lz-text-link: #8aa6f5; --lz-accent: #3a62d4; --lz-accent-text: #afc2f8;
+  --lz-border-subtle: #24272d; --lz-border-default: #2a2e35;
+  --lz-warning-subtle: #3a2f17; --lz-selection-text: rgba(138,166,245,0.28);
+  --lz-highlight-search: rgba(229,180,84,0.35);
+  --lz-shadow-md: 0 4px 12px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.3);
+  --hl-lemon: rgba(232, 204, 74, 0.24);
+  --hl-stroke: rgba(232, 204, 74, 0.38);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font-ui);
+  font-size: 14px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 1120px; margin: 0 auto; display: grid; gap: 56px; }
+header { display: grid; gap: 10px; max-width: 760px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 18px; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--pg-muted); font-size: 15px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pg-muted); }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+
+section.q { display: grid; gap: 16px; }
+.qhead { display: grid; gap: 6px; max-width: 760px; }
+.qhead p { color: var(--pg-muted); }
+.opts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.opts.wide { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.opt { background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.opt.rec { border-color: var(--pg-accent); box-shadow: 0 0 0 1px var(--pg-accent); }
+.optlabel { padding: 12px 14px 10px; display: grid; gap: 3px; }
+.optlabel .name { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.optlabel .desc { color: var(--pg-muted); font-size: 13px; }
+.badge { font-size: 11px; font-weight: 600; color: var(--pg-accent); background: var(--pg-accent-subtle); border-radius: 999px; padding: 1px 8px; }
+.letter { font-family: var(--font-mono); font-size: 12px; color: var(--pg-muted); }
+
+/* Editor pane */
+.pane { background: var(--lz-bg-page); color: var(--lz-text-primary); font-family: var(--font-ms);
+  font-size: 16px; line-height: 1.65; padding: 16px 20px; border-top: 1px solid var(--pg-line); position: relative; min-width: 0; overflow-wrap: anywhere; }
+.pane p + p, .pane p + .blk, .pane .blk + p, .pane .blk + .blk { margin-top: 0.7em; }
+.tag { position: absolute; top: 6px; right: 10px; font-family: var(--font-ui); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--lz-text-tertiary); }
+
+/* Kept source styles: .k = syntax characters, .kw = the writer's words inside a kept form */
+.s-plain .k, .s-plain .kw { }
+.s-muted .k, .s-muted .kw { color: var(--lz-text-tertiary); }
+.s-mono .k, .s-mono .kw { font-family: var(--font-mono); font-size: 0.84em; color: var(--lz-text-secondary); }
+.s-hybrid .k { font-family: var(--font-mono); font-size: 0.84em; color: var(--lz-text-tertiary); }
+.s-hybrid .kw { color: var(--lz-text-secondary); }
+
+/* Rendered forms */
+.hl { background: var(--hl-lemon); border-radius: 2px; padding: 0 1px; }
+.hl-a .hl { background: var(--lz-warning-subtle); }
+.hl-b .hl { background: var(--hl-lemon); }
+.hl-c .hl { background: linear-gradient(transparent 58%, var(--hl-stroke) 58%); border-radius: 0; }
+.search { background: var(--lz-highlight-search); border-radius: 2px; }
+.sel { background: var(--lz-selection-text); }
+.dlink { color: var(--lz-text-link); text-decoration: none; }
+.missing { color: var(--lz-text-tertiary); text-decoration: underline dashed; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.xlink { color: var(--lz-text-link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.caret { display: inline-block; width: 2px; height: 1.15em; background: var(--lz-accent); vertical-align: -0.2em; margin: 0 -1px; }
+.mk { font-family: var(--font-mono); font-size: 0.84em; color: var(--lz-text-tertiary); }
+.s-plain .mk { font-family: inherit; font-size: inherit; color: inherit; }
+.s-muted .mk { font-family: inherit; font-size: inherit; }
+.s-mono .mk { color: var(--lz-text-secondary); }
+h3.mh { font-family: var(--font-ms); font-weight: 600; font-size: 1.3em; line-height: 1.3; margin: 0 0 0.4em; }
+ul.ml { margin: 0; padding: 0; list-style: none; }
+ul.ml li { display: grid; grid-template-columns: 1.4em 1fr; }
+ul.ml li .b { color: var(--lz-text-secondary); }
+ul.ml ul.ml { grid-column: 2; }
+blockquote.mq { margin: 0; padding-left: 14px; border-left: 3px solid var(--lz-border-default); color: var(--lz-text-secondary); }
+.brk { text-align: center; color: var(--lz-text-tertiary); margin: 0.9em 0; }
+.brk-a { letter-spacing: 0.9em; padding-left: 0.9em; }
+.brk-b hr { width: 72px; margin: 0 auto; border: 0; border-top: 1px solid var(--lz-border-default); position: relative; top: 0.35em; }
+.brk-b { height: 1.65em; }
+.brk-c { font-size: 1.1em; }
+
+/* Block source styles */
+.blk { min-width: 0; }
+.b-panel .blk.src { background: var(--lz-bg-hover); border-radius: 4px; padding: 8px 12px; }
+.b-rule .blk.src { border-left: 2px dotted var(--lz-border-default); padding-left: 12px; }
+.blk.src .tbl { white-space: pre; overflow-x: auto; display: block; }
+.b-panel .tbl, .b-rule .tbl { font-family: var(--font-mono); font-size: 0.82em; color: var(--lz-text-secondary); line-height: 1.6; }
+.b-none .tbl { color: var(--lz-text-secondary); }
+
+/* UI pieces inside the editor */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 12px; color: var(--lz-text-secondary); border: 1px solid var(--lz-border-default); border-radius: 999px; padding: 2px 10px; }
+.tipwrap { position: relative; }
+.tip { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 2; white-space: nowrap; font-family: var(--font-ui); font-size: 12px; line-height: 1.4; color: var(--lz-text-primary); background: var(--lz-bg-raised); border: 1px solid var(--lz-border-default); border-radius: 6px; padding: 5px 9px; box-shadow: var(--lz-shadow-md); }
+.img { display: block; margin: 0.5em 0 0; width: 100%; max-width: 300px; aspect-ratio: 300 / 140; border-radius: 4px; background:
+  linear-gradient(180deg, rgba(58,98,212,0.35), rgba(58,98,212,0.08) 60%, rgba(120,110,90,0.25) 61%, rgba(120,110,90,0.4)); }
+.imgcap { font-family: var(--font-ui); font-size: 11px; color: var(--lz-text-tertiary); }
+.curline { background: var(--lz-bg-hover); margin: 0 -20px; padding: 0 20px; }
+
+/* Composite */
+.composite { display: grid; gap: 0; border: 1px solid var(--pg-line); border-radius: 10px; overflow: hidden; }
+.composite .pane { font-size: 17px; padding: 28px clamp(16px, 5vw, 56px); border-top: 0; }
+.composite .pane + .pane { border-top: 1px solid var(--pg-line); }
+.composite .col { max-width: 62ch; margin: 0 auto; }
+.composite .curline { margin: 0 calc(-1 * clamp(16px, 5vw, 56px)); padding: 0 clamp(16px, 5vw, 56px); }
+
+details { background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 10px; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+summary:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 3px; border-radius: 4px; }
+.mx { overflow-x: auto; margin-top: 12px; }
+table.matrix { border-collapse: collapse; width: 100%; font-size: 13px; }
+.matrix th, .matrix td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--pg-line); vertical-align: top; }
+.matrix th { font-weight: 600; color: var(--pg-muted); font-size: 12px; }
+.st { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.st.r { background: var(--pg-accent-subtle); color: var(--pg-accent); }
+.st.p { background: rgba(229,180,84,0.2); color: var(--pg-fg); }
+.st.s { background: var(--pg-line); color: var(--pg-fg); }
+.answer { background: var(--pg-surface); border: 1px solid var(--pg-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.answer ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Live preview scope, v0.1.0 · four visual choices</div>
+  <h1>How kept Markdown and rendered forms look in the editor</h1>
+  <p class="lede">What renders and what stays as source is settled (table below). These four choices decide how it looks. Each option shows the light theme on top and the dark theme below. The recommended option has a blue outline, and the last section puts all four recommendations together on one page.</p>
+</header>
+
+<details>
+  <summary>What v0.1.0 renders and what it keeps as source</summary>
+  <div class="mx">
+  <table class="matrix">
+    <thead><tr><th>Form</th><th>v0.1.0</th><th>What the writer sees</th></tr></thead>
+    <tbody>
+      <tr><td>Emphasis, bold, strike, underline, inline code, headings (ATX and setext), block quote, scene break, default highlight, Document link, external link, bare URL</td><td><span class="st r">rendered</span></td><td>Markers hide until the cursor touches them. A setext heading's <code>===</code> line stays visible.</td></tr>
+      <tr><td>Bullet and numbered lists</td><td><span class="st r">rendered</span></td><td><code>-</code> <code>*</code> <code>+</code> show as a bullet; numbers show exactly as written, never renumbered; hanging indent per level.</td></tr>
+      <tr><td>Images <code>![[a.png|400]]</code>, <code>![alt](a.png)</code></td><td><span class="st r">rendered</span></td><td>Image under the line; at the cursor the source shows and the image keeps its place. Missing file or remote URL: source.</td></tr>
+      <tr><td>Fenced code block</td><td><span class="st r">rendered</span></td><td>Code style; fences show with the cursor inside.</td></tr>
+      <tr><td>Coloured highlight, Comment, task item, callout, block link</td><td><span class="st p">partly</span></td><td>The known part renders; the rest shows as source in place.</td></tr>
+      <tr><td>Tables, footnotes, Annotations and multi-line <code>%%</code> blocks, other embeds, math, tags, other HTML, HTML comments, indented code, link reference definitions</td><td><span class="st s">source</span></td><td>Kept byte for byte, shown as source. An unclosed <code>%%</code> is plain text.</td></tr>
+      <tr><td>Frontmatter</td><td><span class="st s">source</span></td><td>A Properties pill; YAML source when opened.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+
+<!-- Q1 -->
+<section class="q">
+  <div class="qhead">
+    <div class="eyebrow">Question 1</div>
+    <h2>How do kept forms look when they show as source?</h2>
+    <p>This covers every character v0.1.0 keeps but does not render: <code>%%notes%%</code>, footnotes, the <code>[ ]</code> of a task, a callout's <code>[!note]</code> line, the emoji in a coloured highlight. The same style is used for the markers that appear when the cursor touches a rendered form.</p>
+  </div>
+  <div class="opts">
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">A</span> Plain</div><div class="desc">Same serif, same colour as the prose. Nothing marks it as markup.</div></div>
+      <div class="pane lzl s-plain hl-b"><span class="tag">light</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl">🔵the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+      <div class="pane lzd s-plain hl-b"><span class="tag">dark</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl">🔵the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">B</span> Muted serif</div><div class="desc">Same serif in the tertiary text colour. Reads as quieter, still prose-like.</div></div>
+      <div class="pane lzl s-muted hl-b"><span class="tag">light</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+      <div class="pane lzd s-muted hl-b"><span class="tag">dark</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">C</span> All mono</div><div class="desc">The whole kept span in JetBrains Mono, secondary colour, as typography.md says for raw syntax.</div></div>
+      <div class="pane lzl s-mono hl-b"><span class="tag">light</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+      <div class="pane lzd s-mono hl-b"><span class="tag">dark</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+    </div>
+    <div class="opt rec">
+      <div class="optlabel"><div class="name"><span class="letter">D</span> Mono syntax, serif words <span class="badge">Recommended</span></div><div class="desc">Syntax characters in small muted mono; the writer's own words inside stay serif, one step quieter.</div></div>
+      <div class="pane lzl s-hybrid hl-b"><span class="tag">light</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+      <div class="pane lzd s-hybrid hl-b"><span class="tag">dark</span>
+        <p>She left before the tide turned<span class="k">^[</span><span class="kw">check tide tables</span><span class="k">]</span>. <span class="hl"><span class="k">🔵</span>the key was gone</span> <span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span></p>
+        <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> pack the lamp oil</span></li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Q2 -->
+<section class="q">
+  <div class="qhead">
+    <div class="eyebrow">Question 2</div>
+    <h2>How does a whole block shown as source look?</h2>
+    <p>Tables, multi-line <code>%%</code> Annotation blocks and math blocks stay as source in v0.1.0. Shown here with the recommended style from question 1.</p>
+  </div>
+  <div class="opts wide">
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">A</span> No container</div><div class="desc">Lines sit in the text flow, styled like inline source. Table pipes do not line up in the serif.</div></div>
+      <div class="pane lzl s-hybrid b-none"><span class="tag">light</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl kw">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+      <div class="pane lzd s-hybrid b-none"><span class="tag">dark</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl kw">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+    </div>
+    <div class="opt rec">
+      <div class="optlabel"><div class="name"><span class="letter">B</span> Tinted panel <span class="badge">Recommended</span></div><div class="desc">A faint page-tint panel marks the block. Tables and math go mono so columns line up.</div></div>
+      <div class="pane lzl s-hybrid b-panel"><span class="tag">light</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+      <div class="pane lzd s-hybrid b-panel"><span class="tag">dark</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">C</span> Dotted edge</div><div class="desc">A dotted left rule instead of a fill. Lighter, but close to how a block quote looks.</div></div>
+      <div class="pane lzl s-hybrid b-rule"><span class="tag">light</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+      <div class="pane lzd s-hybrid b-rule"><span class="tag">dark</span>
+        <div class="blk src"><span class="k">%%</span><br><span class="kw">Ferry times in 1962: 6:40 and 18:10.</span><br><span class="kw">Ask Jo about the winter timetable.</span><br><span class="k">%%</span></div>
+        <div class="blk src"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Q3 -->
+<section class="q">
+  <div class="qhead">
+    <div class="eyebrow">Question 3</div>
+    <h2>What colour is a default highlight <code>==text==</code>?</h2>
+    <p>The design system has no highlight token yet. It must read differently from a find match (amber) and from a selection (blue), which share the page with it. Each sample shows a highlight, a <span style="font-weight:600">find match</span> and a selection.</p>
+  </div>
+  <div class="opts">
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">A</span> Pale amber</div><div class="desc">Reuses <code>--lz-warning-subtle</code>. No new token, but close to the find match.</div></div>
+      <div class="pane lzl hl-a"><span class="tag">light</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+      <div class="pane lzd hl-a"><span class="tag">dark</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+    </div>
+    <div class="opt rec">
+      <div class="optlabel"><div class="name"><span class="letter">B</span> Lemon <span class="badge">Recommended</span></div><div class="desc">A new <code>--lz-highlight-mark</code> token, a cooler yellow than the find match.</div></div>
+      <div class="pane lzl hl-b"><span class="tag">light</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+      <div class="pane lzd hl-b"><span class="tag">dark</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">C</span> Marker stroke</div><div class="desc">The same lemon on the lower half of the line only, like a felt-tip pass.</div></div>
+      <div class="pane lzl hl-c"><span class="tag">light</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+      <div class="pane lzd hl-c"><span class="tag">dark</span><p>The <span class="hl">lamp had been lit</span> twice that <span class="search">night</span>, and <span class="sel">nobody saw</span> who did it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Q4 -->
+<section class="q">
+  <div class="qhead">
+    <div class="eyebrow">Question 4</div>
+    <h2>How does a scene break <code>* * *</code> look?</h2>
+    <p>The file always holds <code>* * *</code>. This is only how the editor draws it when the cursor is elsewhere.</p>
+  </div>
+  <div class="opts">
+    <div class="opt rec">
+      <div class="optlabel"><div class="name"><span class="letter">A</span> Spaced asterisks <span class="badge">Recommended</span></div><div class="desc">Centred, muted, wide-spaced. The manuscript convention, and what the file says.</div></div>
+      <div class="pane lzl"><span class="tag">light</span><p>…and shut the door behind her.</p><div class="brk brk-a">***</div><p>By morning the boat was gone.</p></div>
+      <div class="pane lzd"><span class="tag">dark</span><p>…and shut the door behind her.</p><div class="brk brk-a">***</div><p>By morning the boat was gone.</p></div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">B</span> Short rule</div><div class="desc">A centred 72px hairline.</div></div>
+      <div class="pane lzl"><span class="tag">light</span><p>…and shut the door behind her.</p><div class="brk brk-b"><hr></div><p>By morning the boat was gone.</p></div>
+      <div class="pane lzd"><span class="tag">dark</span><p>…and shut the door behind her.</p><div class="brk brk-b"><hr></div><p>By morning the boat was gone.</p></div>
+    </div>
+    <div class="opt">
+      <div class="optlabel"><div class="name"><span class="letter">C</span> Asterism</div><div class="desc">One centred ⁂ glyph from the manuscript face.</div></div>
+      <div class="pane lzl"><span class="tag">light</span><p>…and shut the door behind her.</p><div class="brk brk-c">⁂</div><p>By morning the boat was gone.</p></div>
+      <div class="pane lzd"><span class="tag">dark</span><p>…and shut the door behind her.</p><div class="brk brk-c">⁂</div><p>By morning the boat was gone.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Composite -->
+<section class="q">
+  <div class="qhead">
+    <div class="eyebrow">All four recommendations together</div>
+    <h2>A Document in the v0.1.0 editor</h2>
+    <p>The cursor sits on the "She checked" line, so its bold markers show. The hint on the Annotation is what hovering a kept span shows. A Document link is blue with no underline, a missing link is grey with a dashed underline, and an external link is underlined.</p>
+  </div>
+  <div class="composite">
+    <div class="pane lzl s-hybrid hl-b b-panel"><span class="tag">light</span>
+      <div class="col">
+        <p style="margin-bottom:1em"><span class="pill">Properties · 4 <span aria-hidden="true">›</span></span></p>
+        <h3 class="mh">The lighthouse keeper</h3>
+        <p>Mara left before the tide turned<span class="k">^[</span><span class="kw">check tide tables for March</span><span class="k">]</span>. She took the path past <a class="dlink" href="#" onclick="return false">Harbour Street</a> and did not look back at <span class="missing">the Ashby house</span>.</p>
+        <p class="curline">She checked the drawer twice. <span class="mk">**</span><strong>The key was gone.</strong><span class="mk">**</span><span class="caret"></span> <span class="hl"><span class="k">🔵</span>Someone had been inside</span><span class="tipwrap"><span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span><span class="tip">Kept as written. Lazuli does not render this yet.</span></span></p>
+        <ul class="ml" style="margin-top:0.7em">
+          <li><span class="b">•</span><span>lamp oil, two cans</span></li>
+          <li><span class="b">•</span><span>the logbook
+            <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> copy the October entries</span></li></ul></span></li>
+        </ul>
+        <blockquote class="mq" style="margin-top:0.7em"><span class="k">[!quote]</span> <span class="kw">Logbook</span><br>“Light lit 18:10. Wind NE, rising.”</blockquote>
+        <div class="brk brk-a">***</div>
+        <p>The harbour photo from <a class="xlink" href="#" onclick="return false">the county archive</a> showed the boat still moored.</p>
+        <span class="img" role="img" aria-label="Placeholder for an embedded harbour photo"></span>
+        <span class="imgcap">harbour-1962.png · 400px</span>
+        <div class="blk src" style="margin-top:0.9em"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+    </div>
+    <div class="pane lzd s-hybrid hl-b b-panel"><span class="tag">dark</span>
+      <div class="col">
+        <p style="margin-bottom:1em"><span class="pill">Properties · 4 <span aria-hidden="true">›</span></span></p>
+        <h3 class="mh">The lighthouse keeper</h3>
+        <p>Mara left before the tide turned<span class="k">^[</span><span class="kw">check tide tables for March</span><span class="k">]</span>. She took the path past <a class="dlink" href="#" onclick="return false">Harbour Street</a> and did not look back at <span class="missing">the Ashby house</span>.</p>
+        <p class="curline">She checked the drawer twice. <span class="mk">**</span><strong>The key was gone.</strong><span class="mk">**</span><span class="caret"></span> <span class="hl"><span class="k">🔵</span>Someone had been inside</span><span class="tipwrap"><span class="k">%%</span><span class="kw">move to ch. 4?</span><span class="k">%%</span><span class="tip">Kept as written. Lazuli does not render this yet.</span></span></p>
+        <ul class="ml" style="margin-top:0.7em">
+          <li><span class="b">•</span><span>lamp oil, two cans</span></li>
+          <li><span class="b">•</span><span>the logbook
+            <ul class="ml"><li><span class="b">•</span><span><span class="k">[ ]</span> copy the October entries</span></li></ul></span></li>
+        </ul>
+        <blockquote class="mq" style="margin-top:0.7em"><span class="k">[!quote]</span> <span class="kw">Logbook</span><br>“Light lit 18:10. Wind NE, rising.”</blockquote>
+        <div class="brk brk-a">***</div>
+        <p>The harbour photo from <a class="xlink" href="#" onclick="return false">the county archive</a> showed the boat still moored.</p>
+        <span class="img" role="img" aria-label="Placeholder for an embedded harbour photo"></span>
+        <span class="imgcap">harbour-1962.png · 400px</span>
+        <div class="blk src" style="margin-top:0.9em"><span class="tbl">| Day | Tide  |
+|-----|-------|
+| Mon | 06:12 |</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="answer">
+  <div class="eyebrow">To answer</div>
+  <ol>
+    <li>Kept source style: A plain, B muted serif, C all mono, or D mono syntax with serif words.</li>
+    <li>Source blocks: A no container, B tinted panel, or C dotted edge.</li>
+    <li>Default highlight: A pale amber, B lemon, or C marker stroke.</li>
+    <li>Scene break: A spaced asterisks, B short rule, or C asterism.</li>
+  </ol>
+  <p style="color:var(--pg-muted)">Recommended: D, B, B, A. Any change to the composite (link colours, bullets, the Properties pill, the hover hint) can go in the same reply.</p>
+</section>
+</main>
