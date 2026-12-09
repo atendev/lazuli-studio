@@ -28,6 +28,10 @@ The Release column says which build first needs the screen. A `?` means a ticket
 | Empty Trash confirmation | v0.1.0 | Emptying the Trash deletes files. | BND | needed |
 | Save failed dialog | v0.1.0 | A failed write must be reported without losing the original. | PRJ-L.6 | needed |
 | File changed outside Lazuli (reload, keep mine, compare) | v0.1.0? | Obsidian can edit the same file. The policy comes from the core architecture ticket. | ADR 0001 | needed |
+| Editor live preview (how each v0.1.0 feature looks rendered, and with its Markdown marks shown at the cursor: headings, emphasis, underline, block quote, lists, scene break, highlight, Document link, missing link, image) | v0.1.0 | The Markdown dialect fixes what v0.1.0 renders. | `docs/markdown-dialect.md` | needed |
+| Comments and Annotations (margin comments, inline Annotations, colour tag) | later | The dialect stores both; the editor renders them after v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
+| Palette picker (highlight and note colours, light and dark swatches) | later | Coloured highlights and note colours come after v0.1.0. | `docs/markdown-dialect.md` | later |
+| Footnotes (inline footnote marker and its popover or margin view) | later | Footnotes are kept but not rendered in v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
 | Editor prototypes (two or more ways of writing Markdown) | v0.1.0 | The editor feel prototype ticket builds throwaway versions to compare. No polished design needed yet. | Editor ticket | later |
 | Import from Scrivener (pick `.scriv`, progress, import report) | v0.2.0 | The importer is v0.2.0. | IMP, ADR 0001 | later |
 | Template picker | later | Comes after the user's own templates. | | later |
