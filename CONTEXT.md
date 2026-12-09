@@ -42,6 +42,21 @@ _Avoid_: open (Lazuli never opens a Scrivener project in place)
 **Template**:
 A starting Binder used by New project.
 
+**Annotation**:
+A note written inside a Document's text, stored as `%%note%%`. Left out of compile.
+_Avoid_: inline note, comment (a Comment is attached to a range)
+
+**Comment**:
+A note attached to a range of text in a Document and shown in the margin, stored as `==anchor==%%note%%`.
+_Avoid_: linked note, margin note
+
+**Palette**:
+Obsidian's six highlight colours (red, orange, yellow, green, blue, purple), each marked by a colour emoji, plus the theme's default. Highlights, Annotations and Comments use it. Each colour has a light and a dark value.
+
+**Scene break**:
+A break between scenes inside one Document, stored as `* * *`.
+_Avoid_: separator (a compile setting in Scrivener)
+
 ## Relationships
 
 - A **Project** has exactly one **Manuscript**, one **Research** section and one **Trash**.
