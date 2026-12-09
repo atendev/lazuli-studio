@@ -11,7 +11,7 @@ Prototype code and raw results: `assets/002-editor-prototype/` (CM6 `src/cm.ts`,
 | D2 | How much Markdown syntax shows, and when? | Always visible; hidden always; hidden until the cursor touches the element | **Hidden until the cursor touches the element** (live preview): inline marks per element, line-level marks (heading, quote, rule) per line. Frontmatter collapses to a "Properties" pill. | User |
 | D3 | What does a save do to unchanged lines? | Normalise (TipTap serialiser); keep source text (CM6) | **Nothing: the document is the source text, so unchanged lines stay byte-identical.** | Follows from D1; measured |
 | D4 | Which two engines to prototype? | CM6 + TipTap; add Milkdown | CM6 + TipTap. Milkdown skipped: ticket 001 found it reformats on save like TipTap (same ProseMirror serialiser family). | Main thread, from ticket 001 |
-| D5 | Prototype inside Tauri on Linux, or a plain browser? | Tauri/WebKitGTK; plain Chromium | Tauri 2 window on WebKitGTK 2.54.2 (headless kwin virtual compositor), plus a localhost page for the user's own browser | Implementer; user rule: no windows on the real desktop |
+| D5 | Prototype inside Tauri on Linux, or a plain browser? | Tauri/WebKitGTK; plain Chromium | Both: Tauri 2 on WebKitGTK 2.54.2 on a headless virtual compositor for measurements and screenshots, plus a localhost page where the user tried the editors in their own browser | Implementer; user rule: no windows on the real desktop |
 | D6 | Surface IME preedit and spellcheck as follow-up tickets rather than block this one | Block until verified; surface | Surface (cannot be checked headless) | Implementer |
 | D7 | Is the performance table a deciding input? | Yes; no | No. Typing and scroll tie; CM6 mounts faster. | Main thread |
 
@@ -31,7 +31,7 @@ Software-rendered virtual kwin, WebKitGTK 2.54.2. GPU not tested. Rerun after au
 
 | Metric | CM6 | TipTap |
 |---|---|---|
-| Cold mount 10k words (fresh instance, 5 runs x 3) | 27-31 ms | 53-77 ms (first run of each session 160-173 ms) |
+| Cold mount 10k words (fresh instance, 5 runs x 3 sessions) | 27-31 ms | 53-77 ms (first mount of each session 161-173 ms) |
 | Sync keystroke, mid-document (median) | 4 ms | 2-4 ms |
 | Frame-bound typing latency, mid-document (median) | 32-33 ms (~2 frames) | 32 ms (~2 frames) |
 | Scroll p95 frame | 18 ms | 17-18 ms |
@@ -60,7 +60,7 @@ See the Audit section appended below by the runner.
 1. CM6 and TipTap editors on the same chapter: met. Prototype gaps, not decisions: CM6 does not render lists, tables, embeds or multi-line `%%` blocks; TipTap footnote definition label is missing.
 2. Inside a Tauri window on Linux: scrolling and 10k-word load met (software-rendered). IME and spellcheck NOT verified on real input. Surfaced as a ticket.
 3. User tried each and picked: met (D1, D2).
-4. Save diff, unedited and lightly edited, per editor: met on a synthetic Obsidian-style file. Real vault file left to ticket 011.
+4. Save diff, unedited and lightly edited, per editor: partly met. Done on a synthetic Obsidian-style file, not a real vault file; the real-file diff is left to ticket 011.
 5. Decision records engine, syntax reveal rule, save behaviour: met (D1 to D3).
 
 ## Surfaced tickets
