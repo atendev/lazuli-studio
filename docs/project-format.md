@@ -40,7 +40,7 @@ My Novel/                         ← the Project; the folder name is the projec
 - **Sections.** `Manuscript/`, `Research/` and `Trash/` sit at the project root with these fixed English names. They appear in the binder in that order. A section folder has no text of its own. A missing section folder is recreated empty, and the Items Lazuli knew in it become missing Items.
 - **Root files.** Files and folders at the project root outside the three sections and `.lazuli/` (a README, a note Obsidian made at the root) are never shown, moved or changed.
 - **Skipped names.** Every file or folder whose name starts with a dot is skipped, including `.obsidian/`, `.git/` and `.DS_Store`.
-- **Per-machine state** (open Documents, selection, expanded Folders, window layout) is not in the Project. It lives in Lazuli's app data folder, keyed by the Project's path.
+- **Per-machine state** (restore state and the list of open Projects) is not in the Project. See [App state](#app-state-outside-the-project).
 
 ## Items on disk
 
@@ -54,9 +54,9 @@ My Novel/                         ← the Project; the folder name is the projec
 | Other file | any other file | the full file name |
 
 - **Title is the file name.** Renaming an Item in the binder renames its file or directory. Lazuli updates links to it inside the Project, as the dialect's rename rule says. There are no number prefixes: order lives only in `binder.json`.
-- **Blocked names.** Rename, New and Move refuse a name that contains `\ / : * ? " < > | [ ] # ^`, starts with a dot, ends with a space or a period, is empty, matches a sibling's name when case is ignored, or names a Document after the Folder it sits in (`Part 1/Part 1.md` is reserved for the Folder's text). Renaming a Folder to the name of one of its own child Documents is refused for the same reason. The inline rename field says which character or clash is the problem.
+- **Blocked names.** Rename, New and Move refuse a name that contains `\ / : * ? " < > | [ ] # ^`, starts with a dot, ends with a space or a period, is empty, is a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, with or without an extension), matches a sibling's name when case is ignored, or names a Document after the Folder it sits in (`Part 1/Part 1.md` is reserved for the Folder's text). Renaming a Folder to the name of one of its own child Documents is refused for the same reason. Both Folder-text checks ignore case, like the sibling check, and neither applies directly inside a section folder, which has no text. v0.1.0 ships on Linux only, but a Project can travel to Windows through git or a sync tool, so every name must be valid there. The inline rename field says which character or clash is the problem.
 - **New Documents** are named `Untitled`, then `Untitled 2`, `Untitled 3` and so on within their Folder.
-- **Folder text.** A Folder's text and metadata live in the same-name `.md` file inside it. The file is created the first time the writer types in the Folder or sets one of its frontmatter keys. Renaming the Folder in Lazuli renames both the directory and that file. If the Folder is renamed outside Lazuli so the names no longer match, the old file becomes an ordinary child Document. A same-name file that appears from outside, in a Folder that had no text, becomes that Folder's text. In a section folder, a same-name file such as `Manuscript/Manuscript.md` is an ordinary Document.
+- **Folder text.** A Folder's text and metadata live in the same-name `.md` file inside it. The file is created the first time the writer types in the Folder or sets one of its frontmatter keys. Renaming the Folder in Lazuli renames both the directory and that file. If the Folder is renamed outside Lazuli so the names no longer match, the old file becomes an ordinary child Document. A same-name file that appears from outside, in a Folder that had no text, becomes that Folder's text. If the Folder's text file is deleted outside Lazuli, the Folder keeps its id, place, children and Document notes, and loses its text and the frontmatter keys that lived in that file; nothing is marked missing. In a section folder, a same-name file such as `Manuscript/Manuscript.md` is an ordinary Document.
 - **Children of Documents.** On disk only Folders have children. A Scrivener document with subdocuments imports as a Folder with text. Whether the binder lets the writer drop an Item onto a Document, turning it into a Folder with text, is up to the binder feature work.
 - **Pasted images.** An image pasted or dropped into a Document's text is saved as `Research/Attachments/Pasted image YYYYMMDDHHMMSS.<ext>`, local time, with ` 2`, ` 3` added on a clash. It is written into the text as `![[Pasted image YYYYMMDDHHMMSS.png]]`, using the shortest unique path ending as the dialect says. `Research/Attachments/` is an ordinary Folder that is created on the first paste, and its images are Items the writer can rename, move and trash.
 - **New files Lazuli writes** are UTF-8 without a byte order mark, with LF line endings and a final newline. Existing files keep their own line endings.
@@ -177,14 +177,46 @@ A file renamed and edited while Lazuli was closed doesn't match in step 4. Any b
 
 ## Writes
 
+- Every file Lazuli writes is written atomically: Documents, Folder text, `notes/<id>.md`, and the JSON files.
 - `project.json`, `binder.json` and `index.json` are written atomically (temp file, fsync, rename, then fsync the folder, as the Tauri platform research found), pretty-printed with two-space indent, with keys in a fixed order and a final newline, so git diffs stay small.
 - Lazuli keeps any JSON keys it doesn't understand, where they were, on every rewrite, and never removes files under `.lazuli/` that it doesn't own.
+
+## App state (outside the Project)
+
+Restore state belongs to one machine, so it never goes in the Project, where git or a sync tool would carry it to another machine. It lives in one file, `state.json`, in Lazuli's app data folder (the Tauri app data directory for the platform), written atomically like the files in `.lazuli/`.
+
+```json
+{
+  "version": 1,
+  "openProjects": [
+    "/home/sam/Writing/My Novel",
+    "/home/sam/Writing/Short Stories"
+  ],
+  "projects": {
+    "/home/sam/Writing/My Novel": {
+      "openItem": "01JF8Q2N5R2H8M1E4ZK9C7QX3A",
+      "cursor": 1834,
+      "scroll": 1210,
+      "expanded": ["01JF8Q2M3XKQ7V4S9T6W0YB1CD"],
+      "window": { "width": 1280, "height": 820 },
+      "binderWidth": 260
+    }
+  }
+}
+```
+
+- **`openProjects`** lists the absolute paths of the Projects whose windows were open when Lazuli last quit, in the order they were opened. Opening a Project adds it; closing its window removes it, except when the window closes because Lazuli is quitting. Launch reopens each path in this list. A path that fails to reopen shows the Open failed dialog and is dropped from the list.
+- **`projects`** holds restore state per Project, keyed by the Project's absolute path. The open Document and the expanded Folders are stored by Item id, so they survive renames and moves inside the Project. An expanded section is stored by its section name (`manuscript`, `research`, `trash`), as in a Trash origin. `cursor` is an offset in UTF-16 code units into the whole file, frontmatter included, which is how the editor counts positions. `scroll` is in pixels; both are clamped to the text when they no longer fit. An id that no longer resolves is skipped, and the Project opens with nothing selected.
+- **Moved Projects.** State is keyed by path, so a Project moved or renamed on disk opens with no restore state. Its old entry is dropped when its path no longer holds a Project.
+- **Damaged or missing file.** Lazuli starts with an empty state: the start screen shows, and each Project opens with default layout. Unknown keys are kept, as in `.lazuli/`.
+- Anything else the app saves per machine (recent Projects, settings) goes in this file or next to it as later features need. None of it affects the Project format.
 
 ## Versions
 
 - A Project whose `format` is newer than the app knows is refused with the Open failed dialog, and nothing is written.
 - A Project with an older `format` is upgraded on open: Lazuli first copies `.lazuli/` (without earlier backups) to `.lazuli/backup-v<old format>/`, then upgrades in place.
-- A damaged `project.json` or `binder.json` is refused with the Open failed dialog. Rebuilding a binder from the folders is not in v0.1.0.
+- A damaged `project.json`, or a missing or damaged `binder.json`, is refused with the Open failed dialog. Rebuilding a binder from the folders is not in v0.1.0.
+- Nothing else in `.lazuli/` blocks opening. A missing or damaged `index.json` is rebuilt. A notes file that can't be read as UTF-8 text is left untouched, and the Item's notes show as unreadable until the file is fixed.
 
 ## Room for later
 
@@ -203,6 +235,8 @@ New features add keys and files without bumping `format`:
 | Writing history (daily counts) | `.lazuli/history.json` |
 | Metadata for images, PDFs and other files | `.lazuli/meta/<id>.json` |
 | Missing Items list (restore or forget) | UI over the existing `missing` list |
+
+Snapshots, like Document notes, are Markdown under `.lazuli/` but are not Documents: they are history and side notes that belong to an Item, kept out of Obsidian's file list, search and graph on purpose. The "no Documents under `.lazuli/`" rule is about the writer's Documents, which always live in the sections.
 
 ## Left to other work
 
