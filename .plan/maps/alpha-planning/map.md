@@ -21,6 +21,9 @@ A build-ready plan for Lazuli v0.1.0: scope, format, editor engine, architecture
 
 - [Editor engine research](./tickets/001-editor-engine-research.md) — only CodeMirror 6 live preview keeps unchanged lines byte-identical; TipTap and Milkdown reformat on save; every engine needs our own Obsidian syntax; Linux IME preedit is off in wry.
 - [Obsidian conventions research](./tickets/003-obsidian-conventions-research.md) — flat frontmatter with Obsidian types; no Documents under `.lazuli/`; safe file names; Lazuli must survive Obsidian rewriting files at any time.
+- [Editor feel prototype](./tickets/002-editor-feel-prototype.md) — CodeMirror 6 live preview, markers hidden until the cursor touches them, frontmatter as a "Properties" pill; unedited saves are byte-identical, TipTap reformats on save; IME and spellcheck still unverified.
+- [Markdown dialect](./tickets/005-markdown-dialect.md) — Obsidian syntax plus two extensions built from it (Comments `==anchor==%%note%%`, note colours `%%🔵 note%%`); emoji palette colours; shortest unique path-ending links; v0.1.0 renders the part of a kept form it knows and shows the rest as source; note text uses a reversible `%` encoding.
+- [Obsidian behaviour check](./tickets/011-obsidian-behaviour-check.md) — `.lazuli/` is invisible to Obsidian and never touched; a Properties edit rewrites the whole frontmatter (comments dropped, flow lists to block, quoting and numbers normalized, key order and unknown keys kept); external writes show live and an external frontmatter change survived a later Obsidian edit.
 - [Tauri platform research](./tickets/006-tauri-platform-research.md) — pinned tauri-specta plus channels; temp file, persist, fsync; watch parent folders; build Linux packages on Ubuntu 22.04; webview text input still unverified.
 
 ## Not yet specified
