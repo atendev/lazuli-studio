@@ -92,6 +92,8 @@ An Annotation is Obsidian's comment, `%%note%%`, and may span lines. A `%%` pair
 
 Obsidian closes a comment at the first `%%` after the opening one and has no escape. Lazuli encodes note text so that the written body never holds two `%` side by side and never touches a delimiter with a `%`. Then Obsidian's rule always finds the right end. This is Lazuli's own encoding, not an Obsidian escape; Obsidian shows the encoded text as written while editing.
 
+The encoding applies to the whole body between the delimiters. For a coloured Annotation the body includes the colour emoji and its space, which are added first, so `%%🔴 %x%%` needs no padding.
+
 Writing, in this order:
 
 1. **Backslashes before a `%` are doubled.** Every run of `\` directly before a `%` is written twice as long. A literal `%\%` in a note is written `%\\%`.
@@ -101,7 +103,7 @@ Writing, in this order:
 Reading reverses it:
 
 1. If the body starts with one or more spaces and then a `%`, one space is dropped. If it ends with a `%` and one or more spaces, one space is dropped.
-2. Each run of `\` directly before a `%` is decoded. If the run is odd and has a `%` directly before it, one `\` is a separator and is dropped; the rest is halved. If the run is even, it is halved. `%\%` reads `%%`, `%\%\%` reads `%%%`, `%\\%` reads `%\%`.
+2. Each run of `\` directly before a `%` is decoded. A single `\` with a `%` directly before it is a separator and is dropped. An even run is halved. `%\%` reads `%%`, `%\%\%` reads `%%%`, `%\\%` reads `%\%`.
 3. Any other run, such as an odd run with no `%` before it, cannot come from Lazuli and is shown as written. If the writer edits that note, it is encoded from what is shown.
 
 Examples, note text then written form: `50%` → `%%50% %%`; `a%%b` → `%%a%\%b%%`; `a%%%b` → `%%a%\%\%b%%`; `a%\%b` → `%%a%\\%b%%`; ` %x` → `%%  %x%%`.
@@ -120,7 +122,7 @@ Lazuli writes inline footnotes, `^[note text]`, at the anchor. Nothing needs ren
 
 - Lazuli writes Obsidian's shortest form, `[[Name]]`, where Name is the Document's file name without `.md`.
 - When two Documents in the Project share a name, Lazuli writes the shortest **path ending** that is unique in the Project: the file name plus as few of its parent folders as needed, counted from the file upwards. With `Draft/Part 1/Chapter 1.md` and `Draft/Part 2/Chapter 1.md`, the link is `[[Part 2/Chapter 1]]`, not `[[Draft/Part 2/Chapter 1]]`. If no path ending is unique short of the full path, the link is the full path from the Project folder.
-- Resolution, in order: an exact full path from the Project folder, then a unique file name in the Project, then a unique path ending in the Project. So a full path Lazuli writes always reaches its own Document, even when it is also the ending of a deeper path: with `A/B.md` and `X/A/B.md`, `[[A/B]]` is `A/B.md` and `[[X/A/B]]` is the other. A link that still matches more than one Document resolves to the one with the shortest path, then the first path in code-point order, and is flagged as ambiguous. A link that matches nothing is shown as a missing link and kept. A link that matches nothing is shown as a missing link and kept.
+- Resolution, in order: an exact full path from the Project folder, then a unique file name in the Project, then a unique path ending in the Project. So a full path Lazuli writes always reaches its own Document, even when it is also the ending of a deeper path: with `A/B.md` and `X/A/B.md`, `[[A/B]]` is `A/B.md` and `[[X/A/B]]` is the other. A link that still matches more than one Document resolves to the one with the shortest path, then the first path in code-point order, and is flagged as ambiguous. A link that matches nothing is shown as a missing link and kept.
 - Uniqueness counts only the Project's Documents. Obsidian resolves against the whole vault, so a name shared with a note outside the Project can resolve differently there (see Open checks).
 - Heading links `[[Name#Heading]]` and display text `[[Name|text]]` follow Obsidian.
 

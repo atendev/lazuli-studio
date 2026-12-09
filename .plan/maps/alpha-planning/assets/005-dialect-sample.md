@@ -63,9 +63,9 @@ A note with an escaped pair: %%50%\% of readers skip this%%.
 
 A note ending in a percent sign: %%raise it 50% %%.
 
-A note with three percent signs, a%%%b: %%a%\%\%b%%.
+A note holding three percent signs in a row: %%a%\%\%b%%.
 
-A note with a literal %\% in it: %%a%\\%b%%.
+A note holding a percent, a backslash and a percent: %%a%\\%b%%.
 
 ## Footnotes
 
