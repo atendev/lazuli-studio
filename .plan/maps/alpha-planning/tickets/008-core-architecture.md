@@ -2,6 +2,8 @@
 type: grilling
 blocked_by: ["002", "004", "006"]
 assets: []
+claimed_by: wayfinder-master-1796859488
+claimed_at: 2026-12-09T23:39:00Z
 ---
 
 ## Question
