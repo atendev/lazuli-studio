@@ -240,7 +240,6 @@ Snapshots, like Document notes, are Markdown under `.lazuli/` but are not Docume
 
 ## Left to other work
 
-- Two Lazuli windows or machines editing one Project, file locks, and sync tools' conflicted copies of `binder.json`: the core architecture ticket.
-- How the editor handles an outside edit to an open Document: the core architecture ticket.
+- Two Lazuli windows or machines editing one Project, file locks, sync tools' conflicted copies of `binder.json`, and how the editor handles an outside edit to an open Document: decided in `docs/core-architecture.md`. It adds two files under `.lazuli/` without bumping `format`: `rename-journal.json` while a rename's link rewrites run, and automatic snapshots with `snapshots/<id>/snapshots.json`.
 - The starting label and status lists, and which binder actions ship: the v0.1.0 feature scope ticket.
 - How the Scrivener importer maps titles with blocked characters, multi-paragraph synopses, and Scrivener's label colours and custom metadata: the importer work for v0.2.0.

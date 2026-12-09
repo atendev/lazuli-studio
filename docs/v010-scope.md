@@ -19,12 +19,12 @@ Already settled before this ticket: native Projects only, New Project with one b
 
 ### Menus
 
-- **File**: New Project, Open Project, Open Recent, New Document, New Folder, Close Window, Quit.
+- **File**: New Project, Open Project, Open Recent, New Document, New Folder, Save, Close Window, Quit.
 - **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Rename, Move to Trash, Empty Trash.
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
 - **Help**: About Lazuli.
 
-Save-related menu items (such as Save) depend on the save model in the core architecture ticket. The close with unsaved changes prompt is later unless that ticket picks explicit saves. The file changed outside Lazuli dialog is v0.1.0.
+The core architecture ticket picked auto-save (`docs/core-architecture.md`). File also has **Save** (Ctrl+S), which saves at once. The close with unsaved changes prompt stays later. The file changed outside Lazuli dialog is v0.1.0.
 
 ## Binder
 
