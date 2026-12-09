@@ -1,0 +1,34 @@
+# Alpha planning
+
+## Destination
+
+A build-ready plan for Lazuli v0.1.0: scope, format, editor engine, architecture, testing and release are all decided. The last ticket creates the alpha-build implementation map.
+
+## Notes
+
+- Lazuli is a Scrivener-style manuscript app on Tauri 2 with a Rust core. Product background: `docs/naming.md`. Design system: `design-system/`.
+- Settled while charting (2026-12-09):
+  - Lazuli has its own project format: a folder of Markdown files that can live inside an Obsidian vault. Scrivener projects come in through a one-way importer. See `docs/adr/0001-native-markdown-project-format.md`.
+  - The scriv-spec (`docs/scriv-spec/`) is a reference for features and behaviour, and it describes what the importer reads. Its round-trip MUST rules apply to the importer's reading side only. Follow its reading rules in `AGENTS.md`: never load the whole spec.
+  - Binder order and Lazuli-only data go in a hidden `.lazuli/` folder. Metadata goes in frontmatter. Document syntax is Obsidian-flavoured Markdown plus small documented extensions.
+  - v0.1.0 is native only: New project (one blank template: Manuscript, Research, Trash), open, binder add, rename, reorder and trash, Markdown editing, atomic saves. Scrivener import (binder plus text, basic formatting, import report) is v0.2.0.
+  - Stack: React UI, bun, Cargo workspace with `crates/lazuli-core`, `crates/lazuli-cli` and `apps/desktop`. Develop on Linux. Core tests in CI on Windows, macOS and Linux. v0.1.0 ships unsigned Linux builds only.
+  - Writing must feel as seamless as possible. Extra backend work is fine. The engine is chosen by prototype, not by assumption.
+- Glossary: `CONTEXT.md`. Every screen a decision implies goes in `docs/needed-screens.md`, with light and dark versions.
+- Skills for grilling tickets: grilling, domain-modeling. Write user-facing text with unslop.
+
+## Decisions so far
+
+## Not yet specified
+
+- Scrivener importer (v0.2.0): RTF to Markdown pipeline, what maps and what goes in the import report, the import screen. Depends on the Markdown dialect ticket.
+- Roadmap after v0.1.0: which scriv-spec rows (labels, snapshots, targets, corkboard, compile, search) land in which version, and how each stores its data in the native format.
+- Project templates: the user's own templates and a template picker.
+- Backups and snapshots for native projects, and whether git plays a part.
+- Compile and export for native projects (Pandoc, Typst, or the libraries in scriv-spec Appendix A).
+
+## Out of scope
+
+- Obsidian integrations (plugin, live links into a vault, sync). Only format compatibility is in scope for now.
+- Writing `.scriv` projects (export back to Scrivener). The importer is one-way.
+- Signed macOS and Windows releases, and mobile apps.
