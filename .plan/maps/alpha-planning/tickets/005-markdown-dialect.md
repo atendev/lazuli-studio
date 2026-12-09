@@ -40,11 +40,17 @@ Done: four grilling rounds with the user (all answers in `## Answer` above; roun
 Council round 1 (last round used: 1, full mode, three seats):
 - claude DISAPPROVE 6: (blocking) note ending in `%` wrote `%%50%%%` → fixed with padding rule; (minor) `* * *` lacked evidence → fixed, CommonMark cite plus open check; (minor) `^[…]` syntax unsourced → fixed, open check with `[^1]` fallback.
 - gpt APPROVE 8: (minor) `%\%` encoding untested → fixed, clarified as Lazuli encoding plus open check.
-- gemini: reply not yet read. Delegate taskId `node:delegated-task:command%3Amcp%3A0b9de816-5816-4c4a-be61-cf1b6d4fb4b8%3Adelegate-task%3Ae32f8e0b-bf45-4330-ab04-1b12a409510c`; read it with `task_status` and add its problems to the ledger.
+- gemini DISAPPROVE 7, all open:
+  1. (blocking) `docs/markdown-dialect.md` links section: "shortest folder path from the Project folder" contradicts the example `[[Part 2/Chapter 1]]` (a path ending, not a rooted path). Pick one rule and align the table row, resolution order and Open checks.
+  2. (blocking) v0.1.0 column: coloured highlights, Comments and task lists are "kept" but overlap with the rendered `==text==` and `- item`. Say how v0.1.0 shows them (e.g. a coloured highlight renders as a default highlight with the emoji visible; a Comment renders its anchor as a highlight with the `%%note%%` as source; a task renders as a bullet with `[ ]` visible). Move `<mark>` with attributes into the default-highlight row.
+  3. (minor) Rename "edits only the link text": say it changes the target and keeps `|display` and `#heading`, and whether Markdown links `[text](path.md)` are updated in v0.1.0.
+  4. (minor) Compile: say a Comment's note and the `==` markup go, but the anchor words stay.
+  5. (minor) Say whether a block Annotation can carry a colour (emoji right after the opening `%%` line).
+  6. (minor) `assets/005-obsidian-rendering.md:8`: external image width goes in the alt text, `![alt|640x480](url)`, not on the destination.
 
 Left, in order:
-1. Read gemini's round 1 reply; fix its problems.
-2. Council round 2 (dissenters: claude; plus gemini if it dissented; confirming round for gpt since its approval predates fixes). Rounds left: 4.
+1. Fix gemini's six problems above.
+2. Council round 2 (dissenters: claude and gemini; confirming round for gpt since its approval predates fixes). Rounds left: 4.
 3. On APPROVE: decision report at `assets/005-markdown-dialect-report.md`, Timing close, resolution commit, delete this section.
 4. Surfaced for the master: "Dialect check in Obsidian" (task, HITL, blocked by Obsidian behaviour check): open `assets/005-dialect-sample.md` in real Obsidian and settle the Open checks list in `docs/markdown-dialect.md`.
 
