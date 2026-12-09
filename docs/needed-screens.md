@@ -27,11 +27,11 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 | About dialog (name, version, licence) | v0.1.0 | Help > About Lazuli. | `docs/v010-scope.md` | needed |
 | Start screen (recent projects, New project, Open project) | v0.1.0 | The first window when no project is open. | PRJ-L | needed |
 | New project dialog (name, location, blank template) | v0.1.0 | v0.1.0 creates projects from one blank template. | ADR 0001 | needed |
-| Open failed dialog (not a Lazuli project, damaged `.lazuli/` data, newer format version) | v0.1.0 | Opening can fail, and the writer needs to know why. | Format ticket | needed |
+| Open failed dialog (not a Lazuli project because there is no `.lazuli/project.json`, damaged `project.json` or `binder.json`, newer format version) | v0.1.0 | Opening can fail, and the writer needs to know why. | `docs/project-format.md` | needed |
 | Editor empty states (nothing selected, a folder selected, a file type the editor can't show) | v0.1.0 | The editor has to show something for every binder selection. | BND, EDT-B | needed |
 | Binder item icons (Manuscript, Research, Trash, document, folder, image, PDF, other file) | v0.1.0 | The binder shows every item type a project holds. | BND | needed |
-| Binder actions (new item, inline rename, drag to reorder, context menu, move to Trash) | v0.1.0 | v0.1.0 edits the binder. | BND | needed |
-| Empty Trash confirmation | v0.1.0 | Emptying the Trash deletes files. | BND | needed |
+| Binder actions (new item, inline rename with a hint for blocked characters and case clashes, drag to reorder, context menu, move to Trash, put back from Trash) | v0.1.0 | v0.1.0 edits the binder. Titles are file names, so some characters are blocked. | BND, `docs/project-format.md` | needed |
+| Empty Trash confirmation | v0.1.0 | Emptying the Trash moves its files to the system trash. | BND, `docs/project-format.md` | needed |
 | Save failed dialog | v0.1.0 | A failed write must be reported without losing the original. | PRJ-L.6 | needed |
 | File changed outside Lazuli (reload, keep mine, compare) | v0.1.0 | Obsidian can edit the same file at any time, so v0.1.0 needs it whatever the policy. The core architecture ticket decides its exact choices. | ADR 0001 | needed |
 | Editor live preview (how each v0.1.0 feature looks rendered, and with its Markdown marks shown at the cursor: headings, emphasis, underline, block quote, lists, scene break, highlight, Document link, missing link, image; and the kept forms shown as source: a coloured highlight with its emoji, a Comment anchor with its `%%note%%`, a task item with `[ ]`, a callout) | v0.1.0 | The Markdown dialect fixes what v0.1.0 renders. | `docs/markdown-dialect.md` | needed |
@@ -46,6 +46,8 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 | Command palette (documents and commands) | later | The palette is later. The Components canvas covers the component; the vault notes group is out. | `docs/v010-scope.md` | later |
 | Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
 | Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
+| Missing Items list (files that vanished outside Lazuli: restore or forget) | later | The format keeps missing Items with their place and notes; v0.1.0 has no UI for them. | `docs/project-format.md` | later |
+| Label and status lists (names, label colours, order) | later | Documents store labels and statuses by name from project-wide lists. The inspector is later, so the lists are too. | `docs/project-format.md`, `docs/v010-scope.md` | later |
 | Template picker | later | Comes after the user's own templates. | | later |
 | Close with unsaved changes prompt | later | Not needed if v0.1.0 saves automatically; a failed save already shows the Save failed dialog. If the core architecture ticket picks explicit saves, it moves this row to v0.1.0. | PRJ-L | later |
 
