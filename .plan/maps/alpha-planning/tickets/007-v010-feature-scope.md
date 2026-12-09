@@ -27,3 +27,5 @@ Decided with the user in a three-round grilling, 2026-12-09. The full list is [d
 - **Screens:** `docs/needed-screens.md` adds the v0.1.0 app window, v0.1.0 focus mode, the find and replace bar and the About dialog as v0.1.0, and marks the full app window, corkboard, outline, full focus mode, inspector, Scrivenings, split editor, command palette, settings window and project search as later.
 
 Excluded: a custom title bar, a single-window app, a settings window in v0.1.0, and pulling synopsis, label and status storage into v0.1.0.
+
+Timing: wall 33m, active 8m, user 23m, wait 23s, blocked 0s | grill 25m, implement 57s, audit 6m (5 rounds) | tools 71 (12 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 156k | cost $2.97 opus-5-5 + $0.03 haiku-5-5
