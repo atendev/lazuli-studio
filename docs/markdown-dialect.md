@@ -13,7 +13,7 @@ This page says which Markdown Lazuli reads and writes for each manuscript featur
 
 ## Feature table
 
-v0.1.0 column: **yes** means the v0.1.0 editor renders it in live preview and has a command for it. **kept** means v0.1.0 keeps it unchanged and shows it as source.
+v0.1.0 column: **yes** means the v0.1.0 editor renders it in live preview and has a command for it. **kept** means v0.1.0 keeps it unchanged and shows it as source. Where a kept form is built on a rendered one, the cell says which part renders and which part shows as source; the rules are under [Kept forms in v0.1.0](#kept-forms-in-v010).
 
 | Feature | Writes | Also reads | Obsidian shows | v0.1.0 |
 |---|---|---|---|---|
@@ -28,22 +28,34 @@ v0.1.0 column: **yes** means the v0.1.0 editor renders it in live preview and ha
 | Callout | not written in v0.1.0 | `> [!type] title` | callout box | kept, shown as a block quote with its `[!type]` line visible |
 | Bullet list | `- item` | `* item`, `+ item` | list | yes |
 | Numbered list | `1. item` | `1) item`, any start number | list | yes |
-| Task list | not written | `- [ ] item`, `- [x] item` | checklist | kept |
+| Task list | not written | `- [ ] item`, `- [x] item`, numbered tasks | checklist | kept: renders as a list item with `[ ]` or `[x]` shown as text, no checkbox |
 | Scene break | `* * *` on its own line, blank lines around it | any thematic break (`***`, `---`, `___`, spaced forms) | horizontal rule (CommonMark allows the spaces; Obsidian's help shows only `***`) | yes |
-| Highlight, default colour | `==text==` | `<mark>text</mark>` | theme highlight | yes |
-| Highlight, colour | `==🔵text==` (emoji from the Palette) | `<mark>` with any attributes, as default colour | coloured highlight | kept |
+| Highlight, default colour | `==text==` | `<mark>text</mark>`, and `<mark>` with any attributes (class, style), as default colour | theme highlight | yes |
+| Highlight, colour | `==🔵text==` (emoji from the Palette) | | coloured highlight | kept: renders as a default highlight with the emoji shown as a character |
 | Link to a Document | `[[Name]]`, `[[Name\|shown text]]`, `[[Name#Heading]]` | Markdown links `[text](path.md)` with `%20` | internal link | yes |
-| Link to a Document, name shared | `[[Folder/Name]]` with the shortest path that is unique in the Project | | internal link (see Open checks) | yes |
-| Block link | not written in v0.1.0 | `[[Name#^id]]` and ` ^id` block ids | internal link | kept |
+| Link to a Document, name shared | `[[Folder/Name]]`: the shortest path ending that is unique in the Project (see [Links](#links-between-documents)) | longer path endings, full paths from the Project folder | internal link (see Open checks) | yes |
+| Block link | not written in v0.1.0 | `[[Name#^id]]` and ` ^id` block ids | internal link | kept: the link renders and opens the Document, without jumping to the block; a ` ^id` at the end of a paragraph shows as source |
 | External link | `[text](https://…)` | bare URLs, `<https://…>` | link | yes |
-| Image | `![[file.png]]`, `![[file.png\|400]]` for width | `![alt](path)` | embedded image | yes |
-| Other embeds | not written | `![[Note]]`, `![[file.pdf]]` | embed | kept |
-| Footnote | `^[note text]` inline at the anchor (form to confirm, see Open checks) | `[^id]` with `[^id]: text` anywhere in the Document | footnote in Reading view; source in Live Preview | kept |
-| Annotation | `%%note%%` | multi-line `%%` blocks | hidden in Reading view, shown while editing | kept |
-| Annotation colour (ext) | `%%🔵 note%%` | | emoji visible while editing | kept |
-| Comment (ext) | `==anchor==%%note%%`, coloured `==🔵anchor==%%note%%` | | anchor highlighted; note hidden in Reading view | kept |
+| Image | `![[file.png]]`, `![[file.png\|400]]` for width | `![alt](path)`, `![alt\|400](path)` | embedded image | yes |
+| Other embeds | not written | `![[Note]]`, `![[file.pdf]]`, any embed whose target is not an image file | embed | kept, shown as source |
+| Footnote | `^[note text]` inline at the anchor (form to confirm, see Open checks) | `[^id]` with `[^id]: text` anywhere in the Document | footnote in Reading view; source in Live Preview | kept, shown as source (marker and definition lines) |
+| Annotation | `%%note%%` | multi-line `%%` blocks | hidden in Reading view, shown while editing | kept, shown as source |
+| Annotation colour (ext) | `%%🔵 note%%`; block form opens with `%%🔵` on its own line | | emoji visible while editing | kept, shown as source |
+| Comment (ext) | `==anchor==%%note%%`, coloured `==🔵anchor==%%note%%` | | anchor highlighted; note hidden in Reading view | kept: the anchor renders as a highlight (as the two highlight rows say) and the `%%note%%` shows as source |
 | Named styles | built-in styles only, written as the Markdown above | | as above | yes (built-in only) |
 | Frontmatter | owned by the project format ticket | | Properties | kept |
+
+## Kept forms in v0.1.0
+
+Some kept forms are built from forms v0.1.0 renders. v0.1.0 renders the part it knows and shows the rest as source, so the writer sees every character that is not rendered:
+
+- **Coloured highlight.** `==🔵text==` is a valid `==text==`, so v0.1.0 renders a default-colour highlight with the emoji inside it as a character. Palette colours render after v0.1.0.
+- **Comment.** The anchor renders as a highlight, by the rule above. The `%%note%%` after it shows as source, as every Annotation does in v0.1.0. v0.1.0 has no margin view.
+- **Task list.** Renders as a bullet or numbered list item. The `[ ]` or `[x]` shows as text after the marker. There is no checkbox to click.
+- **Callout.** Renders as a block quote with its `[!type] title` line shown as text.
+- **Block link.** `[[Name#^id]]` renders as a link and opens the Document at its top.
+
+Nesting follows one rule. A rendered form inside a kept form shows as source, because the kept form's whole span is source: `%%a **bold** note%%` shows every character. A kept form inside a rendered form shows as source inside the rendered form: `**bold ^[note]**` renders bold, with `^[note]` as plain characters. Saving never changes either.
 
 ## Palette
 
@@ -74,7 +86,7 @@ The ==🔵letter from Paris==%%date it before chapter 3%% lay on the desk.
 
 ### Annotation colours
 
-An Annotation is Obsidian's comment, `%%note%%`, and may span lines. A `%%` pair on lines of its own is a block Annotation. An Annotation may carry a colour: one Palette emoji and one space at the start of the note, `%%🔴 too abrupt?%%`. No emoji means the default colour. Anything else at the start is part of the note.
+An Annotation is Obsidian's comment, `%%note%%`, and may span lines. A `%%` pair on lines of its own is a block Annotation. An Annotation may carry a colour: one Palette emoji and one space at the start of the note, `%%🔴 too abrupt?%%`. A block Annotation carries its colour on the opening line, which is `%%` followed straight away by the emoji and nothing else, `%%🔴`; its note starts on the next line. No emoji means the default colour. Anything else at the start is part of the note.
 
 ### Text inside a note
 
@@ -95,10 +107,20 @@ Lazuli writes inline footnotes, `^[note text]`, at the anchor. Nothing needs ren
 ## Links between Documents
 
 - Lazuli writes Obsidian's shortest form, `[[Name]]`, where Name is the Document's file name without `.md`.
-- When two Documents in the Project share a name, Lazuli writes the shortest folder path from the Project folder that makes the link unique, such as `[[Part 2/Chapter 1]]`.
-- Resolution, in order: an exact path from the Project folder, then a unique file name in the Project, then a unique path ending. A link that matches nothing is shown as a missing link and kept.
-- When Lazuli renames or moves a Document, it updates the links to it in the Project's Documents. It edits only the link text. This is part of v0.1.0 rename.
+- When two Documents in the Project share a name, Lazuli writes the shortest **path ending** that is unique in the Project: the file name plus as few of its parent folders as needed, counted from the file upwards. With `Draft/Part 1/Chapter 1.md` and `Draft/Part 2/Chapter 1.md`, the link is `[[Part 2/Chapter 1]]`, not `[[Draft/Part 2/Chapter 1]]`. If no path ending is unique short of the full path, the link is the full path from the Project folder.
+- Resolution, in order: a unique file name in the Project, then a unique path ending in the Project. A link that matches more than one Document resolves to the one with the shortest path and is flagged as ambiguous. A full path from the Project folder is a path ending too, and it always resolves to its own Document: any other match ends the same way and so has a longer path. A link that matches nothing is shown as a missing link and kept.
+- Uniqueness counts only the Project's Documents. Obsidian resolves against the whole vault, so a name shared with a note outside the Project can resolve differently there (see Open checks).
 - Heading links `[[Name#Heading]]` and display text `[[Name|text]]` follow Obsidian.
+
+### Rename and move (v0.1.0)
+
+When Lazuli renames or moves a Document, it updates every link to it in the Project's Documents:
+
+- In a wikilink or embed it replaces only the target, the part before any `#` or `|`. It keeps `#Heading`, `#^id` and `|display text` as written, and keeps the link a wikilink.
+- In a Markdown link `[text](path.md)` it replaces the path, with spaces as `%20`, and keeps the text and any `#heading`.
+- The new target follows the writing rules above: `[[New name]]`, or the shortest unique path ending if the new name is shared.
+- If the new name clashes with another Document's name, Lazuli also rewrites the links to that other Document to their shortest unique path endings, so no link changes target.
+- Lines with no link to the renamed Document are not touched.
 
 ## Images
 
@@ -110,7 +132,7 @@ v0.1.0 has built-in styles only: the headings, block quote, emphasis, strong, un
 
 ## Compile and export
 
-Annotations and Comments are left out of compile by default and footnotes are kept, as in Scrivener (scriv-spec ANN-R6). Export removes Palette emoji from highlights and turns `<u>`, highlights and Obsidian embeds into the target format's own forms.
+Annotations and Comments are left out of compile by default and footnotes are kept, as in Scrivener (scriv-spec ANN-R6). Leaving out an Annotation removes the whole `%%…%%`; a block Annotation goes with its lines. Leaving out a Comment removes its `%%note%%` and its `==` markup and colour emoji, and keeps the anchor words as plain text: `The ==🔵letter==%%date it%% lay` compiles to `The letter lay`. Export removes Palette emoji from highlights and turns `<u>`, highlights and Obsidian embeds into the target format's own forms.
 
 ## Scrivener import mapping (v0.2.0)
 
@@ -133,7 +155,7 @@ Every form stays readable even in the worst case: if Obsidian strips `<u>`, the 
 
 - Which Obsidian version first renders emoji highlight colours, in Reading view and Live Preview.
 - `==🔵anchor==%%note%%` renders as a coloured highlight with a hidden note.
-- Obsidian resolves a partial-path link such as `[[Part 2/Chapter 1]]` when the Project sits deep inside a vault.
+- Obsidian resolves a path-ending link such as `[[Part 2/Chapter 1]]` to the same Document when the Project sits deep inside a vault, and when a note outside the Project shares the name.
 - Obsidian's rename link update leaves the Lazuli forms intact.
 - A note containing `%\%`, or written as `%%50% %%`, stays one comment in Obsidian and does not end early.
 - `* * *` with spaces renders as a rule. CommonMark allows it (https://spec.commonmark.org/0.31.2/#thematic-breaks); Obsidian's help shows only the unspaced forms.

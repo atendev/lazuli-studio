@@ -26,6 +26,7 @@ This sample holds every form in `docs/markdown-dialect.md`. Open it in Obsidian 
 2. Leave
 
 - [ ] task item, kept
+- [x] done task, kept
 
 ...and the door closed.
 
@@ -54,6 +55,10 @@ A block annotation
 on its own lines.
 %%
 
+%%🟢
+A green block annotation.
+%%
+
 A note with an escaped pair: %%50%\% of readers skip this%%.
 
 A note ending in a percent sign: %%raise it 50% %%.
@@ -68,7 +73,7 @@ A reference footnote read from elsewhere.[^1]
 
 ## Links
 
-See [[Chapter 1]], [[Chapter 1|the fire]], [[Chapter 1#The fire]], [[Part 2/Chapter 1]], a [Markdown link](Chapter%201.md), a [web link](https://obsidian.md/help) and a [[Missing document]].
+See [[Chapter 1]], [[Chapter 1|the fire]], [[Chapter 1#The fire]], [[Chapter 1#^p1]], [[Part 2/Chapter 1]], a [Markdown link](Chapter%201.md), a [web link](https://obsidian.md/help) and a [[Missing document]].
 
 ## Images
 
@@ -77,3 +82,7 @@ See [[Chapter 1]], [[Chapter 1|the fire]], [[Chapter 1#The fire]], [[Part 2/Chap
 ![[harbour-map.png|400]]
 
 ![Harbour map](harbour-map.png)
+
+![Harbour map|400](harbour-map.png)
+
+![[Chapter 1]] is a note embed, kept as source.
