@@ -18,4 +18,15 @@ Ticket: 011 Obsidian behaviour check (task, HITL). Branch `t3/obsidian-behaviour
 
 ## Audit
 
-Council round 1: see the status line in the ticket report. Minor problems declined: listed there.
+Verdict: APPROVE on two seats. The gemini seat (gemini-4-neon on antigravity) never replied: its first run and its retry each ran about 14 minutes with no answer, and both were cancelled. This is a provider outage, not a finding on the work. The master chose to proceed with the claude and gpt seats.
+
+| Attempt | Round | claude (haiku) | gpt | gemini |
+|---|---|---|---|---|
+| 1 | 1 | APPROVE 8 | APPROVE 10 | no reply, retry also no reply |
+| 2 | 1 (confirming, on the fixed text) | APPROVE 8 | APPROVE 10 | skipped, outage |
+
+Minor problems from the claude seat, all fixed, none declined:
+- Attempt 1: the "Obsidian reloads before it writes" claim was stated as fact (now softened); Check 1's scope was broader than the evidence (now scoped to the user's report, `.json` marked inferred); the typed text landed on a new line, not as the checklist said (now noted); Check 3A/B results lacked the disk confirmation (added); the race and autosave cases are not run (stated as Not run).
+- Attempt 2: the ticket Answer called the control `.json` "indexed normally" and said `.json` is safe without evidence (reworded as inferred); the checklist is in the repo assets file, not outside it (done-when line clarified).
+
+Skipped gates: the Jev audit (run once by the parent), the unslop pass on this report (a hand-off to the master), CI and PR steps (the repo has no remote), and the user commit question (the master said to commit every time).
