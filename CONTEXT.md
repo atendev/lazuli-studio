@@ -25,6 +25,28 @@ _Avoid_: note, page, file
 **Folder**:
 An Item that groups other Items. It may hold its own text.
 
+**Missing Item**:
+An Item whose file disappeared outside Lazuli. It leaves the Binder but keeps its place and Document notes in case the file returns.
+_Avoid_: orphan, deleted item
+
+**Synopsis**:
+A one-line summary of an Item, kept with the Item's text.
+_Avoid_: summary, description
+
+**Label**:
+A name, with an optional Palette colour, from the Project's label list, given to an Item. An Item has at most one.
+
+**Status**:
+A name from the Project's status list marking how far along an Item is. An Item has at most one.
+
+**Keywords**:
+Free-text words given to an Item. They may contain spaces and are not Obsidian tags.
+_Avoid_: tags
+
+**Document notes**:
+Free notes about an Item, written beside its text rather than inside it. Hidden from Obsidian.
+_Avoid_: notes (alone), inspector notes. An Annotation is inside the text.
+
 **Manuscript**:
 The Binder section holding the text that becomes the finished work.
 _Avoid_: draft (Scrivener's name for it)
@@ -61,6 +83,7 @@ _Avoid_: separator (a compile setting in Scrivener)
 
 - A **Project** has exactly one **Manuscript**, one **Research** section and one **Trash**.
 - A **Folder** contains zero or more **Items**.
+- An **Item** in the **Trash** remembers where it came from, so it can be put back.
 - An **Import** reads one Scrivener project and creates one new **Project**. It never writes to the Scrivener project.
 
 ## Flagged ambiguities
