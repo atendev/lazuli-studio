@@ -24,7 +24,7 @@ Already settled before this ticket: native Projects only, New Project with one b
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
 - **Help**: About Lazuli.
 
-Save-related items (Save, Close with unsaved changes) depend on the save model in the core architecture ticket and are not fixed here.
+Save-related menu items (such as Save) depend on the save model in the core architecture ticket. The close with unsaved changes prompt is later unless that ticket picks explicit saves. The file changed outside Lazuli dialog is v0.1.0.
 
 ## Binder
 

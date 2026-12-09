@@ -4,7 +4,7 @@ This is the running list of screens and dialogs to design while the backend gets
 
 Status values: `done`, `in progress`, `needed`, `later`.
 
-The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. The two `v0.1.0?` rows (File changed outside Lazuli, Close with unsaved changes prompt) are save-model dialogs owned by the core architecture ticket; the v0.1.0 feature scope ticket leaves them open on purpose. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
+The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
 
 ## Designed
 
@@ -33,7 +33,7 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 | Binder actions (new item, inline rename, drag to reorder, context menu, move to Trash) | v0.1.0 | v0.1.0 edits the binder. | BND | needed |
 | Empty Trash confirmation | v0.1.0 | Emptying the Trash deletes files. | BND | needed |
 | Save failed dialog | v0.1.0 | A failed write must be reported without losing the original. | PRJ-L.6 | needed |
-| File changed outside Lazuli (reload, keep mine, compare) | v0.1.0? | Obsidian can edit the same file. The policy comes from the core architecture ticket. | ADR 0001 | needed |
+| File changed outside Lazuli (reload, keep mine, compare) | v0.1.0 | Obsidian can edit the same file at any time, so v0.1.0 needs it whatever the policy. The core architecture ticket decides its exact choices. | ADR 0001 | needed |
 | Editor live preview (how each v0.1.0 feature looks rendered, and with its Markdown marks shown at the cursor: headings, emphasis, underline, block quote, lists, scene break, highlight, Document link, missing link, image; and the kept forms shown as source: a coloured highlight with its emoji, a Comment anchor with its `%%note%%`, a task item with `[ ]`, a callout) | v0.1.0 | The Markdown dialect fixes what v0.1.0 renders. | `docs/markdown-dialect.md` | needed |
 | Comments and Annotations (margin comments, inline Annotations, colour tag) | later | The dialect stores both; the editor renders them after v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
 | Palette picker (highlight and note colours, light and dark swatches) | later | Coloured highlights and note colours come after v0.1.0. | `docs/markdown-dialect.md` | later |
@@ -47,7 +47,7 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 | Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
 | Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
 | Template picker | later | Comes after the user's own templates. | | later |
-| Close with unsaved changes prompt | v0.1.0? | Depends on the save model. The core architecture ticket decides whether v0.1.0 needs it. | PRJ-L | needed |
+| Close with unsaved changes prompt | later | Not needed if v0.1.0 saves automatically; a failed save already shows the Save failed dialog. If the core architecture ticket picks explicit saves, it moves this row to v0.1.0. | PRJ-L | later |
 
 ## Notes
 

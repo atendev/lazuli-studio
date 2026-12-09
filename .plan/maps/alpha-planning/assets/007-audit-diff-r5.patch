@@ -1,0 +1,57 @@
+diff --git a/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md b/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
+index 4f78704..17404a4 100644
+--- a/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
++++ b/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
+@@ -23,7 +23,7 @@ Decided with the user in a three-round grilling, 2026-12-09. The full list is [d
+ - **Word count** counts what a reader sees: no frontmatter, Markdown marks, link targets or `%%` notes; footnote text counts.
+ - **Later:** inspector (synopsis, metadata, notes, snapshots), corkboard, outline, view tabs, Scrivenings, split editor, command palette, settings window, editor font choice, project-wide search, session words, targets, selection and character counts, Binder word counts, toolbar and Compile button, typewriter scrolling and dimming.
+ - **Out** (Obsidian integration, already out of scope): linked vault notes, vault sync state, the palette's vault notes group, vault link rows in the Binder.
+-- **Left to other tickets:** the save state's values and the save menu items (core architecture), where restore state is stored (project format), and whether the core or the UI counts words (core architecture). Two save-model dialogs are not app window panels or features, so this ticket does not mark them: "File changed outside Lazuli" and "Close with unsaved changes prompt" stay `v0.1.0?` in `docs/needed-screens.md` until the core architecture ticket decides them.
++- **Left to other tickets:** the save state's values and the save menu items (core architecture), where restore state is stored (project format), and whether the core or the UI counts words (core architecture). Two save dialogs are marked in `docs/needed-screens.md` by the main thread, not the user: "File changed outside Lazuli" is v0.1.0 (outside edits can happen at any time; the core architecture ticket picks its choices), and "Close with unsaved changes prompt" is later (auto-save makes it unneeded; the core architecture ticket moves it to v0.1.0 if it picks explicit saves).
+ - **Screens:** `docs/needed-screens.md` adds the v0.1.0 app window, v0.1.0 focus mode, the find and replace bar and the About dialog as v0.1.0, and marks the full app window, corkboard, outline, full focus mode, inspector, Scrivenings, split editor, command palette, settings window and project search as later.
+ 
+ Excluded: a custom title bar, a single-window app, a settings window in v0.1.0, and pulling synopsis, label and status storage into v0.1.0.
+diff --git a/docs/needed-screens.md b/docs/needed-screens.md
+index 6684e83..39cc93f 100644
+--- a/docs/needed-screens.md
++++ b/docs/needed-screens.md
+@@ -4,7 +4,7 @@ This is the running list of screens and dialogs to design while the backend gets
+ 
+ Status values: `done`, `in progress`, `needed`, `later`.
+ 
+-The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. The two `v0.1.0?` rows (File changed outside Lazuli, Close with unsaved changes prompt) are save-model dialogs owned by the core architecture ticket; the v0.1.0 feature scope ticket leaves them open on purpose. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
++The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
+ 
+ ## Designed
+ 
+@@ -33,7 +33,7 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
+ | Binder actions (new item, inline rename, drag to reorder, context menu, move to Trash) | v0.1.0 | v0.1.0 edits the binder. | BND | needed |
+ | Empty Trash confirmation | v0.1.0 | Emptying the Trash deletes files. | BND | needed |
+ | Save failed dialog | v0.1.0 | A failed write must be reported without losing the original. | PRJ-L.6 | needed |
+-| File changed outside Lazuli (reload, keep mine, compare) | v0.1.0? | Obsidian can edit the same file. The policy comes from the core architecture ticket. | ADR 0001 | needed |
++| File changed outside Lazuli (reload, keep mine, compare) | v0.1.0 | Obsidian can edit the same file at any time, so v0.1.0 needs it whatever the policy. The core architecture ticket decides its exact choices. | ADR 0001 | needed |
+ | Editor live preview (how each v0.1.0 feature looks rendered, and with its Markdown marks shown at the cursor: headings, emphasis, underline, block quote, lists, scene break, highlight, Document link, missing link, image; and the kept forms shown as source: a coloured highlight with its emoji, a Comment anchor with its `%%note%%`, a task item with `[ ]`, a callout) | v0.1.0 | The Markdown dialect fixes what v0.1.0 renders. | `docs/markdown-dialect.md` | needed |
+ | Comments and Annotations (margin comments, inline Annotations, colour tag) | later | The dialect stores both; the editor renders them after v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
+ | Palette picker (highlight and note colours, light and dark swatches) | later | Coloured highlights and note colours come after v0.1.0. | `docs/markdown-dialect.md` | later |
+@@ -47,7 +47,7 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
+ | Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
+ | Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
+ | Template picker | later | Comes after the user's own templates. | | later |
+-| Close with unsaved changes prompt | v0.1.0? | Depends on the save model. The core architecture ticket decides whether v0.1.0 needs it. | PRJ-L | needed |
++| Close with unsaved changes prompt | later | Not needed if v0.1.0 saves automatically; a failed save already shows the Save failed dialog. If the core architecture ticket picks explicit saves, it moves this row to v0.1.0. | PRJ-L | later |
+ 
+ ## Notes
+ 
+diff --git a/docs/v010-scope.md b/docs/v010-scope.md
+index 9764c3b..d11510a 100644
+--- a/docs/v010-scope.md
++++ b/docs/v010-scope.md
+@@ -24,7 +24,7 @@ Already settled before this ticket: native Projects only, New Project with one b
+ - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
+ - **Help**: About Lazuli.
+ 
+-Save-related items (Save, Close with unsaved changes) depend on the save model in the core architecture ticket and are not fixed here.
++Save-related menu items (such as Save) depend on the save model in the core architecture ticket. The close with unsaved changes prompt is later unless that ticket picks explicit saves. The file changed outside Lazuli dialog is v0.1.0.
+ 
+ ## Binder
+ 
