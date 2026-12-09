@@ -37,8 +37,9 @@ Ticket: Markdown dialect (`.plan/maps/alpha-planning/tickets/005-markdown-dialec
 
 - Round 1 (first thread): claude DISAPPROVE 6, gemini DISAPPROVE 7, gpt APPROVE 8.
 - Round 2: claude DISAPPROVE 6, gemini APPROVE 8, gpt DISAPPROVE 7.
-- Round 3: ROUND3_RESULT
-- Declined minor problems: DECLINED
+- Round 3: claude APPROVE 8, gemini DISAPPROVE 7, gpt APPROVE 9. Both claude and gemini flagged a raw `%%%` in the sample's prose; fixed. Gemini's three minors (padding vs colour prefix, odd backslash runs, a duplicated sentence) fixed.
+- Round 4: COUNCIL APPROVE. claude APPROVE 8, gemini APPROVE 9, gpt APPROVE 10.
+- Declined minor problems: 0. Rebutted: claude r4 said the missing-link sentence still appears twice; `grep -c` on the spec returns 1 (the seat read both sides of the diff).
 
 ## Surfaced
 
