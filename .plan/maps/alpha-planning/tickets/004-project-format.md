@@ -3,6 +3,8 @@ type: grilling
 blocked_by: ["003"]
 undermined_by: ["011"]
 assets: []
+claimed_by: wayfinder-master-1796824780
+claimed_at: 2026-12-09T22:33:14Z
 ---
 
 ## Question
