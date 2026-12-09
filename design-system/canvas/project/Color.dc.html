@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli color</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2450b8}a:hover{color:#1d43a0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1240px; box-sizing: border-box; padding: 64px; background: #f7f8fa; color: #1b1d22; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.01em">Color</h1>
+    <p style="margin: 0; font-size: 15px; color: #585e69">Components use the semantic roles only. The raw scales exist so the roles have something to point at.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #585e69">Lazuli blue</h2>
+    <div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{blues}}" as="s" hint-placeholder-count="9">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="height: 88px; border-radius: 6px; border: 1px solid rgba(27,29,34,0.08); background: {{s.hex}}"></div>
+          <div style="font-size: 12px; font-weight: 500">{{s.name}}</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">{{s.hex}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #585e69">Neutrals</h2>
+    <div style="display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{grays}}" as="s" hint-placeholder-count="13">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="height: 88px; border-radius: 6px; border: 1px solid rgba(27,29,34,0.08); background: {{s.hex}}"></div>
+          <div style="font-size: 12px; font-weight: 500">{{s.name}}</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">{{s.hex}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; flex-grow: 1">
+    <div style="background: #f7f8fa; border: 1px solid #cdd1d9; border-radius: 10px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #585e69">Semantic roles, light</h2>
+      <sc-for list="{{roles}}" as="r" hint-placeholder-count="16">
+        <div style="display: grid; grid-template-columns: 28px 200px 1fr 80px; align-items: center; gap: 12px; height: 30px">
+          <div style="width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(27,29,34,0.12); background: {{r.light}}"></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{r.token}}</span>
+          <span style="font-size: 12px; color: #585e69">{{r.use}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75; text-align: right">{{r.light}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="background: #16181c; border: 1px solid #2a2e35; border-radius: 10px; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; color: #e6e8ec">
+      <h2 style="margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #a3a9b4">Semantic roles, dark</h2>
+      <sc-for list="{{roles}}" as="r" hint-placeholder-count="16">
+        <div style="display: grid; grid-template-columns: 28px 200px 1fr 80px; align-items: center; gap: 12px; height: 30px">
+          <div style="width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(230,232,236,0.16); background: {{r.dark}}"></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{r.token}}</span>
+          <span style="font-size: 12px; color: #a3a9b4">{{r.use}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8a909b; text-align: right">{{r.dark}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const blues = [['50','#f2f5fd'],['100','#e8edfa'],['200','#c9d5f5'],['300','#afc2f8'],['400','#8aa6f5'],['500','#3a62d4'],['600','#2450b8'],['700','#1d43a0'],['800','#1e2a4a']];
+const grays = [['0','#ffffff'],['50','#f7f8fa'],['100','#f0f2f5'],['200','#e3e6eb'],['300','#cdd1d9'],['400','#878d98'],['500','#646a75'],['600','#585e69'],['700','#3a3f47'],['800','#2a2e35'],['850','#1b1e23'],['900','#16181c'],['950','#121418']];
+const roles = [
+['bg-canvas','Window background','#f7f8fa','#16181c'],
+['bg-sidebar','Binder, inspector','#f0f2f5','#121418'],
+['bg-page','Manuscript page','#ffffff','#1b1e23'],
+['bg-raised','Menus, dialogs','#ffffff','#23262c'],
+['bg-selected','Selected row','#e8edfa','#1e2a4a'],
+['text-primary','Manuscript, titles','#1b1d22','#e6e8ec'],
+['text-secondary','Labels, binder','#585e69','#a3a9b4'],
+['text-tertiary','Hints, counts','#646a75','#8a909b'],
+['border-subtle','Panel dividers','#e3e6eb','#24272d'],
+['border-default','Cards, menus','#cdd1d9','#2a2e35'],
+['border-strong','Inputs, checkboxes','#878d98','#6a707b'],
+['accent','Primary, selection','#2450b8','#3a62d4'],
+['focus-ring','Keyboard focus','#3a62d4','#8aa6f5'],
+['danger','Errors, delete','#b42318','#f28b82'],
+['warning','Warnings, comments','#8a5a00','#e5b454'],
+['success','Saved, synced','#17733f','#6ccb97']
+];
+return {
+blues: blues.map(([n,h]) => ({ name: 'blue-' + n, hex: h })),
+grays: grays.map(([n,h]) => ({ name: 'gray-' + n, hex: h })),
+roles: roles.map(([t,u,l,d]) => ({ token: '--lz-' + t, use: u, light: l, dark: d }))
+};
+}
+}
+</script>
+</body>
+</html>

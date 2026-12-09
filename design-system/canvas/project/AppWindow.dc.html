@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli app window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: {{c.canvas}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="height: 38px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid {{c.borderSubtle}}; background: {{c.canvas}}">
+    <div style="display: flex; gap: 8px; width: 60px" aria-hidden="true">
+      <span style="width: 12px; height: 12px; border-radius: 999px; background: {{c.borderStrong}}; opacity: 0.5"></span>
+      <span style="width: 12px; height: 12px; border-radius: 999px; background: {{c.borderStrong}}; opacity: 0.5"></span>
+      <span style="width: 12px; height: 12px; border-radius: 999px; background: {{c.borderStrong}}; opacity: 0.5"></span>
+    </div>
+    <button aria-label="Toggle binder" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: {{c.accent}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 3v18"></path></svg></button>
+    <span style="flex-grow: 1; text-align: center; font-size: 13px; font-weight: 500; color: {{c.text2}}">The Ultramarine Road</span>
+    <button aria-label="Search" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: {{c.text2}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
+    <button aria-label="Toggle inspector" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: {{c.accent}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M15 3v18"></path></svg></button>
+    <button style="height: 24px; padding: 0 10px; border: none; border-radius: 6px; background: {{c.accent}}; color: #ffffff; font: 500 12px Inter, sans-serif">Compile</button>
+  </header>
+
+  <div style="flex-grow: 1; min-height: 0; display: flex">
+    <aside style="width: 260px; flex-shrink: 0; background: {{c.sidebar}}; border-right: 1px solid {{c.borderSubtle}}; padding: 12px 8px; box-sizing: border-box; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px 12px">
+        <span style="font-size: 12px; font-weight: 600; color: {{c.text3}}">Binder</span>
+        <button aria-label="New document" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: {{c.text2}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+      </div>
+      <sc-for list="{{binder}}" as="b" hint-placeholder-count="14">
+        <div style="height: 26px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding-right: 10px; border-radius: 4px; position: relative; background: {{b.bg}}; padding-left: {{b.indent}}; color: {{b.color}}; font-size: 13px">
+          <sc-if value="{{b.focusBar}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: {{c.accent}}"></span></sc-if>
+          <span style="width: 12px; display: flex; color: {{c.text3}}">
+            <sc-if value="{{b.open}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></sc-if>
+            <sc-if value="{{b.closed}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></sc-if>
+          </span>
+          <span style="display: flex; color: {{b.iconColor}}">
+            <sc-if value="{{b.isBook}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></sc-if>
+            <sc-if value="{{b.isFolder}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></sc-if>
+            <sc-if value="{{b.isFile}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></sc-if>
+            <sc-if value="{{b.isLibrary}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"></path><path d="M12 6v14"></path><path d="M8 8v12"></path><path d="M4 4v16"></path></svg></sc-if>
+            <sc-if value="{{b.isLink}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg></sc-if>
+            <sc-if value="{{b.isTrash}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg></sc-if>
+          </span>
+          <span style="flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.title}}</span>
+          <span style="font-size: 12px; color: {{c.text3}}; font-variant-numeric: tabular-nums">{{b.count}}</span>
+        </div>
+      </sc-for>
+    </aside>
+
+    <main style="flex-grow: 1; min-width: 0; background: {{c.page}}; display: flex; flex-direction: column">
+      <div style="height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid {{c.borderSubtle}}">
+        <span style="font-size: 13px; color: {{c.text2}}">Part one <span style="color: {{c.text3}}">/</span> <span style="color: {{c.text}}">02 Grinding</span></span>
+        <div style="display: flex; gap: 16px; height: 100%">
+          <span style="display: flex; align-items: center; font-size: 12px; color: {{c.text}}; border-bottom: 2px solid {{c.accent}}">Text</span>
+          <span style="display: flex; align-items: center; font-size: 12px; color: {{c.text2}}">Corkboard</span>
+          <span style="display: flex; align-items: center; font-size: 12px; color: {{c.text2}}">Outline</span>
+        </div>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; overflow: hidden; padding: 56px 48px 0">
+        <article style="max-width: 34em; margin: 0 auto; font-family: Literata, Georgia, serif; font-size: 18px; line-height: 1.65; color: {{c.text}}">
+          <h2 style="margin: 0 0 28px; font-family: Literata, Georgia, serif; font-weight: 400; font-size: 28px; line-height: 1.25">Grinding</h2>
+          <p style="margin: 0 0 0.9em">The stone arrived wrapped in wool and a letter from the courier that said nothing useful. Anselm unwrapped it on the bench by the east window, where the morning light was cleanest, and turned it over in his hands until he found the seam of gold running through it.</p>
+          <p style="margin: 0 0 0.9em">He began with the mortar. The first hour was only noise, the pestle knocking against the stone, the chips skittering out across the floor. <span style="background: {{c.selection}}">By noon he had a grey powder that looked like ash and nothing like the sky.</span><span style="display: inline-block; width: 2px; height: 1.1em; vertical-align: -0.2em; background: {{c.accent}}; margin-left: 1px"></span></p>
+          <p style="margin: 0 0 0.9em">Brother Tomas leaned in the doorway and watched him for a while. "You're doing it wrong," he said, and Anselm said he knew, and kept going.</p>
+          <p style="margin: 0">The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.</p>
+        </article>
+      </div>
+    </main>
+
+    <aside style="width: 300px; flex-shrink: 0; background: {{c.sidebar}}; border-left: 1px solid {{c.borderSubtle}}; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 20px; overflow: hidden">
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 600">Synopsis</h3>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{c.text2}}">Three days at the mortar. The first batch comes out grey, and he starts again.</p>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 600">Metadata</h3>
+        <div style="display: grid; grid-template-columns: 72px 1fr; row-gap: 10px; align-items: center; font-size: 13px">
+          <span style="color: {{c.text3}}; font-size: 12px">Status</span>
+          <span><span style="height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.warningSubtle}}; color: {{c.warning}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Revised</span></span>
+          <span style="color: {{c.text3}}; font-size: 12px">POV</span>
+          <span style="color: {{c.text2}}">Anselm</span>
+          <span style="color: {{c.text3}}; font-size: 12px">Target</span>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="height: 4px; border-radius: 999px; background: {{c.active}}; overflow: hidden"><div style="width: 76%; height: 100%; background: {{c.accent}}"></div></div>
+            <span style="font-size: 12px; color: {{c.text3}}; font-variant-numeric: tabular-nums">1,906 of 2,500</span>
+          </div>
+        </div>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 600">Linked vault notes</h3>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 4px; font-size: 13px; color: {{c.text2}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg>Ultramarine process</div>
+          <div style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 4px; font-size: 13px; color: {{c.text2}}; background: {{c.hover}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg>Brother Tomas</div>
+          <div style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 4px; font-size: 13px; color: {{c.text2}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg>Monastery floor plan</div>
+        </div>
+      </section>
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h3 style="margin: 0; font-size: 13px; font-weight: 600">Notes</h3>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{c.text2}}">Check the lye ratio against the Cennini notes before the next pass. Tomas should sound kinder here.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer style="height: 24px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 12px; border-top: 1px solid {{c.borderSubtle}}; background: {{c.canvas}}; font-size: 12px; color: {{c.text3}}; font-variant-numeric: tabular-nums">
+    <span>1,906 words</span><span>Session 1,284</span>
+    <span style="margin-left: auto">Manuscript 84,212 of 110,000</span><span>Saved</span><span>Vault synced</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const dark = (this.props.theme ?? 'light') === 'dark';
+const c = dark ? {
+canvas: '#16181c', sidebar: '#121418', page: '#1b1e23', raised: '#23262c',
+hover: 'rgba(230,232,236,0.06)', active: 'rgba(230,232,236,0.1)', selected: '#1e2a4a',
+text: '#e6e8ec', text2: '#a3a9b4', text3: '#8a909b',
+borderSubtle: '#24272d', border: '#2a2e35', borderStrong: '#6a707b',
+accent: '#3a62d4', accentText: '#afc2f8',
+warning: '#e5b454', warningSubtle: '#3a2f17', selection: 'rgba(138,166,245,0.28)'
+} : {
+canvas: '#f7f8fa', sidebar: '#f0f2f5', page: '#ffffff', raised: '#ffffff',
+hover: 'rgba(27,29,34,0.05)', active: 'rgba(27,29,34,0.09)', selected: '#e8edfa',
+text: '#1b1d22', text2: '#585e69', text3: '#646a75',
+borderSubtle: '#e3e6eb', border: '#cdd1d9', borderStrong: '#878d98',
+accent: '#2450b8', accentText: '#1d43a0',
+warning: '#8a5a00', warningSubtle: '#fdf3dc', selection: 'rgba(58,98,212,0.22)'
+};
+const rows = [
+['book', 0, 'Manuscript', '', 'open'],
+['folder', 1, 'Part one', '', 'open'],
+['file', 2, '01 The valley', '2,412', ''],
+['file', 2, '02 Grinding', '1,906', '', 'selected'],
+['file', 2, '03 The courier', '3,118', ''],
+['file', 2, '04 Wax and lye', '2,760', ''],
+['folder', 1, 'Part two', '', 'closed'],
+['folder', 1, 'Part three', '', 'closed'],
+['library', 0, 'Research', '', 'open'],
+['folder', 1, 'Pigments', '', 'closed'],
+['link', 1, 'Vault: Lazuli notes', '', 'closed'],
+['file', 1, 'Timeline', '640', ''],
+['file', 0, 'Characters', '', ''],
+['trash', 0, 'Trash', '', '']
+];
+const binder = rows.map(([icon, depth, title, count, kids, sel]) => ({
+title, count,
+indent: (8 + depth * 16) + 'px',
+open: kids === 'open', closed: kids === 'closed',
+isBook: icon === 'book', isFolder: icon === 'folder', isFile: icon === 'file',
+isLibrary: icon === 'library', isLink: icon === 'link', isTrash: icon === 'trash',
+bg: sel ? c.selected : 'transparent',
+color: sel ? c.text : c.text2,
+iconColor: sel ? c.accentText : c.text2,
+focusBar: !!sel
+}));
+return { c, binder };
+}
+}
+</script>
+</body>
+</html>

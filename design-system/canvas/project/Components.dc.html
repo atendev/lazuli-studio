@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1180px; box-sizing: border-box; padding: 56px; background: {{c.canvas}}; color: {{c.text}}; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; justify-content: space-between; align-items: baseline">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.01em">Components</h1>
+    <span style="font-size: 13px; color: {{c.text3}}">{{themeLabel}} theme</span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; flex-grow: 1; align-items: start">
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section style="background: {{c.page}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Buttons</h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button style="height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: {{c.accent}}; color: #ffffff; font: 500 13px Inter, sans-serif">Compile</button>
+          <button style="height: 28px; padding: 0 12px; border: 1px solid {{c.border}}; border-radius: 6px; background: {{c.raised}}; color: {{c.text}}; font: 500 13px Inter, sans-serif">Add scene</button>
+          <button style="height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: transparent; color: {{c.text2}}; font: 500 13px Inter, sans-serif">Snapshot</button>
+          <button style="height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: {{c.danger}}; color: {{c.onDanger}}; font: 500 13px Inter, sans-serif">Empty trash</button>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <button style="height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: {{c.accentHover}}; color: #ffffff; font: 500 13px Inter, sans-serif">Hover</button>
+          <button style="height: 28px; padding: 0 12px; border: 1px solid {{c.border}}; border-radius: 6px; background: {{c.raised}}; color: {{c.text}}; font: 500 13px Inter, sans-serif; outline: 2px solid {{c.focus}}; outline-offset: 2px">Focus</button>
+          <button style="height: 28px; padding: 0 12px; border: 1px solid {{c.border}}; border-radius: 6px; background: {{c.raised}}; color: {{c.text}}; font: 500 13px Inter, sans-serif; opacity: 0.45">Disabled</button>
+          <span style="width: 1px; height: 20px; background: {{c.borderSubtle}}; margin: 0 4px"></span>
+          <button aria-label="Search" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: transparent; color: {{c.text2}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button>
+          <button aria-label="New document" style="width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: {{c.hover}}; color: {{c.text}}; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+        </div>
+      </section>
+
+      <section style="background: {{c.page}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Text input</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="in1" style="font-size: 12px; color: {{c.text2}}">Project title</label>
+          <input id="in1" placeholder="Untitled manuscript" style="height: 28px; box-sizing: border-box; padding: 0 8px; border: 1px solid {{c.borderStrong}}; border-radius: 6px; background: {{c.page}}; color: {{c.text}}; font: 13px Inter, sans-serif">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="in2" style="font-size: 12px; color: {{c.text2}}">Session target</label>
+          <input id="in2" value="1,500 words" style="height: 28px; box-sizing: border-box; padding: 0 8px; border: 1px solid {{c.accent}}; border-radius: 6px; background: {{c.page}}; color: {{c.text}}; font: 13px Inter, sans-serif; outline: 2px solid {{c.focus}}; outline-offset: 2px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="in3" style="font-size: 12px; color: {{c.text2}}">Vault folder</label>
+          <input id="in3" value="~/Notes/Lazuli" style="height: 28px; box-sizing: border-box; padding: 0 8px; border: 1px solid {{c.danger}}; border-radius: 6px; background: {{c.page}}; color: {{c.text}}; font: 13px Inter, sans-serif">
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{c.danger}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>No .obsidian folder found here</span>
+        </div>
+      </section>
+
+      <section style="background: {{c.page}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Badges and tabs</h2>
+        <div style="display: flex; gap: 8px">
+          <span style="height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.active}}; color: {{c.text2}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Draft</span>
+          <span style="height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.warningSubtle}}; color: {{c.warning}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Revised</span>
+          <span style="height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.successSubtle}}; color: {{c.success}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Final</span>
+          <span style="height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.accentSubtle}}; color: {{c.accentText}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">3 notes</span>
+        </div>
+        <div style="display: flex; gap: 20px; border-bottom: 1px solid {{c.borderSubtle}}">
+          <span style="height: 28px; display: flex; align-items: center; font-size: 13px; color: {{c.text}}; border-bottom: 2px solid {{c.accent}}; margin-bottom: -1px">Text</span>
+          <span style="height: 28px; display: flex; align-items: center; font-size: 13px; color: {{c.text2}}">Corkboard</span>
+          <span style="height: 28px; display: flex; align-items: center; font-size: 13px; color: {{c.text2}}">Outline</span>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section style="background: {{c.sidebar}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 16px 8px; display: flex; flex-direction: column">
+        <h2 style="margin: 0 0 10px 12px; font-size: 13px; font-weight: 600; color: {{c.text2}}">Binder tree</h2>
+        <sc-for list="{{binder}}" as="b" hint-placeholder-count="11">
+          <div style="height: 26px; display: flex; align-items: center; gap: 6px; padding-right: 10px; border-radius: 4px; position: relative; background: {{b.bg}}; padding-left: {{b.indent}}; color: {{b.color}}; font-size: 13px">
+            <sc-if value="{{b.focusBar}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: {{c.accent}}"></span></sc-if>
+            <span style="width: 12px; display: flex; color: {{c.text3}}">
+              <sc-if value="{{b.open}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></sc-if>
+              <sc-if value="{{b.closed}}" hint-placeholder-val="{{false}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></sc-if>
+            </span>
+            <span style="display: flex; color: {{b.iconColor}}">
+              <sc-if value="{{b.isBook}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></sc-if>
+              <sc-if value="{{b.isFolder}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></sc-if>
+              <sc-if value="{{b.isFile}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></sc-if>
+              <sc-if value="{{b.isLibrary}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"></path><path d="M12 6v14"></path><path d="M8 8v12"></path><path d="M4 4v16"></path></svg></sc-if>
+              <sc-if value="{{b.isLink}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><path d="M8 12h8"></path></svg></sc-if>
+              <sc-if value="{{b.isTrash}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg></sc-if>
+            </span>
+            <span style="flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.title}}</span>
+            <span style="font-size: 12px; color: {{c.text3}}; font-variant-numeric: tabular-nums">{{b.count}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="background: {{c.canvas}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Corkboard cards</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <div style="height: 150px; box-sizing: border-box; background: {{c.raised}}; border: 1px solid {{c.borderSubtle}}; border-radius: 6px; box-shadow: {{c.shadowSm}}; padding: 12px 12px 10px 16px; position: relative; display: flex; flex-direction: column; gap: 6px; overflow: hidden">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: {{c.borderStrong}}"></span>
+            <span style="font-size: 13px; font-weight: 600">01 The valley</span>
+            <span style="font-size: 12px; line-height: 1.45; color: {{c.text2}}; flex-grow: 1">Anselm reaches the mine and bargains for the stone. The courier refuses to wait.</span>
+            <span style="align-self: flex-end; height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.successSubtle}}; color: {{c.success}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Final</span>
+          </div>
+          <div style="height: 150px; box-sizing: border-box; background: {{c.raised}}; border: 1px solid {{c.borderSubtle}}; border-radius: 6px; box-shadow: {{c.shadowSm}}; padding: 12px 12px 10px 16px; position: relative; display: flex; flex-direction: column; gap: 6px; overflow: hidden; outline: 2px solid {{c.accent}}">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: {{c.borderStrong}}"></span>
+            <span style="font-size: 13px; font-weight: 600">02 Grinding</span>
+            <span style="font-size: 12px; line-height: 1.45; color: {{c.text2}}; flex-grow: 1">Three days at the mortar. The first batch comes out grey, and he starts again.</span>
+            <span style="align-self: flex-end; height: 18px; padding: 0 6px; border-radius: 4px; background: {{c.warningSubtle}}; color: {{c.warning}}; font-size: 11px; font-weight: 500; display: inline-flex; align-items: center">Revised</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <section style="background: {{c.canvas}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Context menu</h2>
+        <div style="width: 240px; background: {{c.raised}}; border: 1px solid {{c.border}}; border-radius: 10px; box-shadow: {{c.shadowMd}}; padding: 4px; display: flex; flex-direction: column">
+          <sc-for list="{{menu}}" as="m" hint-placeholder-count="8">
+            <sc-if value="{{m.sep}}" hint-placeholder-val="{{false}}"><div style="height: 1px; background: {{c.borderSubtle}}; margin: 4px 0"></div></sc-if>
+            <sc-if value="{{m.item}}" hint-placeholder-val="{{true}}">
+              <div style="height: 26px; padding: 0 8px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; background: {{m.bg}}; color: {{m.color}}">
+                <span>{{m.label}}</span><span style="font-size: 11px; color: {{c.text3}}">{{m.key}}</span>
+              </div>
+            </sc-if>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="background: {{c.canvas}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Dialog</h2>
+        <div style="background: {{c.raised}}; border: 1px solid {{c.border}}; border-radius: 10px; box-shadow: {{c.shadowLg}}; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 15px; font-weight: 600">Move to trash?</span>
+          <span style="font-size: 13px; line-height: 1.5; color: {{c.text2}}">"02 Grinding" and its 3 snapshots move to the trash. You can restore them until you empty it.</span>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px">
+            <button style="height: 28px; padding: 0 12px; border: 1px solid {{c.border}}; border-radius: 6px; background: {{c.raised}}; color: {{c.text}}; font: 500 13px Inter, sans-serif; outline: 2px solid {{c.focus}}; outline-offset: 2px">Cancel</button>
+            <button style="height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: {{c.danger}}; color: {{c.onDanger}}; font: 500 13px Inter, sans-serif">Move to trash</button>
+          </div>
+        </div>
+      </section>
+
+      <section style="background: {{c.canvas}}; border: 1px solid {{c.borderSubtle}}; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{c.text2}}">Toast and status bar</h2>
+        <div style="background: {{c.raised}}; border: 1px solid {{c.border}}; border-radius: 6px; box-shadow: {{c.shadowMd}}; padding: 10px 12px; display: flex; align-items: center; gap: 10px; font-size: 13px">
+          <span style="display: flex; color: {{c.success}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <span style="flex-grow: 1">Compile finished. 84,212 words.</span>
+          <button style="height: 24px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; color: {{c.link}}; font: 500 13px Inter, sans-serif">Show</button>
+        </div>
+        <div style="height: 24px; padding: 0 10px; display: flex; align-items: center; gap: 16px; border: 1px solid {{c.borderSubtle}}; border-radius: 4px; background: {{c.canvas}}; font-size: 12px; color: {{c.text3}}; font-variant-numeric: tabular-nums">
+          <span>1,906 words</span><span>Session 1,284</span><span style="margin-left: auto">Target 62%</span><span>Saved</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+const dark = (this.props.theme ?? 'light') === 'dark';
+const c = dark ? {
+canvas: '#16181c', sidebar: '#121418', page: '#1b1e23', raised: '#23262c',
+hover: 'rgba(230,232,236,0.06)', active: 'rgba(230,232,236,0.1)', selected: '#1e2a4a',
+text: '#e6e8ec', text2: '#a3a9b4', text3: '#8a909b', link: '#8aa6f5',
+borderSubtle: '#24272d', border: '#2a2e35', borderStrong: '#6a707b',
+accent: '#3a62d4', accentHover: '#3157c6', accentSubtle: '#1e2a4a', accentText: '#afc2f8', focus: '#8aa6f5',
+danger: '#f28b82', onDanger: '#16181c', warning: '#e5b454', warningSubtle: '#3a2f17', success: '#6ccb97', successSubtle: '#17322a',
+shadowSm: '0 1px 2px rgba(0,0,0,0.3)', shadowMd: '0 4px 12px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.3)', shadowLg: '0 12px 32px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.35)'
+} : {
+canvas: '#f7f8fa', sidebar: '#f0f2f5', page: '#ffffff', raised: '#ffffff',
+hover: 'rgba(27,29,34,0.05)', active: 'rgba(27,29,34,0.09)', selected: '#e8edfa',
+text: '#1b1d22', text2: '#585e69', text3: '#646a75', link: '#2450b8',
+borderSubtle: '#e3e6eb', border: '#cdd1d9', borderStrong: '#878d98',
+accent: '#2450b8', accentHover: '#1d43a0', accentSubtle: '#e8edfa', accentText: '#1d43a0', focus: '#3a62d4',
+danger: '#b42318', onDanger: '#ffffff', warning: '#8a5a00', warningSubtle: '#fdf3dc', success: '#17733f', successSubtle: '#e5f5ec',
+shadowSm: '0 1px 2px rgba(16,20,28,0.06)', shadowMd: '0 4px 12px rgba(16,20,28,0.08), 0 1px 3px rgba(16,20,28,0.06)', shadowLg: '0 12px 32px rgba(16,20,28,0.14), 0 2px 6px rgba(16,20,28,0.08)'
+};
+const rows = [
+['book', 0, 'Manuscript', '', 'open'],
+['folder', 1, 'Part one', '', 'open'],
+['file', 2, '01 The valley', '2,412', ''],
+['file', 2, '02 Grinding', '1,906', '', 'selected'],
+['file', 2, '03 The courier', '3,118', ''],
+['folder', 1, 'Part two', '', 'closed'],
+['library', 0, 'Research', '', 'open'],
+['folder', 1, 'Pigments', '', 'closed'],
+['link', 1, 'Vault: Lazuli notes', '', 'closed'],
+['file', 1, 'Timeline', '640', ''],
+['trash', 0, 'Trash', '', '']
+];
+const binder = rows.map(([icon, depth, title, count, kids, sel]) => ({
+title, count,
+indent: (8 + depth * 16) + 'px',
+open: kids === 'open', closed: kids === 'closed',
+isBook: icon === 'book', isFolder: icon === 'folder', isFile: icon === 'file',
+isLibrary: icon === 'library', isLink: icon === 'link', isTrash: icon === 'trash',
+bg: sel ? c.selected : (title === 'Timeline' ? c.hover : 'transparent'),
+color: sel ? c.text : c.text2,
+iconColor: sel ? c.accentText : c.text2,
+focusBar: !!sel
+}));
+const menu = [
+{ label: 'Open in split', key: 'Ctrl+\\' },
+{ label: 'Rename', key: 'F2', hl: true },
+{ label: 'Duplicate', key: 'Ctrl+D' },
+{ sep: true },
+{ label: 'Set status', key: '' },
+{ label: 'Take snapshot', key: 'Ctrl+5' },
+{ sep: true },
+{ label: 'Move to trash', key: 'Del' }
+].map(m => ({ ...m, item: !m.sep, sep: !!m.sep, bg: m.hl ? c.hover : 'transparent', color: c.text }));
+return { c, binder, menu, themeLabel: dark ? 'Dark' : 'Light' };
+}
+}
+</script>
+</body>
+</html>

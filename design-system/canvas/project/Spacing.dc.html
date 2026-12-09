@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli spacing, radius and elevation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2450b8}a:hover{color:#1d43a0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 1000px; box-sizing: border-box; padding: 64px; background: #f7f8fa; color: #1b1d22; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.01em">Spacing, radius, elevation</h1>
+    <p style="margin: 0; font-size: 15px; color: #585e69">A 4px base. Panels sit flat and divide with borders. Shadows only for things that float.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; flex-grow: 1">
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #585e69">Spacing</h2>
+      <sc-for list="{{spaces}}" as="s" hint-placeholder-count="9">
+        <div style="display: grid; grid-template-columns: 110px 44px 1fr; align-items: center; gap: 12px; height: 24px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{s.token}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">{{s.px}}</span>
+          <div style="height: 12px; border-radius: 2px; background: #2450b8; width: {{s.px}}"></div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #585e69">Radius</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <sc-for list="{{radii}}" as="r" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="height: 88px; background: #e8edfa; border: 1px solid #c9d5f5; border-radius: {{r.px}}"></div>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{r.token}}</span>
+            <span style="font-size: 12px; color: #585e69">{{r.use}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <h2 style="margin: 12px 0 0; font-size: 13px; font-weight: 600; color: #585e69">Control sizes</h2>
+      <div style="display: flex; align-items: flex-end; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><div style="width: 24px; height: 24px; border-radius: 6px; border: 1px dashed #878d98"></div><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">24 sm</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><div style="width: 80px; height: 26px; border-radius: 4px; border: 1px dashed #878d98"></div><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">26 row</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><div style="width: 96px; height: 28px; border-radius: 6px; border: 1px dashed #878d98"></div><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">28 md</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start"><div style="width: 112px; height: 32px; border-radius: 6px; border: 1px dashed #878d98"></div><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">32 lg</span></div>
+      </div>
+    </div>
+
+    <div style="grid-column: span 2; background: #f0f2f5; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #585e69">Elevation and motion</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+        <div style="height: 120px; background: #ffffff; border: 1px solid #e3e6eb; border-radius: 6px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 13px; font-weight: 600">Level 0</span><span style="font-size: 12px; color: #585e69">Panels and editor. Border only.</span>
+        </div>
+        <div style="height: 120px; background: #ffffff; border-radius: 6px; padding: 16px; box-sizing: border-box; box-shadow: 0 1px 2px rgba(16,20,28,0.06); display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 13px; font-weight: 600">Level 1 · shadow-sm</span><span style="font-size: 12px; color: #585e69">Corkboard cards, dragged rows</span>
+        </div>
+        <div style="height: 120px; background: #ffffff; border-radius: 10px; padding: 16px; box-sizing: border-box; box-shadow: 0 4px 12px rgba(16,20,28,0.08), 0 1px 3px rgba(16,20,28,0.06); display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 13px; font-weight: 600">Level 2 · shadow-md</span><span style="font-size: 12px; color: #585e69">Menus, popovers, tooltips</span>
+        </div>
+        <div style="height: 120px; background: #ffffff; border-radius: 10px; padding: 16px; box-sizing: border-box; box-shadow: 0 12px 32px rgba(16,20,28,0.14), 0 2px 6px rgba(16,20,28,0.08); display: flex; flex-direction: column; justify-content: space-between">
+          <span style="font-size: 13px; font-weight: 600">Level 3 · shadow-lg</span><span style="font-size: 12px; color: #585e69">Dialogs, command palette</span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 4px">
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">100ms fast</span><span style="font-size: 12px; color: #585e69">Hover, pressed, checkbox</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">160ms base</span><span style="font-size: 12px; color: #585e69">Menus, tree expand, toasts</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">240ms slow</span><span style="font-size: 12px; color: #585e69">Panels, dialogs, focus mode. Nothing longer.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+spaces: [['space-1','2px'],['space-2','4px'],['space-3','8px'],['space-4','12px'],['space-5','16px'],['space-6','24px'],['space-7','32px'],['space-8','48px'],['space-9','64px']].map(([t,p]) => ({ token: '--lz-' + t, px: p })),
+radii: [
+{ token: 'radius-sm', px: '4px', use: '4px · badges, rows' },
+{ token: 'radius-md', px: '6px', use: '6px · buttons, inputs' },
+{ token: 'radius-lg', px: '10px', use: '10px · menus, dialogs' },
+{ token: 'radius-full', px: '999px', use: 'Pills, toggles' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

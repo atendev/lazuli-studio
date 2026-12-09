@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli typography</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2450b8}a:hover{color:#1d43a0}
+</style>
+</helmet>
+<div style="width: 1240px; height: 1240px; box-sizing: border-box; padding: 64px; background: #f7f8fa; color: #1b1d22; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.01em">Typography</h1>
+    <p style="margin: 0; font-size: 15px; color: #585e69">Serif for the writer's work, sans for the tool, mono for raw Markdown. All three ship inside the app bundle.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 500; color: #646a75">Manuscript</span>
+      <span style="font-family: Literata, Georgia, serif; font-size: 72px; line-height: 1">Aa</span>
+      <span style="font-family: Literata, Georgia, serif; font-size: 20px">Literata</span>
+      <span style="font-size: 12px; color: #585e69">Regular, italic, semibold. Optical sizes. SIL OFL.</span>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 500; color: #646a75">Interface</span>
+      <span style="font-size: 72px; line-height: 1; letter-spacing: -0.02em">Aa</span>
+      <span style="font-size: 20px; font-weight: 500">Inter</span>
+      <span style="font-size: 12px; color: #585e69">400, 500, 600. Tabular figures for counts. SIL OFL.</span>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 500; color: #646a75">Code and markup</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 72px; line-height: 1">Aa</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 20px">JetBrains Mono</span>
+      <span style="font-size: 12px; color: #585e69">Source view, front matter, vault syntax. SIL OFL.</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; flex-grow: 1">
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px; display: flex; flex-direction: column">
+      <h2 style="margin: 0 0 12px; font-size: 13px; font-weight: 600; color: #585e69">Interface scale</h2>
+      <sc-for list="{{scale}}" as="t" hint-placeholder-count="6">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid #e3e6eb">
+          <span style="font-size: {{t.size}}; font-weight: {{t.weight}}; line-height: 1.4">{{t.sample}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">{{t.token}} · {{t.size}} · {{t.weight}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e3e6eb; border-radius: 10px; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #585e69">Manuscript defaults</h2>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #646a75">18px · 1.65 · 68ch max</span>
+      </div>
+      <div style="font-family: Literata, Georgia, serif; color: #1b1d22; max-width: 68ch">
+        <h3 style="margin: 8px 0 20px; font-family: Literata, Georgia, serif; font-weight: 400; font-size: 28px; line-height: 1.25">Chapter Three</h3>
+        <p style="margin: 0 0 0.9em; font-size: 18px; line-height: 1.65">The pigment came from a single valley, and it travelled for months before it reached the monastery. Brother Anselm ground it for three days. He said the blue had to be coaxed out of the stone, and that it would not hurry for anyone.</p>
+        <p style="margin: 0; font-size: 18px; line-height: 1.65">By the time the page was finished, the light had changed twice. <em>She would never see it,</em> he thought, and pressed the leaf flat under the weight of the psalter.</p>
+      </div>
+      <div style="margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap">
+        <span style="font-size: 11px; font-weight: 500; color: #585e69; background: rgba(27,29,34,0.07); border-radius: 4px; padding: 3px 8px">Paragraph gap 0.9em</span>
+        <span style="font-size: 11px; font-weight: 500; color: #585e69; background: rgba(27,29,34,0.07); border-radius: 4px; padding: 3px 8px">Book style: 1.5em indent</span>
+        <span style="font-size: 11px; font-weight: 500; color: #585e69; background: rgba(27,29,34,0.07); border-radius: 4px; padding: 3px 8px">Smart quotes on</span>
+        <span style="font-size: 11px; font-weight: 500; color: #585e69; background: rgba(27,29,34,0.07); border-radius: 4px; padding: 3px 8px">Hyphenation off</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+scale: [
+{ token: 'text-2xl', size: '22px', weight: 600, sample: 'Untitled manuscript' },
+{ token: 'text-xl', size: '18px', weight: 600, sample: 'Start your first chapter' },
+{ token: 'text-lg', size: '15px', weight: 600, sample: 'Compile settings' },
+{ token: 'text-md', size: '13px', weight: 400, sample: 'Binder items, menus, buttons' },
+{ token: 'text-sm', size: '12px', weight: 400, sample: '1,284 words in this session' },
+{ token: 'text-xs', size: '11px', weight: 500, sample: 'DRAFT  ·  Ctrl+K' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

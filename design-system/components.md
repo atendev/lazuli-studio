@@ -1,0 +1,113 @@
+# Components
+
+The core set for the first version. Each entry lists anatomy, sizes and states. All values come from [tokens.css](tokens.css).
+
+Every interactive component has these states unless noted: rest, hover, pressed, focus-visible, disabled. Focus-visible is always a 2px `--lz-focus-ring` outline with a 2px offset. Disabled uses 45% opacity and no pointer events.
+
+## Button
+
+| Variant | Background | Text | Border | Use |
+|---|---|---|---|---|
+| Primary | `--lz-accent` | `--lz-text-on-accent` | none | The one main action in a dialog or view |
+| Secondary | `--lz-bg-raised` | `--lz-text-primary` | `--lz-border-default` | Other actions |
+| Ghost | transparent | `--lz-text-secondary` | none | Toolbars, inline actions |
+| Danger | `--lz-danger` | `--lz-text-on-danger` | none | Delete and empty trash, inside a confirmation only |
+
+The dark-theme danger red is light (`#f28b82`), so its label is dark (`#16181c`, 7.44:1). White on it would be 2.39:1.
+
+- Height `--lz-control-md` (28px), padding 0 12px, radius `--lz-radius-md`, text `--lz-text-md` at weight 500.
+- Hover: primary goes to `--lz-accent-hover`, the others get `--lz-bg-hover`.
+- Icon buttons are square at `--lz-control-sm` (24px) in toolbars.
+- Label is a verb in sentence case: "Compile", "Add scene", "Link vault".
+
+## Text input
+
+- Height 28px, padding 0 8px, radius `--lz-radius-md`, 1px `--lz-border-strong` border, `--lz-bg-page` background.
+- Focus: border becomes `--lz-accent` and the focus ring shows.
+- Error: border becomes `--lz-danger`, with a 12px message below in `--lz-danger` and an alert icon.
+- Labels sit above the input in `--lz-text-sm`, `--lz-text-secondary`.
+
+## Binder tree
+
+The left panel's main component.
+
+- Row height `--lz-row-height` (26px). Indent 16px per level.
+- Anatomy: disclosure chevron (12px), item icon (14px), title, optional word count on the right in `--lz-text-tertiary` with tabular figures.
+- Hover: `--lz-bg-hover`. Selected: `--lz-bg-selected` with the title in `--lz-text-primary`. Selected while the tree has focus: add a 2px `--lz-accent` bar on the left edge.
+- Multi-select with Shift and Cmd/Ctrl.
+- Drag and drop: the dragged row lifts to elevation 1. A 2px `--lz-accent` line shows the drop position. Dropping onto a folder highlights the folder row with `--lz-accent-subtle`.
+- Rename inline with F2 or a double click.
+- Keyboard: arrows move, Left and Right collapse and expand, Enter opens, Delete moves to trash.
+
+## Editor
+
+- Background `--lz-bg-page`. Text column max width `--lz-ms-measure`, centred.
+- Text uses the manuscript tokens in [foundations/typography.md](foundations/typography.md).
+- Caret color `--lz-accent`. Selection `--lz-selection-text`. Search matches `--lz-highlight-search`.
+- Spelling errors: a dotted 1px underline in `--lz-danger`. Grammar suggestions: a dotted underline in `--lz-warning`.
+- Inline comments and annotations: a `--lz-warning-subtle` background on the anchored text, with the comment in the inspector.
+- In a scrivenings view (several documents in one scroll), each document starts with a thin `--lz-border-subtle` divider and its title in `--lz-text-sm` sans, `--lz-text-tertiary`.
+
+## Corkboard card
+
+- Size 220 × 140px by default, resizable as a group.
+- Background `--lz-bg-raised`, radius `--lz-radius-md`, elevation 1, 1px `--lz-border-subtle`.
+- Title in `--lz-text-md` weight 600, synopsis in `--lz-text-sm` `--lz-text-secondary`, clamped to 5 lines.
+- Label color shows as a 3px strip on the left edge. Status shows as a badge in the bottom right.
+- Selected: 2px `--lz-accent` outline.
+
+## Inspector
+
+- Background `--lz-bg-sidebar`. Sections are collapsible with a 13px weight 600 header.
+- Sections in order: synopsis, metadata (label, status, target), notes, linked vault notes, snapshots.
+- Fields use the text input, select and tag components.
+
+## Menu and context menu
+
+- Background `--lz-bg-raised`, elevation 2, radius `--lz-radius-lg`, 4px inner padding.
+- Item height 26px, padding 0 8px, radius `--lz-radius-sm`. Shortcut hint right-aligned in `--lz-text-xs` `--lz-text-tertiary`.
+- Hover and keyboard highlight: `--lz-bg-hover`. No accent fill on menu items.
+- Separators are 1px `--lz-border-subtle` with 4px margin above and below.
+- On macOS, use the native menu bar for the app menu. Context menus are custom so they can match the theme.
+
+## Command palette
+
+- Opens with Cmd/Ctrl+K. Centred, 560px wide, 20% from the top, elevation 3.
+- Input at the top at 15px with no border. Results below at 26px rows, max 8 visible.
+- Results group under small headers: documents, commands, vault notes.
+- The highlighted row uses `--lz-bg-selected`.
+
+## Dialog
+
+- Width 440px (small) or 640px (large). Radius `--lz-radius-lg`, padding `--lz-space-6`, elevation 3, with the scrim.
+- Title `--lz-text-lg` weight 600. Body `--lz-text-md`.
+- Buttons bottom right. The primary button sits on the right on macOS and on the left of the pair on Windows and Linux, following each OS.
+- Escape closes. Focus starts on the first input, or on the least destructive button.
+
+## Tabs
+
+- For switching editor views (text, corkboard, outline) and inspector sections.
+- Height 28px. Text `--lz-text-md` in `--lz-text-secondary`. The active tab gets `--lz-text-primary` and a 2px `--lz-accent` underline.
+
+## Status bar
+
+- Height `--lz-statusbar-height` (24px), `--lz-bg-canvas`, top border `--lz-border-subtle`.
+- Text `--lz-text-sm` in `--lz-text-tertiary`, tabular figures.
+- Left: document words, session words. Right: target progress, save state, vault sync state.
+- Save state shows "Saved" in text. It never animates or flashes.
+
+## Toast
+
+- Bottom right, 320px wide, elevation 2, radius `--lz-radius-md`.
+- Icon, one line of text and an optional action button. Auto-dismiss after 5 seconds unless it has an action.
+- Use toasts for background events (compile finished, vault re-indexed). Never use them for errors that need action. Those go in a dialog or inline.
+
+## Badge
+
+- Height 18px, padding 0 6px, radius `--lz-radius-sm`, `--lz-text-xs` weight 500.
+- Neutral: `--lz-bg-active` with `--lz-text-secondary`. Status variants use the `-subtle` background with the full status color as text.
+- Used for document status (draft, revised, final) and counts.
+
+## Still to design
+
+Select, checkbox and toggle, tag input, outline view table, snapshot comparison view, compile settings, start screen, vault linking flow.

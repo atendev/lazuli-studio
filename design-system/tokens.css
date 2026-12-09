@@ -1,0 +1,246 @@
+/*
+ * Lazuli design tokens.
+ * Source of truth for color, type, spacing, radius, elevation and motion.
+ * The notes in this folder explain each value. Change values here first, then update the notes.
+ *
+ * Theme selection: the app sets data-theme="light" or "dark" on <html>.
+ * Without the attribute, the OS preference decides.
+ */
+
+:root {
+  /* Lazuli blue scale */
+  --lz-blue-50: #f2f5fd;
+  --lz-blue-100: #e8edfa;
+  --lz-blue-200: #c9d5f5;
+  --lz-blue-300: #afc2f8;
+  --lz-blue-400: #8aa6f5;
+  --lz-blue-500: #3a62d4;
+  --lz-blue-600: #2450b8;
+  --lz-blue-700: #1d43a0;
+  --lz-blue-800: #1e2a4a;
+
+  /* Neutral scale, tinted slightly toward blue */
+  --lz-gray-0: #ffffff;
+  --lz-gray-50: #f7f8fa;
+  --lz-gray-100: #f0f2f5;
+  --lz-gray-200: #e3e6eb;
+  --lz-gray-300: #cdd1d9;
+  --lz-gray-400: #878d98;
+  --lz-gray-500: #646a75;
+  --lz-gray-600: #585e69;
+  --lz-gray-700: #3a3f47;
+  --lz-gray-800: #2a2e35;
+  --lz-gray-850: #1b1e23;
+  --lz-gray-900: #16181c;
+  --lz-gray-950: #121418;
+
+  /* Typography */
+  --lz-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lz-font-manuscript: "Literata", "Source Serif 4", Georgia, serif;
+  --lz-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --lz-text-xs: 11px;
+  --lz-text-sm: 12px;
+  --lz-text-md: 13px;
+  --lz-text-lg: 15px;
+  --lz-text-xl: 18px;
+  --lz-text-2xl: 22px;
+
+  --lz-leading-ui: 1.4;
+  --lz-weight-regular: 400;
+  --lz-weight-medium: 500;
+  --lz-weight-semibold: 600;
+
+  /* Manuscript defaults. Users can override all of these per project. */
+  --lz-ms-size: 18px;
+  --lz-ms-leading: 1.65;
+  --lz-ms-measure: 68ch;
+  --lz-ms-paragraph-gap: 0.9em;
+
+  /* Spacing, 4px base */
+  --lz-space-0: 0;
+  --lz-space-1: 2px;
+  --lz-space-2: 4px;
+  --lz-space-3: 8px;
+  --lz-space-4: 12px;
+  --lz-space-5: 16px;
+  --lz-space-6: 24px;
+  --lz-space-7: 32px;
+  --lz-space-8: 48px;
+  --lz-space-9: 64px;
+
+  /* Radius */
+  --lz-radius-sm: 4px;
+  --lz-radius-md: 6px;
+  --lz-radius-lg: 10px;
+  --lz-radius-full: 999px;
+
+  /* Sizes */
+  --lz-control-sm: 24px;
+  --lz-control-md: 28px;
+  --lz-control-lg: 32px;
+  --lz-row-height: 26px;
+  --lz-titlebar-height: 38px;
+  --lz-statusbar-height: 24px;
+  --lz-binder-width: 260px;
+  --lz-inspector-width: 300px;
+
+  /* Motion */
+  --lz-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --lz-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --lz-duration-fast: 100ms;
+  --lz-duration-base: 160ms;
+  --lz-duration-slow: 240ms;
+
+  /* Z order */
+  --lz-z-panel: 10;
+  --lz-z-popover: 100;
+  --lz-z-modal: 200;
+  --lz-z-toast: 300;
+}
+
+/* Light theme semantic tokens */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --lz-bg-canvas: var(--lz-gray-50);
+  --lz-bg-sidebar: var(--lz-gray-100);
+  --lz-bg-page: var(--lz-gray-0);
+  --lz-bg-raised: var(--lz-gray-0);
+  --lz-bg-hover: rgba(27, 29, 34, 0.05);
+  --lz-bg-active: rgba(27, 29, 34, 0.09);
+  --lz-bg-selected: var(--lz-blue-100);
+  --lz-bg-selected-strong: var(--lz-blue-600);
+
+  --lz-text-primary: #1b1d22;
+  --lz-text-secondary: var(--lz-gray-600);
+  --lz-text-tertiary: var(--lz-gray-500);
+  --lz-text-on-accent: #ffffff;
+  --lz-text-on-danger: #ffffff;
+  --lz-text-link: var(--lz-blue-600);
+
+  --lz-border-subtle: var(--lz-gray-200);
+  --lz-border-default: var(--lz-gray-300);
+  --lz-border-strong: var(--lz-gray-400);
+
+  --lz-accent: var(--lz-blue-600);
+  --lz-accent-hover: var(--lz-blue-700);
+  --lz-accent-subtle: var(--lz-blue-100);
+  --lz-accent-text: var(--lz-blue-700);
+  --lz-focus-ring: var(--lz-blue-500);
+
+  --lz-danger: #b42318;
+  --lz-danger-subtle: #fdecea;
+  --lz-warning: #8a5a00;
+  --lz-warning-subtle: #fdf3dc;
+  --lz-success: #17733f;
+  --lz-success-subtle: #e5f5ec;
+
+  --lz-selection-text: rgba(58, 98, 212, 0.22);
+  --lz-highlight-search: rgba(229, 180, 84, 0.45);
+
+  --lz-shadow-sm: 0 1px 2px rgba(16, 20, 28, 0.06);
+  --lz-shadow-md: 0 4px 12px rgba(16, 20, 28, 0.08), 0 1px 3px rgba(16, 20, 28, 0.06);
+  --lz-shadow-lg: 0 12px 32px rgba(16, 20, 28, 0.14), 0 2px 6px rgba(16, 20, 28, 0.08);
+}
+
+/* Dark theme semantic tokens */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --lz-bg-canvas: var(--lz-gray-900);
+    --lz-bg-sidebar: var(--lz-gray-950);
+    --lz-bg-page: var(--lz-gray-850);
+    --lz-bg-raised: #23262c;
+    --lz-bg-hover: rgba(230, 232, 236, 0.06);
+    --lz-bg-active: rgba(230, 232, 236, 0.1);
+    --lz-bg-selected: var(--lz-blue-800);
+    --lz-bg-selected-strong: var(--lz-blue-500);
+
+    --lz-text-primary: #e6e8ec;
+    --lz-text-secondary: #a3a9b4;
+    --lz-text-tertiary: #8a909b;
+    --lz-text-on-accent: #ffffff;
+    --lz-text-on-danger: #16181c;
+    --lz-text-link: var(--lz-blue-400);
+
+    --lz-border-subtle: #24272d;
+    --lz-border-default: var(--lz-gray-800);
+    --lz-border-strong: #6a707b;
+
+    --lz-accent: var(--lz-blue-500);
+    --lz-accent-hover: #3157c6;
+    --lz-accent-subtle: var(--lz-blue-800);
+    --lz-accent-text: var(--lz-blue-300);
+    --lz-focus-ring: var(--lz-blue-400);
+
+    --lz-danger: #f28b82;
+    --lz-danger-subtle: #3a1f1d;
+    --lz-warning: #e5b454;
+    --lz-warning-subtle: #3a2f17;
+    --lz-success: #6ccb97;
+    --lz-success-subtle: #17322a;
+
+    --lz-selection-text: rgba(138, 166, 245, 0.28);
+    --lz-highlight-search: rgba(229, 180, 84, 0.35);
+
+    --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --lz-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* Same values as the media query above, for an explicit dark choice */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --lz-bg-canvas: var(--lz-gray-900);
+  --lz-bg-sidebar: var(--lz-gray-950);
+  --lz-bg-page: var(--lz-gray-850);
+  --lz-bg-raised: #23262c;
+  --lz-bg-hover: rgba(230, 232, 236, 0.06);
+  --lz-bg-active: rgba(230, 232, 236, 0.1);
+  --lz-bg-selected: var(--lz-blue-800);
+  --lz-bg-selected-strong: var(--lz-blue-500);
+
+  --lz-text-primary: #e6e8ec;
+  --lz-text-secondary: #a3a9b4;
+  --lz-text-tertiary: #8a909b;
+  --lz-text-on-accent: #ffffff;
+  --lz-text-on-danger: #16181c;
+  --lz-text-link: var(--lz-blue-400);
+
+  --lz-border-subtle: #24272d;
+  --lz-border-default: var(--lz-gray-800);
+  --lz-border-strong: #6a707b;
+
+  --lz-accent: var(--lz-blue-500);
+  --lz-accent-hover: #3157c6;
+  --lz-accent-subtle: var(--lz-blue-800);
+  --lz-accent-text: var(--lz-blue-300);
+  --lz-focus-ring: var(--lz-blue-400);
+
+  --lz-danger: #f28b82;
+  --lz-danger-subtle: #3a1f1d;
+  --lz-warning: #e5b454;
+  --lz-warning-subtle: #3a2f17;
+  --lz-success: #6ccb97;
+  --lz-success-subtle: #17322a;
+
+  --lz-selection-text: rgba(138, 166, 245, 0.28);
+  --lz-highlight-search: rgba(229, 180, 84, 0.35);
+
+  --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --lz-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lz-duration-fast: 0ms;
+    --lz-duration-base: 0ms;
+    --lz-duration-slow: 0ms;
+  }
+}
