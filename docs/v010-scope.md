@@ -77,7 +77,7 @@ A Document's word count is the words a reader would see. It skips the frontmatte
 
 | Part | Scope | Detail |
 |---|---|---|
-| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides the Binder and status bar. Esc leaves. |
+| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides everything but the Document's text: the title bar, menu bar, Binder, breadcrumb and status bar. The only extras are the Esc hint and footer below. Esc leaves. |
 | Esc hint | v0.1.0 | "Esc to leave focus mode" shows on entry, then fades. |
 | Footer | v0.1.0 | A faint footer with the Document word count only. |
 | Session words in the footer | later | |

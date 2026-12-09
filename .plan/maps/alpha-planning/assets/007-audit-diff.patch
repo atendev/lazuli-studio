@@ -1,0 +1,208 @@
+diff --git a/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md b/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
+index 0289416..a267a09 100644
+--- a/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
++++ b/.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md
+@@ -12,5 +12,18 @@ Which parts of the app window does v0.1.0 ship, and which features in each? Sett
+ 
+ ## Done when
+ 
+-- [ ] Each panel and feature is marked v0.1.0, later, or out.
+-- [ ] `docs/needed-screens.md` matches the list: v0.1.0 rows confirmed, others marked later.
++- [x] Each panel and feature is marked v0.1.0, later, or out.
++- [x] `docs/needed-screens.md` matches the list: v0.1.0 rows confirmed, others marked later.
++
++## Answer
++
++Decided with the user in a three-round grilling, 2026-12-09. The full list is [docs/v010-scope.md](../../../../docs/v010-scope.md). Decision report and audit: [assets/007-v010-feature-scope-report.md](../assets/007-v010-feature-scope-report.md).
++
++- **v0.1.0 ships:** the OS title bar and a native menu bar (File, Edit, View, Help); one window per Project, several open at once, a Project already open comes forward, closing the last window quits, launch reopens every Project open at quit; restore of the open Document, cursor, scroll, Binder folds, window size and Binder width; a Binder with icon and title rows that can be resized and hidden; a breadcrumb above one editor pane; find and replace in the open Document; a status bar with the Document word count and save state; basic focus mode (full screen, fading Esc hint, faint Document word count footer); theme that follows the OS with a View menu override (System, Light, Dark); zoom for editor text size.
++- **Word count** counts what a reader sees: no frontmatter, Markdown marks, link targets or `%%` notes; footnote text counts.
++- **Later:** inspector (synopsis, metadata, notes, snapshots), corkboard, outline, view tabs, Scrivenings, split editor, command palette, settings window, editor font choice, project-wide search, session words, targets, selection and character counts, Binder word counts, toolbar and Compile button, typewriter scrolling and dimming.
++- **Out** (Obsidian integration, already out of scope): linked vault notes, vault sync state, the palette's vault notes group, vault link rows in the Binder.
++- **Left to other tickets:** the save state's values and the save menu items (core architecture), where restore state is stored (project format), and whether the core or the UI counts words (core architecture).
++- **Screens:** `docs/needed-screens.md` adds the v0.1.0 app window, v0.1.0 focus mode, the find and replace bar and the About dialog as v0.1.0, and marks the full app window, corkboard, outline, full focus mode, inspector, Scrivenings, split editor, command palette, settings window and project search as later.
++
++Excluded: a custom title bar, a single-window app, a settings window in v0.1.0, and pulling synopsis, label and status storage into v0.1.0.
+diff --git a/CONTEXT.md b/CONTEXT.md
+index d5eb6b4..87e776e 100644
+--- a/CONTEXT.md
++++ b/CONTEXT.md
+@@ -57,6 +57,16 @@ Obsidian's six highlight colours (red, orange, yellow, green, blue, purple), eac
+ A break between scenes inside one Document, stored as `* * *`.
+ _Avoid_: separator (a compile setting in Scrivener)
+ 
++**Word count**:
++The number of words a reader would see in a Document. Frontmatter, Markdown marks, link targets and the notes of Annotations and Comments do not count; footnote text does.
++
++**Focus mode**:
++A full-screen way of writing that hides everything but the open Document's text.
++_Avoid_: composition mode (Scrivener's name for it), distraction-free mode
++
++**Inspector**:
++The right-hand panel that shows an Item's synopsis, metadata and notes.
++
+ ## Relationships
+ 
+ - A **Project** has exactly one **Manuscript**, one **Research** section and one **Trash**.
+diff --git a/docs/needed-screens.md b/docs/needed-screens.md
+index 0c8c3d2..ada4dd2 100644
+--- a/docs/needed-screens.md
++++ b/docs/needed-screens.md
+@@ -4,21 +4,27 @@ This is the running list of screens and dialogs to design while the backend gets
+ 
+ Status values: `done`, `in progress`, `needed`, `later`.
+ 
+-The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. The v0.1.0 feature scope ticket settles which panels of the app window (inspector, status bar, focus mode and others) ship in v0.1.0.
++The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
+ 
+ ## Designed
+ 
+-| Screen | Canvas file | Status |
+-|---|---|---|
+-| App window (binder, editor, inspector, status bar) | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
+-| Corkboard | `Corkboard.dc.html`, `CorkboardDark.dc.html` | done |
+-| Outline | `Outline.dc.html`, `OutlineDark.dc.html` | done |
+-| Focus mode | `FocusMode.dc.html`, `FocusModeDark.dc.html` | done |
++| Screen | Release | Canvas file | Status |
++|---|---|---|---|
++| App window, full (custom title bar with Compile, binder with word counts, view tabs, inspector, status bar with session, target and vault sync) | later | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
++| Corkboard | later | `Corkboard.dc.html`, `CorkboardDark.dc.html` | done |
++| Outline | later | `Outline.dc.html`, `OutlineDark.dc.html` | done |
++| Focus mode, full (footer with session words) | later | `FocusMode.dc.html`, `FocusModeDark.dc.html` | done |
++
++The full app window and focus mode designs are the later target. v0.1.0 needs the cut-down versions listed below.
+ 
+ ## To design
+ 
+ | Screen | Release | Why it is needed | Spec source | Status |
+ |---|---|---|---|---|
++| App window, v0.1.0 (OS title bar and native menu bar, binder with icon and title rows, binder resized and hidden, breadcrumb above one editor pane, no view tabs, no inspector, status bar with Document words and save state) | v0.1.0 | The v0.1.0 window is a cut-down version of the full design. | `docs/v010-scope.md` | needed |
++| Focus mode, v0.1.0 (Esc hint that fades, faint footer with the Document word count only) | v0.1.0 | v0.1.0 ships basic focus mode without session words. | `docs/v010-scope.md` | needed |
++| Find and replace bar (themed CodeMirror search panel: find, replace, match case, next, previous, replace all) | v0.1.0 | v0.1.0 finds and replaces in the open Document. | `docs/v010-scope.md` | needed |
++| About dialog (name, version, licence) | v0.1.0 | Help > About Lazuli. | `docs/v010-scope.md` | needed |
+ | Start screen (recent projects, New project, Open project) | v0.1.0 | The first window when no project is open. | PRJ-L | needed |
+ | New project dialog (name, location, blank template) | v0.1.0 | v0.1.0 creates projects from one blank template. | ADR 0001 | needed |
+ | Open failed dialog (not a Lazuli project, damaged `.lazuli/` data, newer format version) | v0.1.0 | Opening can fail, and the writer needs to know why. | Format ticket | needed |
+@@ -34,6 +40,12 @@ The Release column says which build first needs the screen. A `?` means a ticket
+ | Footnotes (inline footnote marker and its popover or margin view) | later | Footnotes are kept but not rendered in v0.1.0. | `docs/markdown-dialect.md`, ANN | later |
+ | Editor prototypes (two or more ways of writing Markdown) | v0.1.0 | The editor feel prototype ticket builds throwaway versions to compare. No polished design needed yet. | Editor ticket | later |
+ | Import from Scrivener (pick `.scriv`, progress, import report) | v0.2.0 | The importer is v0.2.0. | IMP, ADR 0001 | later |
++| Inspector (synopsis, metadata, notes, snapshots) | later | Inspector is later; the full app window design already shows it. Linked vault notes are out. | `docs/v010-scope.md` | later |
++| Scrivenings view (several Documents as one scroll) | later | Scrivenings is later. | `docs/v010-scope.md` | later |
++| Split editor (two panes) | later | The split editor is later. | `docs/v010-scope.md` | later |
++| Command palette (documents and commands) | later | The palette is later. The Components canvas covers the component; the vault notes group is out. | `docs/v010-scope.md` | later |
++| Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
++| Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
+ | Template picker | later | Comes after the user's own templates. | | later |
+ | Close with unsaved changes prompt | later | Depends on the save model. | PRJ-L | later |
+ 
+diff --git a/docs/v010-scope.md b/docs/v010-scope.md
+new file mode 100644
+index 0000000..26eada0
+--- /dev/null
++++ b/docs/v010-scope.md
+@@ -0,0 +1,104 @@
++# v0.1.0 feature scope
++
++Decided with the user on 2026-12-09 in the v0.1.0 feature scope ticket (`.plan/maps/alpha-planning/tickets/007-v010-feature-scope.md`). This page lists what the v0.1.0 app window ships. The alpha-build map turns it into build tickets.
++
++Each part is marked **v0.1.0**, **later** or **out**. "Later" means a later release, with no version chosen yet. "Out" means it is outside the plan's scope (see the map's Out of scope).
++
++Already settled before this ticket: native Projects only, New Project with one blank template (Manuscript, Research, Trash), open, Binder add, rename, reorder and trash, Markdown editing in the CodeMirror 6 live preview, and atomic saves.
++
++## Window
++
++| Part | Scope | Detail |
++|---|---|---|
++| Title bar | v0.1.0 | The OS title bar, showing the Project name. Tauri window decorations stay on. No custom title bar. |
++| Menu bar | v0.1.0 | A native menu bar built with Tauri's menu API. Contents below. |
++| Toolbar | later | No toolbar in v0.1.0. The design's Compile button arrives with compile. |
++| Windows | v0.1.0 | One window per Project, several Projects open at once. New Project and Open Project open a new window. If the start screen is showing, its window is reused. Opening a Project that is already open brings its window forward. Closing the last window quits. |
++| Launch | v0.1.0 | Reopens every Project that was open when Lazuli last quit. The start screen shows when nothing reopens, including when every reopen fails. A Project that fails to reopen shows the open failed dialog. |
++| Restore on reopen | v0.1.0 | The open Document, its cursor and scroll position, Binder folder expansion, window size and Binder width. The project format ticket decides where this state is stored. |
++
++### Menus
++
++- **File**: New Project, Open Project, Open Recent, New Document, New Folder, Close Window, Quit.
++- **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Rename, Move to Trash, Empty Trash.
++- **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
++- **Help**: About Lazuli.
++
++Save-related items (Save, Close with unsaved changes) depend on the save model in the core architecture ticket and are not fixed here.
++
++## Binder
++
++| Part | Scope | Detail |
++|---|---|---|
++| Rows | v0.1.0 | Icon and title only. |
++| Resize | v0.1.0 | Drag the edge to change the width. |
++| Hide | v0.1.0 | View > Hide Binder, with a shortcut. Focus mode also hides it. |
++| Word count per row | later | Comes with targets and the outline. |
++| Vault link rows and badge | out | Obsidian integration. |
++
++## Editor
++
++| Part | Scope | Detail |
++|---|---|---|
++| Panes | v0.1.0 | One pane, one Document. Selecting a Folder or a file the editor can't show gives an empty state. |
++| Breadcrumb | v0.1.0 | Above the editor, the Document's Binder path, such as "Part one / 02 Grinding". |
++| View tabs (Text, Corkboard, Outline) | later | Arrive with the corkboard and outline. |
++| Find and replace | v0.1.0 | In the open Document only: Ctrl+F finds, Ctrl+H replaces. A themed CodeMirror search panel. |
++| Project-wide search | later | |
++| Split editor | later | One pane until the core save model is proven. Two panes on the same file raise sync questions. |
++| Scrivenings | later | Needs a multi-Document view and per-file saves. |
++| Corkboard | later | Needs storage for synopsis, label and status. |
++| Outline | later | Same reason as the corkboard. |
++
++## Inspector
++
++| Part | Scope | Detail |
++|---|---|---|
++| Inspector panel | later | No right-hand panel in v0.1.0. Frontmatter is edited through the editor's Properties pill. |
++| Synopsis, metadata (label, status, target), notes, snapshots | later | Their storage is part of the roadmap after v0.1.0. |
++| Linked vault notes | out | Obsidian integration. |
++
++## Status bar
++
++| Part | Scope | Detail |
++|---|---|---|
++| Document word count | v0.1.0 | Left side. Counts as described under Word count. Updates live as the writer types. |
++| Save state | v0.1.0 | Right side, in text, never animated. The values come from the save model in the core architecture ticket. |
++| Selection count, character count | later | |
++| Session words | later | |
++| Target progress, Manuscript total | later | Comes with targets. |
++| Vault sync state | out | Obsidian integration. |
++
++### Word count
++
++A Document's word count is the words a reader would see. It skips the frontmatter, Markdown marks, link targets (the display text counts) and the note text of Annotations and Comments (`%%…%%`). Inline footnote text (`^[…]`) counts. The core architecture ticket decides whether the UI or the core counts.
++
++## Focus mode
++
++| Part | Scope | Detail |
++|---|---|---|
++| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides the Binder and status bar. Esc leaves. |
++| Esc hint | v0.1.0 | "Esc to leave focus mode" shows on entry, then fades. |
++| Footer | v0.1.0 | A faint footer with the Document word count only. |
++| Session words in the footer | later | |
++| Typewriter scrolling, dimming other paragraphs, custom backgrounds | later | |
++
++## Command palette
++
++| Part | Scope | Detail |
++|---|---|---|
++| Command palette (Ctrl+K) | later | v0.1.0 uses the menu bar and shortcuts. |
++| Vault notes group | out | Obsidian integration. |
++
++## Settings and theme
++
++| Part | Scope | Detail |
++|---|---|---|
++| Settings window | later | No settings window in v0.1.0. |
++| Theme | v0.1.0 | Follows the OS by default. View > Theme overrides it with System, Light or Dark. Lazuli remembers the choice for all windows. |
++| Editor text size | v0.1.0 | View > Zoom in, Zoom out and Actual size, remembered for all windows. |
++| Editor font choice | later | Goes with the settings window. |
++
++## Screens
++
++`docs/needed-screens.md` lists the screens this scope needs, each in light and dark.

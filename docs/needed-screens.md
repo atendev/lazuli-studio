@@ -4,18 +4,18 @@ This is the running list of screens and dialogs to design while the backend gets
 
 Status values: `done`, `in progress`, `needed`, `later`.
 
-The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
+The Release column says which build first needs the screen. A `?` means a ticket still has to confirm it. The two `v0.1.0?` rows (File changed outside Lazuli, Close with unsaved changes prompt) are save-model dialogs owned by the core architecture ticket; the v0.1.0 feature scope ticket leaves them open on purpose. `later` means after v0.1.0, with no version chosen yet. What the v0.1.0 app window ships is in `docs/v010-scope.md`.
 
 ## Designed
 
 | Screen | Release | Canvas file | Status |
 |---|---|---|---|
-| App window, full (custom title bar with Compile, binder with word counts, view tabs, inspector, status bar with session, target and vault sync) | later | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
+| App window, full (custom title bar with Compile, binder with word counts, view tabs, inspector, status bar with session words and target) | later | `AppWindow.dc.html`, `AppWindowDark.dc.html` | done |
 | Corkboard | later | `Corkboard.dc.html`, `CorkboardDark.dc.html` | done |
 | Outline | later | `Outline.dc.html`, `OutlineDark.dc.html` | done |
 | Focus mode, full (footer with session words) | later | `FocusMode.dc.html`, `FocusModeDark.dc.html` | done |
 
-The full app window and focus mode designs are the later target. v0.1.0 needs the cut-down versions listed below.
+The full app window and focus mode designs are the later target. v0.1.0 needs the cut-down versions listed below. The full app window design also shows Obsidian vault parts (vault link rows in the binder, linked vault notes in the inspector, vault sync state in the status bar). Those are out of scope, not later, and come out when the design is next revised.
 
 ## To design
 
@@ -47,7 +47,7 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 | Settings window (theme, editor font and text size) | later | v0.1.0 sets theme and zoom from the View menu only. | `docs/v010-scope.md` | later |
 | Project search (results across Documents) | later | v0.1.0 searches the open Document only. | `docs/v010-scope.md` | later |
 | Template picker | later | Comes after the user's own templates. | | later |
-| Close with unsaved changes prompt | later | Depends on the save model. | PRJ-L | later |
+| Close with unsaved changes prompt | v0.1.0? | Depends on the save model. The core architecture ticket decides whether v0.1.0 needs it. | PRJ-L | needed |
 
 ## Notes
 
