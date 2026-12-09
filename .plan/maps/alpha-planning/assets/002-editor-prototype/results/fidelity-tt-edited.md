@@ -33,5 +33,11 @@ A paragraph with a block id that other notes embed. ^salt-road
 Last line, hard-wrapped in the
 middle of a sentence, then a table:
 
+
+| Tool  | Weight |
+| ----- | ------ |
+| Knife | 1      |
+
+
 [^1]: Venn is first named in [[Chapter 1]].
 

@@ -1,6 +1,7 @@
 import { Editor, Node, Mark, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
+import { TableKit } from "@tiptap/extension-table";
 
 export function splitFrontmatter(text: string): { front: string; body: string } {
   if (!text.startsWith("---\n")) return { front: "", body: text };
@@ -97,7 +98,7 @@ export function createTT(parent: HTMLElement, text: string, onChange: () => void
   let front = "";
   const editor = new Editor({
     element: parent,
-    extensions: [StarterKit.configure({ underline: false }), Markdown, Highlight, Comment, Wikilink, FootnoteRef, FootnoteDef],
+    extensions: [StarterKit.configure({ underline: false }), Markdown, TableKit, Highlight, Comment, Wikilink, FootnoteRef, FootnoteDef],
     editorProps: { attributes: { spellcheck: "true", autocorrect: "on", lang: "en" } },
     onUpdate: () => onChange(),
   });

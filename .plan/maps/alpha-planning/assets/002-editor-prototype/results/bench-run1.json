@@ -1,48 +1,60 @@
 {
   "engine": {
     "cm": {
-      "mountAndFirstPaintMs": 42,
-      "domNodes": 70,
+      "coldMountMs": [
+        27,
+        27,
+        29,
+        30,
+        29
+      ],
+      "domNodes": 40,
       "docChars": 55226,
       "typingSyncMiddle": {
-        "median": 3,
+        "median": 4,
         "p95": 7,
-        "max": 9
+        "max": 13
       },
       "typing": {
         "median": 33,
         "p95": 35,
-        "max": 35
+        "max": 36
       },
       "scroll": {
-        "totalPx": 29476,
+        "totalPx": 40029,
         "medianFrameMs": 17,
         "p95FrameMs": 18,
-        "worstFrameMs": 20
+        "worstFrameMs": 19
       },
       "spellcheckAttr": "true",
       "contentEditable": "true",
       "fidelityUneditedIdentical": true
     },
     "tt": {
-      "mountAndFirstPaintMs": 150,
+      "coldMountMs": [
+        173,
+        58,
+        77,
+        60,
+        61
+      ],
       "domNodes": 352,
       "docChars": 55223,
       "typingSyncMiddle": {
-        "median": 3,
-        "p95": 5,
-        "max": 7
+        "median": 4,
+        "p95": 6,
+        "max": 10
       },
       "typing": {
         "median": 32,
-        "p95": 34,
-        "max": 34
+        "p95": 33,
+        "max": 33
       },
       "scroll": {
-        "totalPx": 30513,
-        "medianFrameMs": 17,
+        "totalPx": 38262,
+        "medianFrameMs": 16,
         "p95FrameMs": 18,
-        "worstFrameMs": 19
+        "worstFrameMs": 20
       },
       "spellcheckAttr": "true",
       "contentEditable": "true",

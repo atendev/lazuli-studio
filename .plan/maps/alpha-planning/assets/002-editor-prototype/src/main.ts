@@ -74,11 +74,13 @@ async function typingSync(n: number) {
   return { median: +c[c.length >> 1].toFixed(2), p95: +c[Math.floor(c.length * 0.95)].toFixed(2), max: +c[c.length - 1].toFixed(2) };
 }
 async function typingLatency(n: number) {
-  // Per-keystroke: time from insert dispatch until the next two frames have painted.
+  // Per-keystroke: time from insert dispatch until the next two frames have painted, at the middle of the chapter, same position for both engines.
+  (ed() as any).placeMiddle();
+  await raf(); await raf();
   const lat: number[] = [];
   for (let k = 0; k < n; k++) {
     const t0 = performance.now();
-    ed().typeAt(0, "x");
+    ed().typeAt((ed() as any).view?.state.selection.main.head ?? 0, "x");
     await raf(); await raf();
     lat.push(performance.now() - t0);
   }
@@ -113,13 +115,36 @@ async function fidelityRun(w: "cm" | "tt") {
   return { orig, unedited, edited, uneditedIdentical: unedited === orig, base };
 }
 
+// Cold mount: a fresh editor instance in a detached-from-state pane, so neither engine gets a warm cache the other lacks.
+async function coldMount(w: "cm" | "tt", name: string, runs: number): Promise<number[]> {
+  const text = await loadDoc(name);
+  const host = $("host");
+  const panes = [$("cm"), $("tt")];
+  const was = panes.map((p) => p.classList.contains("on"));
+  panes.forEach((p) => p.classList.remove("on"));
+  const out: number[] = [];
+  for (let k = 0; k < runs; k++) {
+    const el = document.createElement("div");
+    el.className = "prose on";
+    host.appendChild(el);
+    const t0 = performance.now();
+    const inst = w === "cm" ? createCM(el, text, () => {}) : createTT(el, text, () => {});
+    await raf(); await raf();
+    out.push(+(performance.now() - t0).toFixed(0));
+    inst.destroy();
+    el.remove();
+    await sleep(50);
+  }
+  panes.forEach((p, i) => p.classList.toggle("on", was[i]));
+  return out;
+}
+
 async function bench() {
   const res: any = { engine: {}, userAgent: navigator.userAgent, inTauri, webview: await invoke("webview_info") };
   for (const w of ["cm", "tt"] as const) {
     const r: any = {};
-    const t0 = performance.now();
+    r.coldMountMs = await coldMount(w, "chapter-10k", 5);
     await mount(w, "chapter-10k");
-    r.mountAndFirstPaintMs = +(performance.now() - t0).toFixed(0);
     r.domNodes = $(w).querySelectorAll("*").length;
     r.docChars = ed().getText().length;
     r.typingSyncMiddle = await typingSync(100);
