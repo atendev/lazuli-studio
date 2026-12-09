@@ -10,7 +10,8 @@ What should writing in Lazuli feel like, and which editor engine delivers it? Th
 
 ## Done when
 
-- [ ] Two or more throwaway editors run on the same sample chapter (typing, bold and italic, headings, a footnote, a comment, a wikilink, frontmatter hidden).
+- [ ] At least a CodeMirror 6 live-preview editor and a TipTap WYSIWYG editor (the two directions the research leaves open), both on the same sample chapter. Two or more throwaway editors run on the same sample chapter (typing, bold and italic, headings, a footnote, a comment, a wikilink, frontmatter hidden).
 - [ ] The editors run inside a Tauri window on Linux (WebKitGTK), and IME, spellcheck and scrolling on a 10k-word chapter are checked there.
 - [ ] The user has tried each and picked one.
+- [ ] A save of an unedited and a lightly edited Obsidian file is diffed for each editor.
 - [ ] The decision records the engine, how much syntax shows and when, and what a save does to unchanged lines.

@@ -19,6 +19,7 @@ A build-ready plan for Lazuli v0.1.0: scope, format, editor engine, architecture
 
 ## Decisions so far
 
+- [Editor engine research](./tickets/001-editor-engine-research.md) — only CodeMirror 6 live preview keeps unchanged lines byte-identical; TipTap and Milkdown reformat on save; every engine needs our own Obsidian syntax; Linux IME preedit is off in wry.
 - [Obsidian conventions research](./tickets/003-obsidian-conventions-research.md) — flat frontmatter with Obsidian types; no Documents under `.lazuli/`; safe file names; Lazuli must survive Obsidian rewriting files at any time.
 - [Tauri platform research](./tickets/006-tauri-platform-research.md) — pinned tauri-specta plus channels; temp file, persist, fsync; watch parent folders; build Linux packages on Ubuntu 22.04; webview text input still unverified.
 
