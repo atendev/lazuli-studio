@@ -53,7 +53,13 @@ Reading: typing and scrolling are a tie, bounded by the 60 Hz frame. CM6 mounts 
 
 ## Audit
 
-See the Audit section appended below by the runner.
+Council (claude haiku, gemini-4-neon, gpt-6.1-sol), three rounds. Final: APPROVE, claude 8, gemini 8, gpt 9.
+
+- Round 1: all three DISAPPROVE (claude 6, gemini 6, gpt 6). Real defects found and fixed: mount benchmark compared a warm CM against a cold TipTap (now cold mount per fresh instance, rerun x3); "TipTap drops the table" was our missing table extension (TableKit added, fidelity rerun, finding corrected); typing latency inserted at different positions (now mid-chapter for both). Report and Answer were not yet written (written). Checklist gaps for IME/spellcheck and the synthetic Obsidian file were rebutted as unfixable headless and recorded as NOT MET and PARTLY MET.
+- Round 2: gpt APPROVE 9, gemini APPROVE 8, claude DISAPPROVE 7 (kept IME/spellcheck as blocking). Fixed: Answer said the user tried the editors in a Tauri window (they used a localhost page in their own browser), cold-mount figures, Done-when boxes ticked honestly.
+- Round 3: claude APPROVE 8, gemini APPROVE 8, gpt APPROVE 9. Last minors fixed: first-mount range 161-173 ms in both files; Done-when item 1 now names the gaps.
+
+Declined minor problems (1): `main.ts:68,83` reads `(ed() as any).view?.state`, which is undefined for TipTap, so it is passed position 0. TipTap's `typeAt` ignores the position and inserts at the selection set by `placeMiddle()`, so the measured point is mid-chapter for both engines. The numbers are correct; the code is indirect.
 
 ## Done-when status (honest)
 
