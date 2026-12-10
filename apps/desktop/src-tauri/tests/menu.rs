@@ -517,6 +517,19 @@ fn a_missing_recent_project_shows_the_open_failed_result() {
         error,
         CoreErrorDto::NotAProject | CoreErrorDto::NotFound
     ));
+    let json = state_json(r.data.path());
+    let listed = |key: &str| {
+        json[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| Path::new(p.as_str().unwrap()).ends_with("Alpha"))
+    };
+    assert!(
+        !listed("openProjects"),
+        "a failed open leaves the open list"
+    );
+    assert!(listed("recentProjects"), "a failed open stays in recents");
 }
 
 #[test]
