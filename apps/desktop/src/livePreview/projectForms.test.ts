@@ -38,7 +38,9 @@ function mount(doc: string, anchor: number): EditorView {
 async function settled(view: EditorView): Promise<void> {
   const imgs = [...view.dom.querySelectorAll("img")];
   await Promise.all(
-    imgs.map((img) => (img.complete ? null : new Promise((ok) => img.addEventListener("load", ok)))),
+    imgs.map((img) =>
+      img.complete ? null : new Promise((ok) => img.addEventListener("load", ok)),
+    ),
   );
   await new Promise((ok) => requestAnimationFrame(() => ok(null)));
 }

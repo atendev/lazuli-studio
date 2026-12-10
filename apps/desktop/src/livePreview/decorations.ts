@@ -18,7 +18,7 @@ import {
 } from "@codemirror/view";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import { isImageName } from "./linkIndex";
-import { documentTarget, type ProjectLinks, projectLinksFacet, linksChanged } from "./projectLinks";
+import { documentTarget, linksChanged, type ProjectLinks, projectLinksFacet } from "./projectLinks";
 
 /**
  * Live preview decorations. They are drawn from the Lezer tree and never touch the document, so the
@@ -295,7 +295,12 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
       out.push({ from, to: from + 2, kind: "mark", cls: "lp-kept-mark" });
       out.push({ from: from + 2, to, kind: "mark", cls: "lp-kept-words" });
       if (close >= 0)
-        out.push({ from: from + 2 + close, to: from + 4 + close, kind: "mark", cls: "lp-kept-mark" });
+        out.push({
+          from: from + 2 + close,
+          to: from + 4 + close,
+          kind: "mark",
+          cls: "lp-kept-mark",
+        });
     } else if (KEPT_ALL_SOURCE.has(name)) {
       out.push({ from, to, kind: "mark", cls: "lp-kept-mark" });
     }
@@ -320,7 +325,10 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
   const embed = (node: SyntaxNodeRef): void => {
     const { from, to } = node;
     const spec = embedSpec(doc, node.node, links);
-    if (spec === "kept") return kept(node);
+    if (spec === "kept") {
+      kept(node);
+      return;
+    }
     if (spec === "missing") {
       out.push({ from, to, kind: "mark", cls: "lp-embed-src lp-missing" });
       return;
@@ -605,7 +613,6 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
       if (p.style) attributes.style = p.style;
       out.push(Decoration.line({ class: p.cls, attributes }).range(p.from));
     } else if (p.kind === "block") {
-      continue;
     } else if (p.to > p.from) {
       if (p.kind === "mark") out.push(Decoration.mark({ class: p.cls }).range(p.from, p.to));
       else if (p.kind === "hide")

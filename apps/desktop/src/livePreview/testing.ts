@@ -147,7 +147,12 @@ export function treeOf(paths: readonly string[]): BinderDto {
       level = folder.children ?? [];
     });
   });
-  return { manuscript: roots.Manuscript ?? [], research: roots.Research ?? [], trash: [], missing: [] };
+  return {
+    manuscript: roots.Manuscript ?? [],
+    research: roots.Research ?? [],
+    trash: [],
+    missing: [],
+  };
 }
 
 /** Links over a Project that holds `paths`; an image's address is `img:` and its Project path. */

@@ -188,7 +188,11 @@ const WikiLinks: MarkdownConfig = {
       before: "Link",
       parse(cx, next, pos) {
         const embed = next === 33;
-        if (embed ? cx.char(pos + 1) !== 91 || cx.char(pos + 2) !== 91 : next !== 91 || cx.char(pos + 1) !== 91)
+        if (
+          embed
+            ? cx.char(pos + 1) !== 91 || cx.char(pos + 2) !== 91
+            : next !== 91 || cx.char(pos + 1) !== 91
+        )
           return -1;
         const open = pos + (embed ? 3 : 2);
         for (let i = open; i < cx.end; i++) {
@@ -221,7 +225,8 @@ const FootnoteRef: MarkdownConfig = {
         if (next !== 91 || cx.char(pos + 1) !== 94) return -1;
         for (let i = pos + 2; i < cx.end; i++) {
           const ch = cx.char(i);
-          if (ch === 93) return i === pos + 2 ? -1 : cx.addElement(cx.elt("FootnoteRef", pos, i + 1));
+          if (ch === 93)
+            return i === pos + 2 ? -1 : cx.addElement(cx.elt("FootnoteRef", pos, i + 1));
           if (ch === 91 || ch === 32 || ch === 9 || ch === 10 || ch === 13) return -1;
         }
         return -1;
