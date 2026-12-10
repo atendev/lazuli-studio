@@ -36,6 +36,8 @@ export const commands = {
 	itemPutBack: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_put_back", { id }, options),
 	/** Empties the Trash and returns how many Items went. */
 	trashEmpty: (options?: InvokeOptions) => __TAURI_INVOKE<number>("trash_empty", undefined, options),
+	/** Asks the native Empty Trash confirmation, then empties the Trash. `None` means the writer cancelled. */
+	trashEmptyAsk: (options?: InvokeOptions) => __TAURI_INVOKE<number | null>("trash_empty_ask", undefined, options),
 	/** Reads Document `id`, sets the base from disk and returns its text and hash. */
 	documentOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenedDto>("document_open", { id }, options),
 	documentSave: (id: string, baseHash: string, text: string, options?: InvokeOptions) => __TAURI_INVOKE<SaveOutcomeDto>("document_save", { id, baseHash, text }, options),

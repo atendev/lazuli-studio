@@ -476,6 +476,19 @@ fn empty_trash_calls_the_core_only_after_the_writer_confirms() {
     assert!(r.shell.binder_get("project-1").unwrap().trash.is_empty());
 }
 
+#[test]
+fn empty_trash_ask_from_the_binder_empties_only_when_confirmed() {
+    let r = rig();
+    project_with_trashed_item(&r);
+    *r.fake.answer.lock().unwrap() = false;
+    assert_eq!(r.shell.trash_empty_ask("project-1").unwrap(), None);
+    assert_eq!(r.shell.binder_get("project-1").unwrap().trash.len(), 1);
+    *r.fake.answer.lock().unwrap() = true;
+    assert_eq!(r.shell.trash_empty_ask("project-1").unwrap(), Some(1));
+    assert!(r.shell.binder_get("project-1").unwrap().trash.is_empty());
+    assert_eq!(r.fake.asked.lock().unwrap().len(), 2);
+}
+
 // ---- Open Recent, New Project and Open Project --------------------------------------------------
 
 #[test]

@@ -769,6 +769,17 @@ impl Shell {
         self.with_project(window, |p| p.save_copy(text, dest), false)
     }
 
+    /// Asks the native confirmation, then empties the Trash. Returns `None` when the writer cancels.
+    pub fn trash_empty_ask(&self, window: &str) -> Result<Option<u32>, CoreError> {
+        if !self
+            .host
+            .confirm(EMPTY_TRASH_TITLE, EMPTY_TRASH_MESSAGE, EMPTY_TRASH_OK)
+        {
+            return Ok(None);
+        }
+        self.trash_empty(window).map(Some)
+    }
+
     /// Empties the Trash through the shell's trasher and returns how many Items went.
     pub fn trash_empty(&self, window: &str) -> Result<u32, CoreError> {
         let trasher = self.trasher.clone();
