@@ -8,8 +8,8 @@ pub mod native_menu;
 pub mod shell;
 
 use host::{
-    ActionFailed, BinderChanged, MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged,
-    ProjectAttached, TauriHost,
+    ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
+    MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, TauriHost,
 };
 use shell::Shell;
 use std::path::PathBuf;
@@ -39,6 +39,14 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::item_trash,
             commands::item_put_back,
             commands::trash_empty,
+            commands::document_open,
+            commands::document_save,
+            commands::document_resolve,
+            commands::snapshot_write,
+            commands::document_recreate,
+            commands::document_close,
+            commands::save_copy,
+            commands::flush_done,
         ])
         .events(collect_events![
             BinderChanged,
@@ -48,6 +56,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             OpenFailed,
             ProjectAttached,
             ActionFailed,
+            DocumentChanged,
+            DocumentMissing,
+            FlushRequest,
+            FlushTimedOut,
         ])
 }
 
@@ -102,7 +114,23 @@ pub fn run() {
                 return;
             };
             match event {
-                WindowEvent::Destroyed => shell.window_closed(window.label()),
+                WindowEvent::CloseRequested { api, .. } => {
+                    // The window saves first; it closes itself once the flush works out. The wait
+                    // blocks, so it runs off the event loop.
+                    api.prevent_close();
+                    let shell = Arc::clone(&shell);
+                    let label = window.label().to_string();
+                    std::thread::spawn(move || {
+                        shell.close_requested(&label);
+                    });
+                }
+                WindowEvent::Destroyed => {
+                    // Freeing the Project joins its watcher, which can wait on a shared index write,
+                    // so it stays off the event loop. A window closed through the shell is gone already.
+                    let shell = Arc::clone(&shell);
+                    let label = window.label().to_string();
+                    std::thread::spawn(move || shell.window_closed(&label));
+                }
                 WindowEvent::Focused(true) => shell.window_focused(window.label()),
                 WindowEvent::Resized(size) => {
                     let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
@@ -135,6 +163,8 @@ pub fn run() {
                 .map(|p| p.to_string_lossy().into_owned())
                 .unwrap_or_default();
             shell.launch(path_argument(&args, &cwd));
+            #[cfg(debug_assertions)]
+            debug_open_document(&shell);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -146,6 +176,27 @@ pub fn run() {
                 }
             }
         });
+}
+
+/// Debug builds only: `LAZULI_OPEN_DOC=<Document id>` opens that Document in the first window once the
+/// Project is open, and `LAZULI_SAVE_DOC=<text>` then saves that text once, so a script can watch the
+/// shell's events without a UI. Release builds do not contain this.
+#[cfg(debug_assertions)]
+fn debug_open_document(shell: &Shell) {
+    let Some(id) = std::env::var("LAZULI_OPEN_DOC").ok() else {
+        return;
+    };
+    let window = "project-1";
+    match shell.document_open(window, &id) {
+        Ok(opened) => {
+            eprintln!("debug: opened Document {id}");
+            if let Ok(text) = std::env::var("LAZULI_SAVE_DOC") {
+                let saved = shell.document_save(window, &id, &opened.hash, &text);
+                eprintln!("debug: saved Document {id}: {saved:?}");
+            }
+        }
+        Err(err) => eprintln!("debug: could not open Document {id}: {err:?}"),
+    }
 }
 
 #[cfg(test)]

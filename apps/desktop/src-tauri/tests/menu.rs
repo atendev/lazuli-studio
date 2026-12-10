@@ -9,9 +9,9 @@ use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenFailureDto, ParentDto, SectionDto, ThemeDto,
 };
 use lazuli_desktop_lib::menu::{self, Handler, MenuState, Row};
-use lazuli_desktop_lib::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
+use lazuli_desktop_lib::shell::{FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tempfile::TempDir;
 
 #[derive(Default)]
@@ -19,6 +19,8 @@ struct Fake {
     creates: Mutex<Vec<String>>,
     exits: Mutex<u32>,
     events: Mutex<Vec<(Target, Event)>>,
+    /// Where this stand-in for the UI answers `flush_request`; it always saves fine.
+    board: OnceLock<Arc<FlushBoard>>,
     shell_events: Mutex<Vec<(Target, ShellEvent)>>,
     states: Mutex<Vec<MenuState>>,
     folder: Mutex<Option<PathBuf>>,
@@ -50,6 +52,12 @@ impl WindowHost for Fake {
 
 impl Outbox for Fake {
     fn emit(&self, target: Target, event: Event) {
+        if let Event::FlushRequest { token } = event {
+            if let Some(board) = self.board.get() {
+                board.answer(token, true);
+            }
+            return;
+        }
         self.events.lock().unwrap().push((target, event));
     }
     fn emit_shell(&self, target: Target, event: ShellEvent) {
@@ -94,6 +102,7 @@ fn shell_in(data: &Path, trash: &Path) -> (Arc<Fake>, Shell) {
         fake.clone(),
         Arc::new(DirTrash::new(trash)),
     );
+    let _ = fake.board.set(shell.flush_board());
     (fake, shell)
 }
 

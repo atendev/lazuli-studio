@@ -1,0 +1,504 @@
+//! The shell's Document commands, watcher events and the close and quit flush, driven with a recording
+//! host and outbox and a real watcher on temp Projects.
+
+use lazuli_core::binder::DirTrash;
+use lazuli_core::project::Registry;
+use lazuli_core::watch::WatchOptions;
+use lazuli_core::Event;
+use lazuli_desktop_lib::dto::{
+    ItemKindDto, ParentDto, ResolveChoiceDto, ResolveOutcomeDto, SaveOutcomeDto, SectionDto,
+    SnapshotReasonDto,
+};
+use lazuli_desktop_lib::menu::MenuState;
+use lazuli_desktop_lib::shell::{
+    FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost, FLUSH_TIMEOUT,
+};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::time::{Duration, Instant};
+use tempfile::TempDir;
+
+const WINDOW: &str = "project-1";
+
+#[derive(Default)]
+struct Fake {
+    closed: Mutex<Vec<String>>,
+    exits: Mutex<u32>,
+    events: Mutex<Vec<(Target, Event)>>,
+    shell_events: Mutex<Vec<(Target, ShellEvent)>>,
+    board: OnceLock<Arc<FlushBoard>>,
+    /// What the stand-in UI answers to `flush_request`; `None` is no answer at all.
+    answer: Mutex<Option<bool>>,
+    shell: OnceLock<Weak<Shell>>,
+    /// Whether the window's Project was already freed when the app was told to exit.
+    freed_at_exit: Mutex<Option<bool>>,
+}
+
+impl Fake {
+    fn events(&self) -> Vec<Event> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(_, e)| e.clone())
+            .collect()
+    }
+    fn changed(&self) -> Vec<Event> {
+        self.events()
+            .into_iter()
+            .filter(|e| matches!(e, Event::DocumentChanged { .. }))
+            .collect()
+    }
+    fn missing(&self) -> usize {
+        self.events()
+            .iter()
+            .filter(|e| matches!(e, Event::DocumentMissing { .. }))
+            .count()
+    }
+    fn closed(&self) -> Vec<String> {
+        self.closed.lock().unwrap().clone()
+    }
+    fn exits(&self) -> u32 {
+        *self.exits.lock().unwrap()
+    }
+    fn answer_with(&self, answer: Option<bool>) {
+        *self.answer.lock().unwrap() = answer;
+    }
+}
+
+impl WindowHost for Fake {
+    fn create_window(&self, _: &str, _: &str, _: Option<(u32, u32)>) {}
+    fn update_window(&self, _: &str, _: &str, _: Option<(u32, u32)>) {}
+    fn focus(&self, _: &str) {}
+    fn close(&self, label: &str) {
+        self.closed.lock().unwrap().push(label.into());
+    }
+    fn exit(&self) {
+        let freed = self
+            .shell
+            .get()
+            .and_then(Weak::upgrade)
+            .map(|shell| shell.window_project(WINDOW).is_none());
+        *self.freed_at_exit.lock().unwrap() = freed;
+        *self.exits.lock().unwrap() += 1;
+    }
+    fn pick_folder(&self, _: &str) -> Option<PathBuf> {
+        None
+    }
+    fn confirm(&self, _: &str, _: &str, _: &str) -> bool {
+        false
+    }
+    fn refresh_menu(&self, _: &MenuState) {}
+}
+
+impl Outbox for Fake {
+    fn emit(&self, target: Target, event: Event) {
+        let flush = match event {
+            Event::FlushRequest { token } => Some(token),
+            _ => None,
+        };
+        self.events.lock().unwrap().push((target, event));
+        if let Some(token) = flush {
+            let answer = *self.answer.lock().unwrap();
+            if let (Some(ok), Some(board)) = (answer, self.board.get()) {
+                board.answer(token, ok);
+            }
+        }
+    }
+    fn emit_shell(&self, target: Target, event: ShellEvent) {
+        self.shell_events.lock().unwrap().push((target, event));
+    }
+}
+
+struct Rig {
+    _data: TempDir,
+    work: TempDir,
+    fake: Arc<Fake>,
+    shell: Arc<Shell>,
+}
+
+fn quiet(options: WatchOptions) -> WatchOptions {
+    WatchOptions {
+        log: Arc::new(|_| {}),
+        ..options
+    }
+}
+
+/// A shell whose watcher runs at the product's speed.
+fn rig() -> Rig {
+    rig_with(quiet(WatchOptions::default()))
+}
+
+/// A shell whose watcher reports nothing on its own for an hour, so only a re-check can find a change.
+fn sleepy_rig() -> Rig {
+    rig_with(quiet(WatchOptions {
+        debounce: Duration::from_secs(3600),
+        poll_interval: Duration::from_secs(3600),
+        force_poll: true,
+        ..WatchOptions::default()
+    }))
+}
+
+fn rig_with(options: WatchOptions) -> Rig {
+    let data = TempDir::new().unwrap();
+    let work = TempDir::new().unwrap();
+    let trash = work.path().join("trash");
+    std::fs::create_dir_all(&trash).unwrap();
+    let fake = Arc::new(Fake::default());
+    fake.answer_with(Some(true));
+    let shell = Shell::new(
+        data.path(),
+        fake.clone(),
+        fake.clone(),
+        Arc::new(DirTrash::new(&trash)),
+    )
+    .with_watch_options(options)
+    .with_flush_timeout(Duration::from_millis(300));
+    let shell = Arc::new(shell);
+    let _ = fake.board.set(shell.flush_board());
+    let _ = fake.shell.set(Arc::downgrade(&shell));
+    Rig {
+        _data: data,
+        work,
+        fake,
+        shell,
+    }
+}
+
+/// Makes a Project with one Document, opens it in `project-1` and returns the Document's id and file.
+fn open_with_document(r: &Rig, text: &str) -> (String, PathBuf) {
+    let project = Registry::default().create(r.work.path(), "Book").unwrap();
+    let root = project.root().to_path_buf();
+    project.close();
+    r.shell.launch(Some(root.clone()));
+    let node = r
+        .shell
+        .item_create(
+            WINDOW,
+            ParentDto::Section(SectionDto::Manuscript),
+            None,
+            ItemKindDto::Document,
+            Some("Chapter".to_string()),
+        )
+        .unwrap();
+    let file = find_file(&root, "Chapter.md").expect("the Document's file");
+    std::fs::write(&file, text).unwrap();
+    (node.id, file)
+}
+
+fn find_file(dir: &Path, name: &str) -> Option<PathBuf> {
+    for entry in std::fs::read_dir(dir).ok()?.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if let Some(found) = find_file(&path, name) {
+                return Some(found);
+            }
+        } else if entry.file_name().to_string_lossy() == name {
+            return Some(path);
+        }
+    }
+    None
+}
+
+fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !done() {
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "timed out waiting for {what}"
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+/// Lets the watcher's debounce (200 ms) pass a few times, so a stray second event would have arrived.
+fn settle() {
+    std::thread::sleep(Duration::from_millis(900));
+}
+
+#[test]
+fn save_results_pass_through_the_shell_unchanged() {
+    let r = sleepy_rig();
+    let (id, file) = open_with_document(&r, "one\ntwo\nthree\n");
+    let opened = r.shell.document_open(WINDOW, &id).unwrap();
+    assert_eq!(opened.text, "one\ntwo\nthree\n");
+
+    let SaveOutcomeDto::Saved { hash } = r
+        .shell
+        .document_save(WINDOW, &id, &opened.hash, "one\ntwo\nthree\nfour\n")
+        .unwrap()
+    else {
+        panic!("a save over the base is Saved");
+    };
+    assert_eq!(
+        r.shell
+            .document_save(WINDOW, &id, &hash, "one\ntwo\nthree\nfour\n")
+            .unwrap(),
+        SaveOutcomeDto::Unchanged { hash: hash.clone() }
+    );
+
+    // The disk changes away from the base on a far-off line: the edits merge.
+    std::fs::write(&file, "ONE\ntwo\nthree\nfour\n").unwrap();
+    let merged = r
+        .shell
+        .document_save(WINDOW, &id, &hash, "one\ntwo\nthree\nfour\nfive\n")
+        .unwrap();
+    assert!(
+        matches!(&merged, SaveOutcomeDto::Merged { text, .. } if text == "ONE\ntwo\nthree\nfour\nfive\n"),
+        "{merged:?}"
+    );
+
+    // Both sides change the same line: a conflict, with the disk text, and nothing written.
+    let SaveOutcomeDto::Merged { hash, .. } = merged else {
+        unreachable!()
+    };
+    std::fs::write(&file, "ONE\ntwo\nTHREE\nfour\nfive\n").unwrap();
+    let conflict = r
+        .shell
+        .document_save(WINDOW, &id, &hash, "ONE\ntwo\nthree!\nfour\nfive\n")
+        .unwrap();
+    let SaveOutcomeDto::Conflict {
+        disk_text,
+        disk_hash,
+    } = conflict
+    else {
+        panic!("overlapping edits are a Conflict");
+    };
+    assert_eq!(disk_text, "ONE\ntwo\nTHREE\nfour\nfive\n");
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "ONE\ntwo\nTHREE\nfour\nfive\n"
+    );
+
+    let resolved = r
+        .shell
+        .document_resolve(
+            WINDOW,
+            &id,
+            &disk_hash,
+            "ONE\ntwo\nthree!\nfour\nfive\n",
+            ResolveChoiceDto::UseDisk,
+        )
+        .unwrap();
+    assert!(matches!(resolved, ResolveOutcomeDto::Resolved { text, .. } if text == disk_text));
+
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(
+        r.shell
+            .document_save(WINDOW, &id, &disk_hash, "anything\n")
+            .unwrap(),
+        SaveOutcomeDto::Missing
+    );
+}
+
+#[test]
+fn an_outside_edit_reaches_the_window_as_one_document_changed() {
+    let r = rig();
+    let (id, file) = open_with_document(&r, "before\n");
+    r.shell.document_open(WINDOW, &id).unwrap();
+
+    let helper = std::thread::spawn({
+        let file = file.clone();
+        move || std::fs::write(file, "after\n").unwrap()
+    });
+    helper.join().unwrap();
+    wait_until("document_changed", || !r.fake.changed().is_empty());
+    settle();
+
+    let changed = r.fake.changed();
+    assert_eq!(changed.len(), 1, "{changed:?}");
+    assert!(matches!(
+        &changed[0],
+        Event::DocumentChanged { id: got, text, .. } if *got == id && text == "after\n"
+    ));
+    let to_window = r.fake.events.lock().unwrap().iter().any(|(target, event)| {
+        matches!(event, Event::DocumentChanged { .. }) && *target == Target::Window(WINDOW.into())
+    });
+    assert!(to_window, "it goes to the window that holds the Project");
+}
+
+#[test]
+fn the_apps_own_save_sends_no_document_changed() {
+    let r = rig();
+    let (id, _) = open_with_document(&r, "before\n");
+    let opened = r.shell.document_open(WINDOW, &id).unwrap();
+    r.shell
+        .document_save(WINDOW, &id, &opened.hash, "after\n")
+        .unwrap();
+    settle();
+    r.shell.window_focused(WINDOW);
+    settle();
+    assert!(r.fake.changed().is_empty(), "{:?}", r.fake.changed());
+}
+
+#[test]
+fn a_vanished_file_reaches_the_window_as_document_missing() {
+    let r = rig();
+    let (id, file) = open_with_document(&r, "text\n");
+    r.shell.document_open(WINDOW, &id).unwrap();
+    std::fs::remove_file(&file).unwrap();
+    wait_until("document_missing", || r.fake.missing() > 0);
+    assert!(r
+        .fake
+        .events()
+        .iter()
+        .any(|e| matches!(e, Event::DocumentMissing { id: got } if *got == id)));
+}
+
+#[test]
+fn window_focus_rechecks_the_open_document() {
+    let r = sleepy_rig();
+    let (id, file) = open_with_document(&r, "before\n");
+    r.shell.document_open(WINDOW, &id).unwrap();
+    std::fs::write(&file, "after\n").unwrap();
+    assert!(r.fake.changed().is_empty(), "the sleepy watcher is silent");
+    r.shell.window_focused(WINDOW);
+    wait_until("document_changed after focus", || {
+        !r.fake.changed().is_empty()
+    });
+    r.shell.window_focused(WINDOW);
+    settle();
+    assert_eq!(r.fake.changed().len(), 1, "one edit is reported once");
+}
+
+#[test]
+fn a_snapshot_of_text_only_the_window_holds_is_kept() {
+    let r = sleepy_rig();
+    let (id, _) = open_with_document(&r, "disk\n");
+    r.shell.document_open(WINDOW, &id).unwrap();
+    r.shell
+        .snapshot_write(
+            WINDOW,
+            &id,
+            "unsaved words\n",
+            SnapshotReasonDto::CloseAnyway,
+        )
+        .unwrap();
+    let dir = r.work.path().join("Book/.lazuli/snapshots").join(&id);
+    let kept: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().ends_with(".md"))
+        .map(|e| std::fs::read_to_string(e.path()).unwrap())
+        .collect();
+    assert_eq!(kept, vec!["unsaved words\n".to_string()]);
+}
+
+#[test]
+fn recreate_and_save_copy_work_through_the_shell() {
+    let r = sleepy_rig();
+    let (id, file) = open_with_document(&r, "words\n");
+    r.shell.document_open(WINDOW, &id).unwrap();
+    let copy = r.work.path().join("copy.md");
+    r.shell.save_copy(WINDOW, "copied\n", &copy).unwrap();
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "copied\n");
+
+    std::fs::remove_file(&file).unwrap();
+    let again = r.shell.document_recreate(WINDOW, &id).unwrap();
+    assert_eq!(again.text, "words\n");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "words\n");
+    r.shell.document_close(WINDOW).unwrap();
+}
+
+#[test]
+fn a_close_waits_for_the_flush_and_goes_ahead_when_it_worked() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    assert!(r.shell.close_requested(WINDOW));
+    assert!(r
+        .fake
+        .events()
+        .iter()
+        .any(|e| matches!(e, Event::FlushRequest { .. })));
+    assert_eq!(r.fake.closed(), vec![WINDOW.to_string()]);
+}
+
+#[test]
+fn a_flush_that_reports_failure_stops_the_close() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(Some(false));
+    assert!(!r.shell.close_requested(WINDOW));
+    assert!(r.fake.closed().is_empty());
+    assert!(
+        r.fake.shell_events.lock().unwrap().is_empty(),
+        "the window already shows its Save failed dialog"
+    );
+    // The window is still bound, so the writer can retry the close.
+    r.fake.answer_with(Some(true));
+    assert!(r.shell.close_requested(WINDOW));
+    assert_eq!(r.fake.closed(), vec![WINDOW.to_string()]);
+}
+
+#[test]
+fn a_flush_nobody_answers_stops_the_close_and_starts_the_save_failed_path() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    let start = Instant::now();
+    assert!(!r.shell.close_requested(WINDOW));
+    assert!(start.elapsed() < Duration::from_secs(5), "it must not hang");
+    assert!(r.fake.closed().is_empty());
+    let timed_out = r
+        .fake
+        .shell_events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|(t, e)| *t == Target::Window(WINDOW.into()) && *e == ShellEvent::FlushTimedOut);
+    assert!(timed_out);
+}
+
+#[test]
+fn a_late_answer_to_a_timed_out_flush_does_nothing() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    assert!(!r.shell.close_requested(WINDOW));
+    r.shell.flush_done(1, true);
+    assert!(r.fake.closed().is_empty());
+}
+
+#[test]
+fn the_default_flush_wait_is_ten_seconds() {
+    assert_eq!(FLUSH_TIMEOUT, Duration::from_secs(10));
+}
+
+#[test]
+fn quit_flushes_every_window_and_one_failure_stops_it() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    let second = Registry::default().create(r.work.path(), "Other").unwrap();
+    let second_root = second.root().to_path_buf();
+    second.close();
+    r.shell.second_launch(Some(second_root));
+
+    r.fake.answer_with(Some(false));
+    assert!(!r.shell.quit());
+    assert_eq!(r.fake.exits(), 0);
+    let flushes = r
+        .fake
+        .events()
+        .iter()
+        .filter(|e| matches!(e, Event::FlushRequest { .. }))
+        .count();
+    assert_eq!(flushes, 2, "every window is asked");
+
+    r.fake.answer_with(Some(true));
+    assert!(r.shell.quit());
+    assert_eq!(r.fake.exits(), 1);
+}
+
+#[test]
+fn quit_frees_every_project_before_the_app_exits() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    assert!(r.shell.window_project(WINDOW).is_some());
+    assert!(r.shell.quit());
+    assert_eq!(r.fake.exits(), 1);
+    assert_eq!(
+        *r.fake.freed_at_exit.lock().unwrap(),
+        Some(true),
+        "the watcher is joined before exit, not on a detached thread"
+    );
+}

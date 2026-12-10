@@ -12,7 +12,10 @@ export const commands = {
 	projectCreate: (parentDir: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenResultDto>("project_create", { parentDir, name }, options),
 	/** Opens the Project at `path`. */
 	projectOpen: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenResultDto>("project_open", { path }, options),
-	/** Closes this window's Project, which closes the window. */
+	/**
+	 * Closes this window's Project, which closes the window. The UI has already saved by now, so this
+	 * does not flush; the close button and Close Window flush first.
+	 */
 	projectClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("project_close", undefined, options),
 	/** The Project this window holds, or nothing when it is the start screen. */
 	windowProject: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectViewDto | null>("window_project", undefined, options),
@@ -33,12 +36,30 @@ export const commands = {
 	itemPutBack: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_put_back", { id }, options),
 	/** Empties the Trash and returns how many Items went. */
 	trashEmpty: (options?: InvokeOptions) => __TAURI_INVOKE<number>("trash_empty", undefined, options),
+	/** Reads Document `id`, sets the base from disk and returns its text and hash. */
+	documentOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenedDto>("document_open", { id }, options),
+	documentSave: (id: string, baseHash: string, text: string, options?: InvokeOptions) => __TAURI_INVOKE<SaveOutcomeDto>("document_save", { id, baseHash, text }, options),
+	documentResolve: (id: string, diskHash: string, mineText: string, choice: ResolveChoiceDto, options?: InvokeOptions) => __TAURI_INVOKE<ResolveOutcomeDto>("document_resolve", { id, diskHash, mineText, choice }, options),
+	/** Keeps text only the UI holds as a snapshot of Item `id`. */
+	snapshotWrite: (id: string, text: string, reason: SnapshotReasonDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("snapshot_write", { id, text, reason }, options),
+	/** Writes a deleted Document's last text back at its old path. */
+	documentRecreate: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenedDto>("document_recreate", { id }, options),
+	/** Closes the window's open Document, so the next one starts from a fresh base. */
+	documentClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("document_close", undefined, options),
+	/** Writes `text` to `dest_path`, for the Save a copy dialog. */
+	saveCopy: (text: string, destPath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_copy", { text, destPath }, options),
+	/** The window's answer to `flush_request`: `ok` is false when a save failed. */
+	flushDone: (token: number, ok: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("flush_done", { token, ok }, options),
 };
 
 /** Events */
 export const events = {
 	actionFailed: makeEvent<ActionFailed, ActionFailed>("action-failed"),
 	binderChanged: makeEvent<BinderChanged, BinderChanged>("binder-changed"),
+	documentChanged: makeEvent<DocumentChanged, DocumentChanged>("document-changed"),
+	documentMissing: makeEvent<DocumentMissing, DocumentMissing>("document-missing"),
+	flushRequest: makeEvent<FlushRequest, FlushRequest>("flush-request"),
+	flushTimedOut: makeEvent<FlushTimedOut, FlushTimedOut>("flush-timed-out"),
 	menuChosen: makeEvent<MenuChosen, MenuChosen>("menu-chosen"),
 	newProjectRequested: makeEvent<NewProjectRequested, NewProjectRequested>("new-project-requested"),
 	openFailed: makeEvent<OpenFailed, OpenFailed>("open-failed"),
@@ -104,6 +125,26 @@ export type BinderDto = {
 /**  The same enum as `lazuli_core::CoreError`, for the IPC boundary. */
 export type CoreErrorDto = { kind: "NotAProject" } | { kind: "FormatTooNew" } | { kind: "Damaged" } | { kind: "NameBlocked" } | { kind: "NameTaken" } | { kind: "NotFound" } | { kind: "NotText" } | { kind: "Io"; message: string };
 
+/**  An outside change to the window's open Document. */
+export type DocumentChanged = {
+	id: string,
+	text: string,
+	hash: string,
+};
+
+/**  The window's open Document vanished. */
+export type DocumentMissing = {
+	id: string,
+};
+
+/**  Before a close or quit: the UI saves its dirty Document and answers with `flush_done(token, ok)`. */
+export type FlushRequest = {
+	token: number,
+};
+
+/**  The window did not answer `flush_request` in time; the UI shows the Save failed dialog. */
+export type FlushTimedOut = null;
+
 /**  What `item_create` makes. */
 export type ItemKindDto = "document" | "folder";
 
@@ -160,6 +201,12 @@ export type OpenResultDto =
 /**  The Project was already open; its window came forward. */
 { kind: "alreadyOpen" };
 
+/**  A Document read from disk: its text with `\n` line breaks and the hash of the file bytes. */
+export type OpenedDto = {
+	text: string,
+	hash: string,
+};
+
 /**  Where a top-level Trash node came from. */
 export type OriginDto = {
 	section: SectionDto,
@@ -208,6 +255,12 @@ export type ProjectViewDto = {
 	restore?: ProjectRestoreDto | null,
 };
 
+/**  Which side of a File changed outside Lazuli dialog wins. */
+export type ResolveChoiceDto = "KeepMine" | "UseDisk";
+
+/**  What `document_resolve` did. Mirrors the core's `ResolveOutcome`. */
+export type ResolveOutcomeDto = { result: "Resolved"; text: string; hash: string } | { result: "Conflict"; diskText: string; diskHash: string } | { result: "Missing" };
+
 /**  A change to a Project's restore state. A field left out keeps its value; `openItem: null` clears it. */
 export type RestorePatchDto = {
 	openItem?: string | null,
@@ -217,7 +270,16 @@ export type RestorePatchDto = {
 	binderWidth?: number | null,
 };
 
+/**  What a save did. A conflict is a normal result, not an error. Mirrors the core's `SaveOutcome`. */
+export type SaveOutcomeDto = { result: "Saved"; hash: string } | { result: "Unchanged"; hash: string } | { result: "Merged"; text: string; hash: string } | { result: "Conflict"; diskText: string; diskHash: string } | { result: "Missing" };
+
 export type SectionDto = "manuscript" | "research" | "trash";
+
+/**
+ *  Why the UI hands the core text only it holds. The core's other reason, `OutsideConflict`, is
+ *  written by `document_resolve`, so the UI cannot ask for it.
+ */
+export type SnapshotReasonDto = "CloseAnyway" | "Deleted";
 
 export type StatusDto = {
 	name: string,

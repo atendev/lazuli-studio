@@ -3,17 +3,23 @@
 //! [`Outbox`], and the integration tests use recording fakes.
 
 use crate::dto::{
-    BinderDto, CoreErrorDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, ParentDto,
-    PrefsDto, ProjectViewDto, RestorePatchDto, ThemeDto,
+    BinderDto, CoreErrorDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, OpenedDto,
+    ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto, ResolveOutcomeDto, RestorePatchDto,
+    SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
 use crate::menu::{self, Handler, MenuState};
 use lazuli_core::app_state::AppState;
 use lazuli_core::binder::Trasher;
+use lazuli_core::events::EventSink;
 use lazuli_core::project::{OpenOutcome, Project, Registry};
+use lazuli_core::watch::{watch, WatchHandle, WatchOptions};
 use lazuli_core::{CoreError, Event};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 /// The label of the start screen's window.
 pub const START_LABEL: &str = "main";
@@ -38,6 +44,9 @@ pub enum ShellEvent {
     ProjectAttached,
     /// A menu action failed after the shell started it.
     ActionFailed { error: CoreErrorDto },
+    /// A window did not answer `flush_request` in time. The close or quit stopped, and the UI shows the
+    /// Save failed dialog, which has Close anyway.
+    FlushTimedOut,
 }
 
 /// Where the shell sends events. The Tauri side forwards them to windows.
@@ -73,12 +82,66 @@ pub const EMPTY_TRASH_OK: &str = "Empty Trash";
 /// How much Zoom in and Zoom out change the zoom factor.
 pub const ZOOM_STEP: f64 = 0.1;
 
+/// How long a window has to answer `flush_request` before the close or quit stops.
+pub const FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Where the answers to `flush_request` land. The `flush_done` command and test stubs call
+/// [`FlushBoard::answer`].
+#[derive(Default)]
+pub struct FlushBoard {
+    last: AtomicU64,
+    pending: Mutex<HashMap<u64, Sender<bool>>>,
+}
+
+impl FlushBoard {
+    fn open(&self) -> (u64, Receiver<bool>) {
+        let token = self.last.fetch_add(1, Ordering::SeqCst) + 1;
+        let (tx, rx) = channel();
+        lock(&self.pending).insert(token, tx);
+        (token, rx)
+    }
+
+    fn forget(&self, token: u64) {
+        lock(&self.pending).remove(&token);
+    }
+
+    /// A window finished its flush: `ok` is false when a save failed. A token nobody waits for (a late
+    /// answer after a timeout) is ignored.
+    pub fn answer(&self, token: u64, ok: bool) {
+        if let Some(tx) = lock(&self.pending).remove(&token) {
+            let _ = tx.send(ok);
+        }
+    }
+}
+
+/// How one window answered a flush.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Flushed {
+    Ok,
+    Failed,
+    TimedOut,
+}
+
+/// Forwards what a Project's watcher reports to the window that holds it.
+struct WindowSink {
+    label: String,
+    outbox: Arc<dyn Outbox>,
+}
+
+impl EventSink for WindowSink {
+    fn emit(&self, event: Event) {
+        self.outbox.emit(Target::Window(self.label.clone()), event);
+    }
+}
+
 type Shared = Arc<Mutex<Project>>;
 
 struct Entry {
     project: Option<Shared>,
     path: Option<PathBuf>,
     size: Option<(u32, u32)>,
+    /// Watches the Project's folder; dropping it stops the watcher.
+    watch: Option<WatchHandle>,
 }
 
 #[derive(Default)]
@@ -89,6 +152,8 @@ struct Inner {
     failures: Vec<OpenFailureDto>,
     focused: Option<String>,
     recents: Vec<String>,
+    /// Windows with a flush in flight, so a second close or quit does not start another.
+    closing: BTreeSet<String>,
 }
 
 enum Placed {
@@ -100,6 +165,10 @@ enum Placed {
 /// The app's state: open Projects by window, the app state file and the window host.
 pub struct Shell {
     registry: Registry,
+    state_dir: PathBuf,
+    board: Arc<FlushBoard>,
+    flush_timeout: Duration,
+    watch_options: WatchOptions,
     state: Mutex<AppState>,
     inner: Mutex<Inner>,
     outbox: Arc<dyn Outbox>,
@@ -120,12 +189,33 @@ impl Shell {
     ) -> Shell {
         Shell {
             registry: Registry::default(),
+            state_dir: state_dir.to_path_buf(),
+            board: Arc::new(FlushBoard::default()),
+            flush_timeout: FLUSH_TIMEOUT,
+            watch_options: WatchOptions::default(),
             state: Mutex::new(AppState::load(state_dir)),
             inner: Mutex::new(Inner::default()),
             outbox,
             host,
             trasher,
         }
+    }
+
+    /// Changes how long a window has to answer `flush_request`. The default is [`FLUSH_TIMEOUT`].
+    pub fn with_flush_timeout(mut self, timeout: Duration) -> Shell {
+        self.flush_timeout = timeout;
+        self
+    }
+
+    /// Changes how Project folders are watched. The defaults are the product's.
+    pub fn with_watch_options(mut self, options: WatchOptions) -> Shell {
+        self.watch_options = options;
+        self
+    }
+
+    /// Where `flush_done` answers go.
+    pub fn flush_board(&self) -> Arc<FlushBoard> {
+        self.board.clone()
     }
 
     /// Reopens every Project that was open at the last quit, plus `extra` (a path from the command line).
@@ -178,6 +268,7 @@ impl Shell {
                     project: None,
                     path: None,
                     size: None,
+                    watch: None,
                 },
             );
         }
@@ -239,18 +330,14 @@ impl Shell {
         placed
     }
 
-    fn place_in_window(&self, project: Project, caller: Option<&str>) -> Placed {
+    fn place_in_window(&self, mut project: Project, caller: Option<&str>) -> Placed {
         let path = project.root().to_path_buf();
+        project.set_rescue_dir(Some(self.state_dir.join("rescue")));
         let restore = lock(&self.state).restore_for(&path);
         let view = ProjectViewDto::from(&project.view(restore.clone()));
         let size = restore.and_then(|r| r.window).map(|w| (w.width, w.height));
         let _ = lock(&self.state).note_opened(&path);
         let title = project.name();
-        let entry = |project: Project| Entry {
-            project: Some(Arc::new(Mutex::new(project))),
-            path: Some(path.clone()),
-            size,
-        };
 
         let mut inner = lock(&self.inner);
         let reuse = caller
@@ -263,28 +350,55 @@ impl Shell {
                     .find(|(_, e)| e.project.is_none())
                     .map(|(l, _)| l.clone())
             });
-        if let Some(label) = reuse {
-            inner.windows.insert(label.clone(), entry(project));
-            drop(inner);
-            self.host.update_window(&label, &title, size);
-            let here = caller == Some(label.as_str());
-            return if here {
-                Placed::Here {
-                    view: Box::new(view),
-                }
-            } else {
-                self.outbox
-                    .emit_shell(Target::Window(label), ShellEvent::ProjectAttached);
-                Placed::Elsewhere
-            };
-        }
-        inner.next += 1;
-        let label = format!("project-{}", inner.next);
-        inner.windows.insert(label.clone(), entry(project));
+        let reused = reuse.is_some();
+        let label = reuse.unwrap_or_else(|| {
+            inner.next += 1;
+            format!("project-{}", inner.next)
+        });
+        let shared = Arc::new(Mutex::new(project));
+        let watch = self.start_watch(&label, &shared);
+        inner.windows.insert(
+            label.clone(),
+            Entry {
+                project: Some(shared),
+                path: Some(path),
+                size,
+                watch,
+            },
+        );
         drop(inner);
-        self.host
-            .create_window(&label, &title, Some(size.unwrap_or(DEFAULT_SIZE)));
-        Placed::Elsewhere
+
+        if !reused {
+            self.host
+                .create_window(&label, &title, Some(size.unwrap_or(DEFAULT_SIZE)));
+            return Placed::Elsewhere;
+        }
+        self.host.update_window(&label, &title, size);
+        if caller == Some(label.as_str()) {
+            Placed::Here {
+                view: Box::new(view),
+            }
+        } else {
+            self.outbox
+                .emit_shell(Target::Window(label), ShellEvent::ProjectAttached);
+            Placed::Elsewhere
+        }
+    }
+
+    /// Starts the watcher whose events go to window `label`. A Project that cannot be watched still
+    /// opens, because the writer can work without outside-change detection.
+    fn start_watch(&self, label: &str, project: &Shared) -> Option<WatchHandle> {
+        let sink = Arc::new(WindowSink {
+            label: label.to_string(),
+            outbox: self.outbox.clone(),
+        });
+        match watch(project.clone(), sink, self.watch_options.clone()) {
+            Ok(handle) => Some(handle),
+            Err(err) => {
+                eprintln!("could not watch the Project in window {label}: {err:?}");
+                None
+            }
+        }
     }
 
     /// The Project a new window shows, or `None` for the start screen.
@@ -339,10 +453,113 @@ impl Shell {
         }
     }
 
-    /// Quit: every window goes and the open list stays as it is.
-    pub fn quit(&self) {
+    /// The writer asked to close a window (its close button or Close Window). The window saves first;
+    /// it closes only when the save worked. Returns whether it closed.
+    pub fn close_requested(&self, label: &str) -> bool {
+        if self.bound(label).is_err() {
+            self.project_close(label);
+            return true;
+        }
+        if !lock(&self.inner).closing.insert(label.to_string()) {
+            return false;
+        }
+        let answers = self.flush(&[label.to_string()]);
+        lock(&self.inner).closing.remove(label);
+        if answers.iter().all(|(_, a)| *a == Flushed::Ok) {
+            self.project_close(label);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Quit: every window saves first, then they all go and the open list stays as it is. One window that
+    /// cannot save stops the quit and leaves every window open. Returns whether the app exited.
+    pub fn quit(&self) -> bool {
+        let labels: Vec<String> = {
+            let inner = lock(&self.inner);
+            inner
+                .windows
+                .iter()
+                .filter(|(_, e)| e.project.is_some())
+                .map(|(l, _)| l.clone())
+                .collect()
+        };
+        {
+            let mut inner = lock(&self.inner);
+            if labels.iter().any(|l| inner.closing.contains(l)) {
+                return false;
+            }
+            inner.closing.extend(labels.iter().cloned());
+        }
+        let answers = self.flush(&labels);
+        {
+            let mut inner = lock(&self.inner);
+            for label in &labels {
+                inner.closing.remove(label);
+            }
+        }
+        if !answers.iter().all(|(_, a)| *a == Flushed::Ok) {
+            return false;
+        }
         self.exit_requested();
+        self.free_windows();
         self.host.exit();
+        true
+    }
+
+    /// Frees every window's Project on the quitting thread, so each watcher is joined before the app
+    /// exits. The `Destroyed` handler frees them on a detached thread that the exit would not wait for.
+    fn free_windows(&self) {
+        let entries: Vec<Entry> = {
+            let mut inner = lock(&self.inner);
+            inner.focused = None;
+            std::mem::take(&mut inner.windows).into_values().collect()
+        };
+        for entry in entries {
+            if let (Some(path), Some((width, height))) = (&entry.path, entry.size) {
+                let _ = lock(&self.state).window_size_set(path, width, height);
+            }
+            drop(entry);
+        }
+    }
+
+    /// Sends `flush_request` to each window and waits, up to the flush timeout in all, for `flush_done`.
+    /// A window that never answers gets `flush_timed_out`, so its Save failed dialog can show instead of
+    /// the close hanging. A window that answered `ok: false` already shows that dialog.
+    fn flush(&self, labels: &[String]) -> Vec<(String, Flushed)> {
+        let waiting: Vec<(String, u64, Receiver<bool>)> = labels
+            .iter()
+            .map(|label| {
+                let (token, rx) = self.board.open();
+                self.outbox
+                    .emit(Target::Window(label.clone()), Event::FlushRequest { token });
+                (label.clone(), token, rx)
+            })
+            .collect();
+        let deadline = Instant::now() + self.flush_timeout;
+        waiting
+            .into_iter()
+            .map(|(label, token, rx)| {
+                let left = deadline.saturating_duration_since(Instant::now());
+                let answer = match rx.recv_timeout(left) {
+                    Ok(true) => Flushed::Ok,
+                    Ok(false) => Flushed::Failed,
+                    Err(_) => {
+                        self.board.forget(token);
+                        self.outbox
+                            .emit_shell(Target::Window(label.clone()), ShellEvent::FlushTimedOut);
+                        Flushed::TimedOut
+                    }
+                };
+                (label, answer)
+            })
+            .collect()
+    }
+
+    /// A window answered `flush_request`.
+    pub fn flush_done(&self, token: u64, ok: bool) {
+        self.board.answer(token, ok);
     }
 
     /// The app is about to exit by any route (menu, signal, last window). Windows that
@@ -483,6 +700,75 @@ impl Shell {
         self.with_project(window, |p| p.item_put_back(id), true)
     }
 
+    pub fn document_open(&self, window: &str, id: &str) -> Result<OpenedDto, CoreError> {
+        self.with_project(window, |p| p.document_open(id).map(Into::into), false)
+    }
+
+    pub fn document_save(
+        &self,
+        window: &str,
+        id: &str,
+        base_hash: &str,
+        text: &str,
+    ) -> Result<SaveOutcomeDto, CoreError> {
+        self.with_project(
+            window,
+            |p| p.document_save(id, base_hash, text).map(Into::into),
+            false,
+        )
+    }
+
+    pub fn document_resolve(
+        &self,
+        window: &str,
+        id: &str,
+        disk_hash: &str,
+        mine_text: &str,
+        choice: ResolveChoiceDto,
+    ) -> Result<ResolveOutcomeDto, CoreError> {
+        self.with_project(
+            window,
+            |p| {
+                p.document_resolve(id, disk_hash, mine_text, choice.into())
+                    .map(Into::into)
+            },
+            false,
+        )
+    }
+
+    pub fn snapshot_write(
+        &self,
+        window: &str,
+        id: &str,
+        text: &str,
+        reason: SnapshotReasonDto,
+    ) -> Result<(), CoreError> {
+        self.with_project(
+            window,
+            |p| p.snapshot_write(id, text, reason.into()).map(|_| ()),
+            false,
+        )
+    }
+
+    pub fn document_recreate(&self, window: &str, id: &str) -> Result<OpenedDto, CoreError> {
+        self.with_project(window, |p| p.document_recreate(id).map(Into::into), false)
+    }
+
+    pub fn document_close(&self, window: &str) -> Result<(), CoreError> {
+        self.with_project(
+            window,
+            |p| {
+                p.document_close();
+                Ok(())
+            },
+            false,
+        )
+    }
+
+    pub fn save_copy(&self, window: &str, text: &str, dest: &Path) -> Result<(), CoreError> {
+        self.with_project(window, |p| p.save_copy(text, dest), false)
+    }
+
     /// Empties the Trash through the shell's trasher and returns how many Items went.
     pub fn trash_empty(&self, window: &str) -> Result<u32, CoreError> {
         let trasher = self.trasher.clone();
@@ -500,8 +786,13 @@ impl Shell {
     pub fn window_focused(&self, label: &str) {
         {
             let mut inner = lock(&self.inner);
-            if !inner.windows.contains_key(label) {
+            let Some(entry) = inner.windows.get(label) else {
                 return;
+            };
+            // A file can change while the window is in the background, and some platforms drop those
+            // reports, so a regained focus checks the open Document's hash.
+            if let Some(handle) = &entry.watch {
+                handle.recheck();
             }
             inner.focused = Some(label.to_string());
         }
@@ -582,8 +873,12 @@ impl Shell {
                     self.open_from_menu(&dir, &window);
                 }
             }
-            Handler::CloseWindow => self.project_close(&window),
-            Handler::Quit => self.quit(),
+            Handler::CloseWindow => {
+                self.close_requested(&window);
+            }
+            Handler::Quit => {
+                self.quit();
+            }
             Handler::Theme(theme) => self.menu_prefs(&target, Some(theme), None),
             Handler::ZoomIn => self.menu_zoom(&target, |z| z + ZOOM_STEP),
             Handler::ZoomOut => self.menu_zoom(&target, |z| z - ZOOM_STEP),

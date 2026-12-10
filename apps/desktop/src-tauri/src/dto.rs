@@ -3,8 +3,10 @@
 
 use lazuli_core::app_state::{Prefs, ProjectRestore, RestorePatch, Theme};
 use lazuli_core::binder::{Binder, ItemKind, MissingItem, Node, Origin, Parent, Section};
+use lazuli_core::document::{Opened, ResolveChoice, ResolveOutcome, SaveOutcome};
 use lazuli_core::events::MenuAction;
 use lazuli_core::project::{Label, ProjectView, Status};
+use lazuli_core::snapshots::SnapshotReason;
 use lazuli_core::CoreError;
 use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
@@ -406,6 +408,129 @@ impl From<MenuAction> for MenuActionDto {
             MenuAction::NewFolder => MenuActionDto::NewFolder,
             MenuAction::FocusMode => MenuActionDto::FocusMode,
             MenuAction::HideBinder => MenuActionDto::HideBinder,
+        }
+    }
+}
+
+/// A Document read from disk: its text with `\n` line breaks and the hash of the file bytes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct OpenedDto {
+    pub text: String,
+    pub hash: String,
+}
+
+impl From<Opened> for OpenedDto {
+    fn from(o: Opened) -> Self {
+        OpenedDto {
+            text: o.text,
+            hash: o.hash,
+        }
+    }
+}
+
+/// What a save did. A conflict is a normal result, not an error. Mirrors the core's `SaveOutcome`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "result")]
+pub enum SaveOutcomeDto {
+    Saved {
+        hash: String,
+    },
+    Unchanged {
+        hash: String,
+    },
+    Merged {
+        text: String,
+        hash: String,
+    },
+    Conflict {
+        #[serde(rename = "diskText")]
+        disk_text: String,
+        #[serde(rename = "diskHash")]
+        disk_hash: String,
+    },
+    Missing,
+}
+
+impl From<SaveOutcome> for SaveOutcomeDto {
+    fn from(o: SaveOutcome) -> Self {
+        match o {
+            SaveOutcome::Saved { hash } => SaveOutcomeDto::Saved { hash },
+            SaveOutcome::Unchanged { hash } => SaveOutcomeDto::Unchanged { hash },
+            SaveOutcome::Merged { text, hash } => SaveOutcomeDto::Merged { text, hash },
+            SaveOutcome::Conflict {
+                disk_text,
+                disk_hash,
+            } => SaveOutcomeDto::Conflict {
+                disk_text,
+                disk_hash,
+            },
+            SaveOutcome::Missing => SaveOutcomeDto::Missing,
+        }
+    }
+}
+
+/// Which side of a File changed outside Lazuli dialog wins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum ResolveChoiceDto {
+    KeepMine,
+    UseDisk,
+}
+
+impl From<ResolveChoiceDto> for ResolveChoice {
+    fn from(c: ResolveChoiceDto) -> Self {
+        match c {
+            ResolveChoiceDto::KeepMine => ResolveChoice::KeepMine,
+            ResolveChoiceDto::UseDisk => ResolveChoice::UseDisk,
+        }
+    }
+}
+
+/// What `document_resolve` did. Mirrors the core's `ResolveOutcome`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "result")]
+pub enum ResolveOutcomeDto {
+    Resolved {
+        text: String,
+        hash: String,
+    },
+    Conflict {
+        #[serde(rename = "diskText")]
+        disk_text: String,
+        #[serde(rename = "diskHash")]
+        disk_hash: String,
+    },
+    Missing,
+}
+
+impl From<ResolveOutcome> for ResolveOutcomeDto {
+    fn from(o: ResolveOutcome) -> Self {
+        match o {
+            ResolveOutcome::Resolved { text, hash } => ResolveOutcomeDto::Resolved { text, hash },
+            ResolveOutcome::Conflict {
+                disk_text,
+                disk_hash,
+            } => ResolveOutcomeDto::Conflict {
+                disk_text,
+                disk_hash,
+            },
+            ResolveOutcome::Missing => ResolveOutcomeDto::Missing,
+        }
+    }
+}
+
+/// Why the UI hands the core text only it holds. The core's other reason, `OutsideConflict`, is
+/// written by `document_resolve`, so the UI cannot ask for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub enum SnapshotReasonDto {
+    CloseAnyway,
+    Deleted,
+}
+
+impl From<SnapshotReasonDto> for SnapshotReason {
+    fn from(r: SnapshotReasonDto) -> Self {
+        match r {
+            SnapshotReasonDto::CloseAnyway => SnapshotReason::CloseAnyway,
+            SnapshotReasonDto::Deleted => SnapshotReason::Deleted,
         }
     }
 }
