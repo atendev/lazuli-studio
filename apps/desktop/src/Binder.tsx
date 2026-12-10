@@ -59,11 +59,16 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(null);
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
     window.addEventListener("click", close);
     window.addEventListener("blur", close);
+    window.addEventListener("keydown", onEscape);
     return () => {
       window.removeEventListener("click", close);
       window.removeEventListener("blur", close);
+      window.removeEventListener("keydown", onEscape);
     };
   }, [menu]);
 
@@ -200,6 +205,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
             tabIndex={-1}
             className={`brow sec${drop?.over === s.id ? " drop" : ""}`}
             role="treeitem"
+            aria-label={s.title}
             aria-selected={false}
             aria-level={1}
             onContextMenu={(e) => {
@@ -339,8 +345,9 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
                         onBlur={() => commitRename(row)}
                         onKeyDown={(e) => {
                           e.stopPropagation();
-                          if (e.key === "Enter") e.currentTarget.blur();
-                          else if (e.key === "Escape") {
+                          if (e.key === "Enter") {
+                            if (!hint) e.currentTarget.blur();
+                          } else if (e.key === "Escape") {
                             setDraft(row.node.name);
                             setRenaming(null);
                           }

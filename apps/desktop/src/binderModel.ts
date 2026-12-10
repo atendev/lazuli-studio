@@ -113,6 +113,8 @@ export type Drop = { parent: ParentDto; index: number; into: string | null; befo
  * Where a drop lands for a pointer over `over`. `fraction` is how far down the row the pointer is.
  * A Folder takes the middle half of its row ("into"); the top quarter and the bottom quarter place
  * the item before or after it. A dragged Item cannot go inside itself or its own descendants.
+ * `index` is the Item's final position, as `item_move` takes it, so a move down inside one parent
+ * counts the Item's own slot as already gone.
  */
 export function dropTarget(
   tree: BinderDto,
@@ -122,20 +124,26 @@ export function dropTarget(
   fraction: number,
 ): Drop | null {
   const over = rows.find((r) => r.node.id === overId);
-  if (!over || isWithin(tree, dragId, overId)) return null;
+  const dragged = rows.find((r) => r.node.id === dragId);
+  if (!over || !dragged || isWithin(tree, dragId, overId)) return null;
   const parentOf = (r: Row): ParentDto => (r.parent ? { item: r.parent } : { section: r.section });
+  const final = (parent: ParentDto, index: number): number => {
+    const same =
+      "item" in parent && parent.item
+        ? dragged.parent === parent.item
+        : dragged.parent === null && dragged.section === (parent as { section: string }).section;
+    return same && dragged.index < index ? index - 1 : index;
+  };
   if (over.kind === "folder" && fraction > 0.25 && fraction < 0.75) {
-    return {
-      parent: { item: over.node.id },
-      index: over.node.children?.length ?? 0,
-      into: over.node.id,
-      before: null,
-    };
+    const parent = { item: over.node.id };
+    const end = over.node.children?.length ?? 0;
+    return { parent, index: final(parent, end), into: over.node.id, before: null };
   }
   const after = fraction >= 0.5;
+  const parent = parentOf(over);
   return {
-    parent: parentOf(over),
-    index: over.index + (after ? 1 : 0),
+    parent,
+    index: final(parent, over.index + (after ? 1 : 0)),
     into: null,
     before: after ? null : overId,
   };
