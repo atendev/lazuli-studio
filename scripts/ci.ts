@@ -57,6 +57,7 @@ if (missing.length > 0) {
   }
   console.log(`SKIPPED: ${message}. Run ./wizard.sh to install them.`);
 } else {
+  run({ name: "build the front end", cmd: ["bun", "run", "build"], cwd: desktop });
   run({ name: "build the app", cmd: ["cargo", "build", "-p", "lazuli-desktop"] });
   run({
     name: "smoke suite under Xvfb",
