@@ -12,6 +12,7 @@ pub mod merge;
 pub mod names;
 pub mod project;
 pub mod reconcile;
+pub mod snapshots;
 
 pub use error::CoreError;
 pub use events::{Event, EventSink};
