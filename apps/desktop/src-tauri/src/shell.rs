@@ -503,8 +503,25 @@ impl Shell {
             return false;
         }
         self.exit_requested();
+        self.free_windows();
         self.host.exit();
         true
+    }
+
+    /// Frees every window's Project on the quitting thread, so each watcher is joined before the app
+    /// exits. The `Destroyed` handler frees them on a detached thread that the exit would not wait for.
+    fn free_windows(&self) {
+        let entries: Vec<Entry> = {
+            let mut inner = lock(&self.inner);
+            inner.focused = None;
+            std::mem::take(&mut inner.windows).into_values().collect()
+        };
+        for entry in entries {
+            if let (Some(path), Some((width, height))) = (&entry.path, entry.size) {
+                let _ = lock(&self.state).window_size_set(path, width, height);
+            }
+            drop(entry);
+        }
     }
 
     /// Sends `flush_request` to each window and waits, up to the flush timeout in all, for `flush_done`.

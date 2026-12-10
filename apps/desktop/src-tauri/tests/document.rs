@@ -14,7 +14,7 @@ use lazuli_desktop_lib::shell::{
     FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost, FLUSH_TIMEOUT,
 };
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 use tempfile::TempDir;
 
@@ -29,6 +29,9 @@ struct Fake {
     board: OnceLock<Arc<FlushBoard>>,
     /// What the stand-in UI answers to `flush_request`; `None` is no answer at all.
     answer: Mutex<Option<bool>>,
+    shell: OnceLock<Weak<Shell>>,
+    /// Whether the window's Project was already freed when the app was told to exit.
+    freed_at_exit: Mutex<Option<bool>>,
 }
 
 impl Fake {
@@ -71,6 +74,12 @@ impl WindowHost for Fake {
         self.closed.lock().unwrap().push(label.into());
     }
     fn exit(&self) {
+        let freed = self
+            .shell
+            .get()
+            .and_then(Weak::upgrade)
+            .map(|shell| shell.window_project(WINDOW).is_none());
+        *self.freed_at_exit.lock().unwrap() = freed;
         *self.exits.lock().unwrap() += 1;
     }
     fn pick_folder(&self, _: &str) -> Option<PathBuf> {
@@ -105,7 +114,7 @@ struct Rig {
     _data: TempDir,
     work: TempDir,
     fake: Arc<Fake>,
-    shell: Shell,
+    shell: Arc<Shell>,
 }
 
 fn quiet(options: WatchOptions) -> WatchOptions {
@@ -145,7 +154,9 @@ fn rig_with(options: WatchOptions) -> Rig {
     )
     .with_watch_options(options)
     .with_flush_timeout(Duration::from_millis(300));
+    let shell = Arc::new(shell);
     let _ = fake.board.set(shell.flush_board());
+    let _ = fake.shell.set(Arc::downgrade(&shell));
     Rig {
         _data: data,
         work,
@@ -476,4 +487,18 @@ fn quit_flushes_every_window_and_one_failure_stops_it() {
     r.fake.answer_with(Some(true));
     assert!(r.shell.quit());
     assert_eq!(r.fake.exits(), 1);
+}
+
+#[test]
+fn quit_frees_every_project_before_the_app_exits() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    assert!(r.shell.window_project(WINDOW).is_some());
+    assert!(r.shell.quit());
+    assert_eq!(r.fake.exits(), 1);
+    assert_eq!(
+        *r.fake.freed_at_exit.lock().unwrap(),
+        Some(true),
+        "the watcher is joined before exit, not on a detached thread"
+    );
 }
