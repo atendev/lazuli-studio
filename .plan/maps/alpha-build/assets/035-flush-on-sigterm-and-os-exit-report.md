@@ -24,7 +24,7 @@
 | 6 | Test the signal for real? | Mock it, or raise SIGTERM | `signal_hook::low_level::raise` in a test; the handler thread runs the real quit path | Implementer | Accepted |
 
 ## Built-app check
-Debug app on an isolated KWin (`dbus-run-session kwin_wayland --virtual --socket wl-agent`, private XDG dirs, `timeout` wrapped), opened a Project and Document through the debug hook, then `kill -TERM` of that app PID only. The log shows `flush_request token=1` right after the signal, and the app stayed up past the 10 s timeout because the stub page never answers. Log: `assets/035-built-app-sigterm.log`. `pgrep -a kwin` afterwards showed only the user's compositor.
+Debug app on an isolated KWin (`dbus-run-session kwin_wayland --virtual --socket wl-agent`, private XDG dirs, `timeout` wrapped), opened a Project and Document through the debug hook, then `kill -TERM` of that app PID only. The log shows `flush_request token=1` right after the signal, and the app stayed up past the 10 s timeout because the stub page never answers. Log: `assets/035-built-app-sigterm.txt`. `pgrep -a kwin` afterwards showed only the user's compositor.
 
 Limit: no UI answers `flush_done` yet, so the "exit after a real answer" half is covered by the Rust tests only. Ticket 028 (end to end) can add it.
 

@@ -1,0 +1,7 @@
+app pid 2496511
+alive before: yes
+sent SIGTERM
+t+3s alive: yes
+t+14s alive: yes
+debug: opened Document 01M9FZ2CRDBQA4PV1S4K7FS2JY
+lazuli-event flush_request token=1

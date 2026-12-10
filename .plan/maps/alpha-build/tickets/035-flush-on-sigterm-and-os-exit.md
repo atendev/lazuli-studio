@@ -31,7 +31,7 @@ Surfaced by ticket 014. Not a v0.1.0 blocker: auto-save runs every few seconds, 
 
 SIGTERM and SIGHUP (unix, `signal-hook`) and system exit requests (`RunEvent::ExitRequested` with no code, windows still open) now run the Quit flush through `Shell::exit_request`, then exit. A failed or timed-out flush leaves the app up with its Save failed dialog, and the next request retries. Windows relies on tao delivering the exit request; macOS and Linux have both routes.
 
-Done test: the stub tests (`tests/document.rs`) pass, including a late `flush_done` answer, the 10 s timeout path, and a raised SIGTERM. The built debug app on an isolated KWin logged `flush_request` after SIGTERM (`assets/035-built-app-sigterm.log`); no UI answers `flush_done` yet, so the exit-after-answer half is Rust-test only.
+Done test: the stub tests (`tests/document.rs`) pass, including a late `flush_done` answer, the 10 s timeout path, and a raised SIGTERM. The built debug app on an isolated KWin logged `flush_request` after SIGTERM (`assets/035-built-app-sigterm.txt`); no UI answers `flush_done` yet, so the exit-after-answer half is Rust-test only.
 
 Report: [assets/035-flush-on-sigterm-and-os-exit-report.md](../assets/035-flush-on-sigterm-and-os-exit-report.md)
 
