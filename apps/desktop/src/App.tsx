@@ -12,6 +12,8 @@ import { useEvent, usePrefs } from "./hooks";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { chooseFolder } from "./native";
 import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
+import { ProjectFileNotice } from "./ProjectFileNotice";
+import { useProjectFileEvents } from "./projectFile";
 import { ProjectWindow } from "./ProjectWindow";
 import { StartScreen } from "./StartScreen";
 
@@ -64,6 +66,7 @@ function MainWindow() {
     document.title = view?.name ?? "Lazuli";
   }, [view]);
 
+  const projectFile = useProjectFileEvents(setView);
   useEvent(events.openFailed, ({ failure }) => setFailures((current) => [...current, failure]));
   useEvent(events.newProjectRequested, ({ parentDir }) => setNewParent(parentDir));
   useEvent(events.actionFailed, ({ error }) => setActionError(error));
@@ -130,6 +133,9 @@ function MainWindow() {
       ) : null}
       {failure ? (
         <OpenFailedDialog failure={failure} onClose={() => setFailures((all) => all.slice(1))} />
+      ) : null}
+      {projectFile.invalid ? (
+        <ProjectFileNotice error={projectFile.invalid} onClose={projectFile.dismissInvalid} />
       ) : null}
       {actionError ? (
         <ActionFailedDialog error={actionError} onClose={() => setActionError(null)} />
