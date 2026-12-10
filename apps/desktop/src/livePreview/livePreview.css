@@ -171,3 +171,38 @@
   border-radius: var(--lz-radius-md);
   box-shadow: var(--lz-shadow-md);
 }
+
+.lp-pill {
+  display: inline-block;
+  margin: 0 0 0.4em;
+  padding: 1px 10px;
+  font: 400 12px var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+  border: 1px solid var(--lz-border-default);
+  border-radius: var(--lz-radius-full);
+  cursor: pointer;
+}
+.cm-line.lp-yaml {
+  background: var(--lz-bg-hover);
+  padding-left: 12px;
+  padding-right: 12px;
+  font-family: var(--lz-font-mono);
+  font-size: 0.82em;
+  color: var(--lz-text-secondary);
+}
+.cm-line.lp-yaml-first {
+  padding-top: 8px;
+  border-top-left-radius: var(--lz-radius-sm);
+  border-top-right-radius: var(--lz-radius-sm);
+}
+.cm-line.lp-yaml-last {
+  padding-bottom: 8px;
+  border-bottom-left-radius: var(--lz-radius-sm);
+  border-bottom-right-radius: var(--lz-radius-sm);
+}
+
+/* A hidden marker takes no width and no height. A replace decoration would add CodeMirror's widget buffer, which moves line tops. */
+.lp-hide {
+  font-size: 0;
+  letter-spacing: 0;
+}

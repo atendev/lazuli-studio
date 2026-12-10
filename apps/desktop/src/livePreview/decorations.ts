@@ -411,7 +411,8 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
       out.push(Decoration.line({ class: p.cls, attributes }).range(p.from));
     } else if (p.to > p.from) {
       if (p.kind === "mark") out.push(Decoration.mark({ class: p.cls }).range(p.from, p.to));
-      else if (p.kind === "hide") out.push(Decoration.replace({}).range(p.from, p.to));
+      else if (p.kind === "hide")
+        out.push(Decoration.mark({ class: "lp-hide" }).range(p.from, p.to));
       else
         out.push(
           Decoration.replace({ widget: p.widget === "bullet" ? bulletWidget : sceneWidget }).range(
