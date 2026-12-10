@@ -8,6 +8,37 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** The app version, read from the core so the shell and the core never disagree. */
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("app_version", undefined, options),
+	/** Makes a Project folder `name` inside `parent_dir` and opens it. */
+	projectCreate: (parentDir: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenResultDto>("project_create", { parentDir, name }, options),
+	/** Opens the Project at `path`. */
+	projectOpen: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenResultDto>("project_open", { path }, options),
+	/** Closes this window's Project, which closes the window. */
+	projectClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("project_close", undefined, options),
+	/** The Project this window holds, or nothing when it is the start screen. */
+	windowProject: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectViewDto | null>("window_project", undefined, options),
+	/** The Projects that failed to reopen at launch. Reading them clears the list. */
+	launchReport: (options?: InvokeOptions) => __TAURI_INVOKE<OpenFailureDto[]>("launch_report", undefined, options),
+	/** The recently opened Projects' paths, newest first. */
+	recentProjects: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("recent_projects", undefined, options),
+	prefsGet: (options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_get", undefined, options),
+	/** Changes the theme or zoom for every window. */
+	prefsSet: (theme: ThemeDto | null, zoom: number | null, options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_set", { theme, zoom }, options),
+	/** Saves what this Project remembers between runs. */
+	restoreStateSet: (patch: RestorePatchDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("restore_state_set", { patch }, options),
+	binderGet: (options?: InvokeOptions) => __TAURI_INVOKE<BinderDto>("binder_get", undefined, options),
+	itemCreate: (parent: ParentDto, index: number | null, kind: ItemKindDto, name: string | null, options?: InvokeOptions) => __TAURI_INVOKE<NodeDto>("item_create", { parent, index, kind, name }, options),
+	itemRename: (id: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_rename", { id, name }, options),
+	itemMove: (id: string, parent: ParentDto, index: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_move", { id, parent, index }, options),
+	itemTrash: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_trash", { id }, options),
+	itemPutBack: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_put_back", { id }, options),
+	/** Empties the Trash and returns how many Items went. */
+	trashEmpty: (options?: InvokeOptions) => __TAURI_INVOKE<number>("trash_empty", undefined, options),
+};
+
+/** Events */
+export const events = {
+	binderChanged: makeEvent<BinderChanged, BinderChanged>("binder-changed"),
+	prefsChanged: makeEvent<PrefsChanged, PrefsChanged>("prefs-changed"),
 };
 
 /** Built-in Tauri events */
@@ -44,6 +75,128 @@ export const tauriEvents = {
 	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
 	/** The drag operation left a window or was cancelled. */
 	dragLeave: makeEvent<null>("tauri://drag-leave"),
+};
+
+/* Types */
+/**  After any reconcile or binder action; the whole tree. Sent to the window that holds the Project. */
+export type BinderChanged = {
+	tree: BinderDto,
+};
+
+/**  The whole tree: three sections and the Items the last reconcile could not find. */
+export type BinderDto = {
+	manuscript: NodeDto[],
+	research: NodeDto[],
+	trash: NodeDto[],
+	missing: MissingItemDto[],
+};
+
+/**  The same enum as `lazuli_core::CoreError`, for the IPC boundary. */
+export type CoreErrorDto = { kind: "NotAProject" } | { kind: "FormatTooNew" } | { kind: "Damaged" } | { kind: "NameBlocked" } | { kind: "NameTaken" } | { kind: "NotFound" } | { kind: "NotText" } | { kind: "Io"; message: string };
+
+/**  What `item_create` makes. */
+export type ItemKindDto = "document" | "folder";
+
+export type LabelDto = {
+	name: string,
+	color?: string | null,
+};
+
+export type MissingItemDto = {
+	id: string,
+	path: string,
+	parent: string,
+	index: number,
+};
+
+/**  A node of the Binder tree. */
+export type NodeDto = {
+	id: string,
+	name: string,
+	children?: NodeDto[] | null,
+	origin?: OriginDto | null,
+};
+
+/**  A Project that failed to open at launch. */
+export type OpenFailureDto = {
+	path: string,
+	error: CoreErrorDto,
+};
+
+/**  The result of asking a window to open or create a Project. */
+export type OpenResultDto = 
+/**  This window now shows the Project. */
+{ kind: "opened"; view: ProjectViewDto } | 
+/**  The Project opened in a window of its own. */
+{ kind: "openedInNewWindow" } | 
+/**  The Project was already open; its window came forward. */
+{ kind: "alreadyOpen" };
+
+/**  Where a top-level Trash node came from. */
+export type OriginDto = {
+	section: SectionDto,
+	parent: string,
+	index: number,
+	name: string,
+};
+
+/**  Where an Item goes: the top of a section, or inside a Folder. */
+export type ParentDto = ({ section: SectionDto }) & { item?: never } | ({ item: string }) & { section?: never };
+
+/**  To every window, after any window changes the prefs. */
+export type PrefsChanged = {
+	theme: ThemeDto,
+	zoom: number | null,
+};
+
+/**  The settings shared by every window. */
+export type PrefsDto = {
+	theme: ThemeDto,
+	zoom: number | null,
+};
+
+/**  What one Project remembers between runs. */
+export type ProjectRestoreDto = {
+	openItem?: string | null,
+	/**  UTF-16 code units into the whole file, frontmatter included. */
+	cursor?: number | null,
+	scroll?: number | null,
+	expanded: string[],
+	window?: WindowSizeDto | null,
+	binderWidth?: number | null,
+};
+
+/**  What a window gets when its Project opens. */
+export type ProjectViewDto = {
+	path: string,
+	name: string,
+	format: number,
+	labels: LabelDto[],
+	statuses: StatusDto[],
+	tree: BinderDto,
+	restore?: ProjectRestoreDto | null,
+};
+
+/**  A change to a Project's restore state. A field left out keeps its value; `openItem: null` clears it. */
+export type RestorePatchDto = {
+	openItem?: string | null,
+	cursor?: number | null,
+	scroll?: number | null,
+	expanded?: string[] | null,
+	binderWidth?: number | null,
+};
+
+export type SectionDto = "manuscript" | "research" | "trash";
+
+export type StatusDto = {
+	name: string,
+};
+
+export type ThemeDto = "system" | "light" | "dark";
+
+export type WindowSizeDto = {
+	width: number,
+	height: number,
 };
 
 /* Tauri Specta runtime */

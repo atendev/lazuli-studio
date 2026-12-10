@@ -1,15 +1,59 @@
 //! Lazuli desktop shell. Thin command wrappers over `lazuli-core`.
 
-use tauri_specta::{collect_commands, Builder};
+pub mod commands;
+pub mod dto;
+pub mod host;
+pub mod shell;
 
-/// The app version, read from the core so the shell and the core never disagree.
-#[tauri::command]
-fn app_version() -> String {
-    lazuli_core::VERSION.to_string()
+use host::{BinderChanged, PrefsChanged, TauriHost};
+use shell::Shell;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tauri::{Manager, WindowEvent};
+use tauri_specta::{collect_commands, collect_events, Builder};
+
+/// The typed commands and events, in one place so the bindings test and the app agree.
+pub fn specta_builder() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new()
+        .disable_serde_phases()
+        .commands(collect_commands![
+            commands::app_version,
+            commands::project_create,
+            commands::project_open,
+            commands::project_close,
+            commands::window_project,
+            commands::launch_report,
+            commands::recent_projects,
+            commands::prefs_get,
+            commands::prefs_set,
+            commands::restore_state_set,
+            commands::binder_get,
+            commands::item_create,
+            commands::item_rename,
+            commands::item_move,
+            commands::item_trash,
+            commands::item_put_back,
+            commands::trash_empty,
+        ])
+        .events(collect_events![BinderChanged, PrefsChanged])
 }
 
-fn specta_builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![app_version])
+/// The first command-line argument that is not a flag, resolved against `cwd`.
+pub fn path_argument(args: &[String], cwd: &str) -> Option<PathBuf> {
+    let arg = args.iter().skip(1).find(|a| !a.starts_with('-'))?;
+    let path = PathBuf::from(arg);
+    Some(if path.is_absolute() {
+        path
+    } else {
+        PathBuf::from(cwd).join(path)
+    })
+}
+
+fn state_dir(app: &tauri::AppHandle) -> PathBuf {
+    std::env::var_os("LAZULI_DATA_DIR")
+        .map(PathBuf::from)
+        .or_else(|| app.path().app_data_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// Starts the app.
@@ -25,9 +69,46 @@ pub fn run() {
         .expect("failed to export the typed IPC bindings");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            if let Some(shell) = app.try_state::<Arc<Shell>>() {
+                shell.second_launch(path_argument(&args, &cwd));
+            }
+        }))
         .invoke_handler(builder.invoke_handler())
+        .on_window_event(|window, event| {
+            let Some(shell) = window.try_state::<Arc<Shell>>() else {
+                return;
+            };
+            match event {
+                WindowEvent::Destroyed => shell.window_closed(window.label()),
+                WindowEvent::Resized(size) => {
+                    let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+                    shell.window_resized(
+                        window.label(),
+                        logical.width.round() as u32,
+                        logical.height.round() as u32,
+                    );
+                }
+                _ => {}
+            }
+        })
         .setup(move |app| {
             builder.mount_events(app)?;
+            let host = Arc::new(TauriHost {
+                app: app.handle().clone(),
+            });
+            let shell = Arc::new(Shell::new(
+                &state_dir(app.handle()),
+                host.clone(),
+                host,
+                Arc::new(lazuli_core::binder::SystemTrash),
+            ));
+            app.manage(shell.clone());
+            let args: Vec<String> = std::env::args().collect();
+            let cwd = std::env::current_dir()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            shell.launch(path_argument(&args, &cwd));
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -39,17 +120,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn app_version_matches_the_core() {
-        assert_eq!(app_version(), lazuli_core::VERSION);
+    fn the_bindings_builder_exports() {
+        specta_builder()
+            .export(
+                specta_typescript::Typescript::default(),
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts"),
+            )
+            .unwrap();
     }
 
     #[test]
-    fn the_bindings_builder_collects_the_command() {
-        assert!(specta_builder()
-            .export(
-                specta_typescript::Typescript::default(),
-                concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts")
-            )
-            .is_ok());
+    fn the_path_argument_skips_flags_and_resolves_against_the_cwd() {
+        let args: Vec<String> = ["lazuli", "--flag", "My Book"].map(String::from).to_vec();
+        assert_eq!(
+            path_argument(&args, "/home/a"),
+            Some(PathBuf::from("/home/a/My Book"))
+        );
+        let none: Vec<String> = vec!["lazuli".into()];
+        assert_eq!(path_argument(&none, "/home/a"), None);
     }
 }

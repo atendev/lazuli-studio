@@ -10,15 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "Lazuli",
-        "width": 1100,
-        "height": 800,
-        "decorations": true
-      }
-    ],
+    "windows": [],
     "security": { "csp": null }
   },
   "bundle": {
