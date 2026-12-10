@@ -25,27 +25,12 @@ Wire the core into the desktop shell for Projects and the binder: typed commands
 
 ## Done when
 
-- [ ] Commands for `project_*`, `recent_projects`, `prefs_get/set`, `restore_state_set` and every binder command, each returning `Result<T, CoreError>`.
-- [ ] Each open Project is one value behind a mutex in app state; `binder_changed` and `prefs_changed` go to windows.
-- [ ] **Done test:** with the built app on a virtual display, `lazuli new` makes a Project, the app launched with its path opens one window titled with the Project name, and a second launch with the same path opens no new window (checked with `xdotool` inside the virtual session, never on the user's screen).
+- [x] Commands for `project_*`, `recent_projects`, `prefs_get/set`, `restore_state_set` and every binder command, each returning `Result<T, CoreError>`.
+- [x] Each open Project is one value behind a mutex in app state; `binder_changed` and `prefs_changed` go to windows.
+- [x] **Done test:** with the built app on a virtual display, `lazuli new` makes a Project, the app launched with its path opens one window titled with the Project name, and a second launch with the same path opens no new window (checked with `xdotool` inside the virtual session, never on the user's screen).
 
-## Handoff
+## Answer
 
-Branch `t3/ipc-project-and-windows`, last commit `wip: shell commands and window registry` (see `git log -1`). Audit round: 0 (no council run yet). Tag `wfm-alpha-build-012-1796871024`.
+The desktop shell wires the core to windows. `src/shell.rs` holds the logic behind `WindowHost` and `Outbox` traits (tests use a recording fake, no window needed); `host.rs` is the Tauri side with typed events `BinderChanged` and `PrefsChanged`. Commands cover `project_*`, `recent_projects`, `prefs_get/set`, `restore_state_set` and every binder command, plus `window_project` and `launch_report`. They return `Result<T, CoreErrorDto>`: core types are mirrored in `dto.rs` so core stays free of Tauri and specta. Windows are `main` (start) and `project-N`; single instance opens or focuses; closing the last window quits; quit and any exit request keep the open list. A failed launch reopen is dropped from the list and returned once by `launch_report`. `bindings.ts` is checked in and a CI gate fails when it is stale. The done test passed on an isolated virtual KWin: one window titled with the Project name, and a second launch with the same path opened none. Council: single seat (Gemini and GPT out of quota), approve 8 in round 2. Report: [012 report](../assets/012-ipc-project-and-windows-report.md).
 
-Done (all in `apps/desktop/src-tauri`):
-- `src/dto.rs` mirrors core types for specta (core stays Tauri free; `extra` keys dropped). `src/shell.rs` holds all logic behind `WindowHost` and `Outbox` traits: launch reopen, `second_launch`, window registry (`main` = start window, `project-N` labels), place/reuse, close/quit, prefs, restore state, binder commands. `src/host.rs` is the Tauri side with typed events `BinderChanged`, `PrefsChanged`. `src/commands.rs` has the typed commands. `lib.rs` wires single-instance, window events, `LAZULI_DATA_DIR` override. `tauri.conf.json` has no config windows; capability covers `main` and `project-*`.
-- `tests/shell.rs`: 21 tests pass. `bindings.ts` regenerated with `disable_serde_phases`. `scripts/ci.ts` has a new "bindings.ts is current" gate after nextest.
-- Extra commands beyond the ticket: `window_project`, `launch_report`. `project_open/create` return `OpenResultDto` (Opened / OpenedInNewWindow / AlreadyOpen).
-
-Left, in order:
-1. Fix clippy `large_enum_variant` on `Placed::Here` in `shell.rs` (box the view), and one more clippy error above it in `/tmp/claude-1000/ci012.log` (rerun `cargo clippy --workspace --all-targets -- -D warnings`).
-2. Run `LAZULI_BROWSER=chromium bun run ci` to green; commit regenerated `bindings.ts`.
-3. Done test: build the app, run on an isolated virtual KWin (`dbus-run-session`, own `XDG_*`, `LAZULI_DATA_DIR` temp dir): `lazuli new` makes a Project, launch app with its path, check one window titled with the name (xdotool in the virtual session), launch again with same path, no new window.
-4. Council audit (rounds 1 to 5), decision report at `.plan/maps/alpha-build/assets/012-ipc-project-and-windows-report.md` (no unslop), Timing close, resolution in ticket, delete this section, commit, push.
-
-Files to read first: `apps/desktop/src-tauri/src/shell.rs`, `tests/shell.rs`, `src/lib.rs`.
-
-Decisions to put in the report: DTO mirror in the shell instead of specta in core (avoids conflicts with tickets 008 and 009); closing a window forgets it, quit and last-window close keep the open list; failed launch opens are dropped from the open list and returned once by `launch_report`; window size saved on close; `disable_serde_phases`.
-
-Surfaced candidates: show an open-failed message for a failed second launch (needs UI, after 015); UI must call `window_project` and `launch_report` on load.
+Timing: wall 17m, active 17m, user 0s, wait 0s, blocked 0s | setup 8m, implement 5m, audit 2m (1 round) | tools 69 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.67 sonnet-5-5 + $0.02 haiku-5-5
