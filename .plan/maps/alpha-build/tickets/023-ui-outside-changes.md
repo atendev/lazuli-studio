@@ -38,7 +38,7 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 
 ## Handoff
 
-Branch `t3/ui-outside-changes`. Paused at the Screens gate: waiting for the user to pick option A or B of the File changed outside Lazuli dialog in `assets/023-screens-mock.html` (artifact https://claude.ai/artifact/UXdp2tLpozeUh3KA8YYWPW). Council rounds used: 0.
+Branch `t3/ui-outside-changes`. Paused at the Screens gate: waiting for the user to pick option A or B of the File changed outside Lazuli dialog in `assets/023-screens-mock.html` (artifact https://claude.ai/artifact/3Eyr6pXdetUZcXLV6WFTNn). Council rounds used: 0.
 
 Findings so far (apps/desktop/src):
 - `editorController.ts` already has `setConflict`, `applyDiskText(text, hash)` (one diff change, out of history), a `conflict` flag that pauses auto-save, and a `Merged` branch that sets `conflict = true` when the writer typed during the save (replace with: save again against the new base). `Missing` from save currently becomes a failed save (`NotFound`).
