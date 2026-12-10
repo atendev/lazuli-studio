@@ -1,0 +1,36 @@
+---
+type: task
+blocked_by: ["015"]
+assets: []
+---
+
+## Question
+
+Build the Binder: tree, icons, resize and hide, and every binder action with its dialogs.
+
+## Decisions used
+
+- [v0.1.0 feature scope](../../alpha-planning/tickets/007-v010-feature-scope.md): Binder.
+- [Project format](../../alpha-planning/tickets/004-project-format.md): Items on disk, blocked names, Trash.
+- [Core architecture](../../alpha-planning/tickets/008-core-architecture.md): Rename, move and trash (the UI saves the open Document first and the rename is refused if that save fails), `binder_changed`.
+
+## Screens
+
+These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. Design them first, light row on top and dark row below. If a visual choice is the user's, build a small HTML mock of the options, publish it as a private artifact and return QUESTIONS with the link, the options and a recommendation. When approved, set the row's status to `done` with its canvas file, then build.
+
+- Binder item icons
+- Binder actions
+- Empty Trash confirmation
+
+## Tests
+
+- Vitest browser: the tree renders every item type with its icon; inline rename shows the hint for each blocked character and for a case-only clash; drag reorder emits `item_move(id, parent, index)` with the right index, also across Folders and into the Trash; the context menu shows the right entries per item.
+- Binder width drag is clamped and reported for the restore state; Hide Binder and its shortcut toggle it.
+- Keyboard: arrows move, Enter renames, Delete moves to Trash; the tree is a labelled ARIA tree.
+- Playwright (mocked IPC): add, rename, reorder, trash and put back a Document end to end; a `binder_changed` event replaces the whole tree without losing the selection.
+
+## Done when
+
+- [ ] The Binder shows the Manuscript, Research and Trash sections with icon and title rows only.
+- [ ] New Document, New Folder, rename, drag reorder, context menu, move to Trash, put back and the Empty Trash confirmation wording are built from the approved designs.
+- [ ] **Done test:** in the built app, a writer adds a Folder and two Documents, renames one, drags it into the Folder, trashes it, puts it back and empties the Trash, and the files on disk match what the Binder shows after each step.
