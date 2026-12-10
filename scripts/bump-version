@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Usage: scripts/bump-version <new version>   (or --check to only verify)
+# Sets one version in every Cargo.toml, package.json and tauri.conf.json.
+# Refuses to run when they disagree. Set LAZULI_ROOT to run against another tree.
+set -euo pipefail
+
+root="${LAZULI_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+arg="${1:-}"
+if [[ -z "$arg" ]]; then
+  echo "usage: bump-version <version> | --check" >&2
+  exit 2
+fi
+
+mapfile -t files < <(cd "$root" && git ls-files -co --exclude-standard -- '*Cargo.toml' '*package.json' '*tauri.conf.json' | grep -v -e node_modules -e '^\.plan/' | sort)
+
+versions=()
+for f in "${files[@]}"; do
+  case "$f" in
+    *Cargo.toml)
+      # Only the workspace root and crates with their own literal version carry one.
+      if grep -q '^\[workspace.package\]' "$root/$f"; then
+        v=$(awk '/^\[workspace.package\]/{s=1;next} /^\[/{s=0} s&&/^version *=/{gsub(/.*= *"|".*/,"");print;exit}' "$root/$f")
+      elif grep -q '^version *= *"' "$root/$f"; then
+        v=$(awk '/^\[package\]/{s=1;next} /^\[/{s=0} s&&/^version *=/{gsub(/.*= *"|".*/,"");print;exit}' "$root/$f")
+      else
+        continue
+      fi
+      ;;
+    *) v=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$root/$f" | head -1) ;;
+  esac
+  [[ -z "$v" ]] && continue
+  versions+=("$v")
+  echo "$f: $v"
+done
+
+if [[ ${#versions[@]} -eq 0 ]]; then
+  echo "no versioned files found under $root" >&2
+  exit 1
+fi
+if [[ $(printf '%s\n' "${versions[@]}" | sort -u | wc -l) -ne 1 ]]; then
+  echo "versions disagree; fix them by hand before bumping" >&2
+  exit 1
+fi
+[[ "$arg" == "--check" ]] && exit 0
+
+if ! [[ "$arg" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+  echo "not a version: $arg" >&2
+  exit 2
+fi
+
+old="${versions[0]}"
+for f in "${files[@]}"; do
+  p="$root/$f"
+  case "$f" in
+    *Cargo.toml)
+      if grep -q '^\[workspace.package\]' "$p"; then
+        sed -i '/^\[workspace.package\]/,/^\[/ s/^version *= *"[^"]*"/version = "'"$arg"'"/' "$p"
+      elif grep -q '^version *= *"' "$p"; then
+        sed -i '/^\[package\]/,/^\[/ s/^version *= *"[^"]*"/version = "'"$arg"'"/' "$p"
+      fi
+      ;;
+    *) grep -q '^ *"version":' "$p" && sed -i '0,/^\( *\)"version": *"[^"]*"/s//\1"version": "'"$arg"'"/' "$p" ;;
+  esac
+done
+# Keep the workspace members' own entries in Cargo.lock in step, so `cargo --locked` still passes.
+if [[ -f "$root/Cargo.lock" ]]; then
+  # Workspace members have no `source` line; registry crates that happen to be named lazuli-* do.
+  awk -v v="$arg" '
+    /^\[\[package\]\]/ { flush(); inpkg=1; n=0; next }
+    inpkg { buf[++n]=$0; if ($0 ~ /^source *=/) src=1; if ($0 ~ /^name = "lazuli-/) mem=1; if ($0 == "") { flush() } ; next }
+    { print }
+    function flush(   i) {
+      if (!inpkg) return
+      print "[[package]]"
+      for (i=1;i<=n;i++) {
+        if (mem && !src && buf[i] ~ /^version = "/) print "version = \"" v "\""; else print buf[i]
+      }
+      inpkg=0; n=0; src=0; mem=0
+    }
+    END { flush() }
+  ' "$root/Cargo.lock" > "$root/Cargo.lock.tmp" && mv "$root/Cargo.lock.tmp" "$root/Cargo.lock"
+fi
+echo "bumped $old -> $arg"

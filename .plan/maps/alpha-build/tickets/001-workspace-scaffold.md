@@ -34,3 +34,16 @@ Create the Cargo workspace, the Tauri 2 desktop shell and the React app so that 
 ## Notes
 
 The `.gitignore` already exists. The prototype in `.plan/maps/alpha-planning/assets/002-editor-prototype/` is a reference for the Tauri and bun wiring, not code to copy wholesale.
+
+## Answer
+
+The workspace is scaffolded and `bun run ci` runs every gate on the skeleton. Done when: all items met, with one honest gap on the done test.
+
+- Cargo workspace (`lazuli-core` with no Tauri dependency, `lazuli-cli`, `apps/desktop/src-tauri`), Rust 1.98.0 pinned, tauri-specta `=2.0.0-rc.30` (specta `=2.0.0-rc.29`, specta-typescript `=0.0.16`), one typed `app_version` command with generated `bindings.ts`, React + Vite + TS app on bun, icons from `design-system/logo/app-icon/`, decorations on.
+- `wizard.sh`, `fixtures/README.md` with the rules, `CHANGELOG.md` plus a README pointer, `scripts/bump-version` (also keeps `Cargo.lock` members in step) with a test that a disagreeing fixture exits non-zero.
+- `scripts/ci.ts` runs fmt, clippy `-D warnings`, nextest, script tests, tsc, Biome, Vitest browser, mocked Playwright, then the tauri-driver smoke suite (skip with notice, fail when `CI=true`; builds the front end first so the embedded page has a title).
+- **Done test, honestly:** on this Arch host `LAZULI_BROWSER=chromium bun run ci` exits 0 (nextest 5 passed, smoke skipped with notice). Plain `bun run ci` needs Playwright WebKit, which cannot run here (Ubuntu libs), so the WebKit gates and the smoke suite are unrun locally and first run on Ubuntu CI. The built app was launched on an isolated virtual KWin and showed "Lazuli / Version 0.0.0" over typed IPC.
+- Council: approved round 3 (claude 9, gpt 9; gemini skipped, quota). Report: `assets/001-workspace-scaffold-report.md`.
+- Left for ticket 002: install WebKit system libs, `xvfb`, `webkit2gtk-driver`, `tauri-driver` and nextest in CI; check the `ubuntu-22.04` runner against the Playwright WebKit libs.
+
+Timing: wall 23m, active 23m, user 0s, wait 0s, blocked 0s | implement 18m, audit 3m (3 rounds), fix 56s | tools 95 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 148k | cost $3.32 sonnet-5-5 + $0.03 haiku-5-5

@@ -1,0 +1,9 @@
+[package]
+name = "lazuli-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Lazuli core: every disk read and write for a Project."
+
+[dependencies]

@@ -1,0 +1,27 @@
+[package]
+name = "lazuli-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Lazuli desktop shell (Tauri 2)."
+
+[lib]
+name = "lazuli_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+lazuli-core = { path = "../../../crates/lazuli-core" }
+tauri = { version = "2", features = [] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

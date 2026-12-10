@@ -1,0 +1,9 @@
+# Changelog
+
+All notable changes to Lazuli are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Workspace scaffold: Cargo workspace, Tauri 2 desktop shell, React front end, and `bun run ci` with every gate.
