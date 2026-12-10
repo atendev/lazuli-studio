@@ -1,10 +1,12 @@
 //! Lazuli core. Owns every disk read and write for a Project and has no Tauri dependency.
 
+pub mod app_state;
 pub mod atomic;
 pub mod error;
 pub mod events;
 pub mod frontmatter;
 pub mod names;
+pub mod project;
 
 pub use error::CoreError;
 pub use events::{Event, EventSink};

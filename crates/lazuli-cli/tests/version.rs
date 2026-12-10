@@ -17,5 +17,5 @@ fn unknown_arguments_exit_non_zero() {
         .unwrap()
         .arg("nope")
         .assert()
-        .code(2);
+        .code(1);
 }

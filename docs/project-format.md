@@ -192,6 +192,11 @@ Restore state belongs to one machine, so it never goes in the Project, where git
     "/home/sam/Writing/My Novel",
     "/home/sam/Writing/Short Stories"
   ],
+  "recentProjects": [
+    "/home/sam/Writing/Short Stories",
+    "/home/sam/Writing/My Novel"
+  ],
+  "prefs": { "theme": "system", "zoom": 1.0 },
   "projects": {
     "/home/sam/Writing/My Novel": {
       "openItem": "01JF8Q2N5R2H8M1E4ZK9C7QX3A",
@@ -209,7 +214,8 @@ Restore state belongs to one machine, so it never goes in the Project, where git
 - **`projects`** holds restore state per Project, keyed by the Project's absolute path. The open Document and the expanded Folders are stored by Item id, so they survive renames and moves inside the Project. An expanded section is stored by its section name (`manuscript`, `research`, `trash`), as in a Trash origin. `cursor` is an offset in UTF-16 code units into the whole file, frontmatter included, which is how the editor counts positions. `scroll` is in pixels; both are clamped to the text when they no longer fit. An id that no longer resolves is skipped, and the Project opens with nothing selected.
 - **Moved Projects.** State is keyed by path, so a Project moved or renamed on disk opens with no restore state. Its old entry is dropped when its path no longer holds a Project.
 - **Damaged or missing file.** Lazuli starts with an empty state: the start screen shows, and each Project opens with default layout. Unknown keys are kept, as in `.lazuli/`.
-- Anything else the app saves per machine (recent Projects, settings) goes in this file or next to it as later features need. None of it affects the Project format.
+- **`recentProjects`** lists up to 10 Project paths, newest first. **`prefs`** holds `theme` (`system`, `light` or `dark`) and `zoom` (a factor from 0.5 to 3.0, 1.0 is actual size).
+- Anything else the app saves per machine goes in this file or next to it as later features need. None of it affects the Project format.
 
 ## Versions
 
