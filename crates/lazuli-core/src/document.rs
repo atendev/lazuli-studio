@@ -6,7 +6,9 @@
 
 use crate::binder::Node;
 use crate::index::hash_bytes;
+use crate::merge::{merge3, Merge};
 use crate::project::Project;
+use crate::snapshots::{self, SnapshotReason, Stored};
 use crate::{atomic, CoreError};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -33,9 +35,32 @@ pub enum SaveOutcome {
     /// Nothing was written because the disk already holds the text; `hash` is the new base.
     Unchanged { hash: String },
     /// The disk changed and the three-way merge was clean, so the merged text was written.
-    /// Not produced until the `merge` module lands.
     Merged { text: String, hash: String },
     /// The disk changed and the text could not be merged. Nothing was written.
+    Conflict {
+        disk_text: String,
+        disk_hash: String,
+    },
+    /// The file is gone.
+    Missing,
+}
+
+/// Which side of a File changed outside Lazuli dialog wins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ResolveChoice {
+    /// Write the editor text over the disk; the disk text is kept as a snapshot.
+    KeepMine,
+    /// Take the disk text; the editor text is kept as a snapshot.
+    UseDisk,
+}
+
+/// What `document_resolve` did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "result")]
+pub enum ResolveOutcome {
+    /// The choice was applied; `text` and `hash` are the Document's text and base now.
+    Resolved { text: String, hash: String },
+    /// The disk changed after the dialog's last hash. Nothing was written.
     Conflict {
         disk_text: String,
         disk_hash: String,
@@ -75,6 +100,8 @@ pub(crate) struct OpenDocument {
     id: String,
     hash: String,
     envelope: Envelope,
+    /// The text the base hash stands for, the common ancestor of a three-way merge.
+    text: String,
 }
 
 /// Reads `bytes` as a Document: strips a leading byte order mark, turns every line ending into `\n`
@@ -144,6 +171,13 @@ fn encode(text: &str, envelope: Envelope) -> Vec<u8> {
     bytes
 }
 
+fn conflict(disk_text: String, disk_hash: String) -> SaveOutcome {
+    SaveOutcome::Conflict {
+        disk_text,
+        disk_hash,
+    }
+}
+
 /// Reads a Document file. A file over 16 MB is refused before it is read.
 fn read_file(path: &Path) -> Result<Vec<u8>, CoreError> {
     if fs::metadata(path)?.len() > MAX_BYTES {
@@ -167,6 +201,7 @@ impl Project {
             id: id.to_string(),
             hash: hash.clone(),
             envelope,
+            text: text.clone(),
         });
         Ok(Opened { text, hash })
     }
@@ -177,8 +212,9 @@ impl Project {
     /// 2. The disk hash equals `base_hash`: the text is written atomically and the base moves
     ///    (`Saved`), unless the text is the disk's own text, which writes nothing (`Unchanged`).
     /// 3. The disk already holds the text: the base moves, nothing is written (`Unchanged`).
-    /// 4. Otherwise the file changed outside Lazuli. The merge arrives with the `merge` module, so
-    ///    for now this is a `Conflict`. Nothing is written.
+    /// 4. Otherwise the file changed outside Lazuli. A three-way merge of the base text, the editor text
+    ///    and the disk text that is clean is written (`Merged`). Overlapping changes, or a `base_hash` that
+    ///    is not the open base, are a `Conflict`, and nothing is written.
     ///
     /// A failed write leaves the base and the file as they were.
     pub fn document_save(
@@ -202,14 +238,29 @@ impl Project {
         let disk_hash = hash_bytes(&disk);
         let (disk_text, envelope) = decode(&disk)?;
         if disk_text == text {
-            self.set_base(id, &disk_hash, envelope);
+            self.set_base(id, &disk_hash, envelope, disk_text);
             return Ok(SaveOutcome::Unchanged { hash: disk_hash });
         }
         if disk_hash != base_hash {
-            return Ok(SaveOutcome::Conflict {
-                disk_text,
-                disk_hash,
-            });
+            let base_text = match &self.document {
+                Some(open) if open.hash == base_hash => open.text.as_str(),
+                _ => return Ok(conflict(disk_text, disk_hash)),
+            };
+            let Merge::Clean(merged) = merge3(base_text, text, &disk_text) else {
+                return Ok(conflict(disk_text, disk_hash));
+            };
+            let hash = if merged == disk_text {
+                disk_hash
+            } else {
+                let bytes = encode(&merged, envelope);
+                if bytes.len() as u64 > MAX_BYTES {
+                    return Err(CoreError::NotText);
+                }
+                atomic::write(&path, &bytes)?;
+                hash_bytes(&bytes)
+            };
+            self.set_base(id, &hash, envelope, merged.clone());
+            return Ok(SaveOutcome::Merged { text: merged, hash });
         }
         let bytes = encode(text, envelope);
         if bytes.len() as u64 > MAX_BYTES {
@@ -217,8 +268,186 @@ impl Project {
         }
         atomic::write(&path, &bytes)?;
         let hash = hash_bytes(&bytes);
-        self.set_base(id, &hash, envelope);
+        self.set_base(id, &hash, envelope, text.to_string());
         Ok(SaveOutcome::Saved { hash })
+    }
+
+    /// Opens `id` like [`Project::document_open`], then makes `base_text` the base: its hash is that of the
+    /// bytes `base_text` would be saved as. It lets a caller that kept an older text (the CLI, after an
+    /// outside edit) save from that base and get a merge. Returns the base hash.
+    pub fn document_open_with_base(
+        &mut self,
+        id: &str,
+        base_text: &str,
+    ) -> Result<String, CoreError> {
+        self.document_open(id)?;
+        let base_text = normalise(base_text);
+        let envelope = self
+            .document
+            .as_ref()
+            .map(|d| d.envelope)
+            .ok_or(CoreError::NotFound)?;
+        let hash = hash_bytes(&encode(&base_text, envelope));
+        self.document = Some(OpenDocument {
+            id: id.to_string(),
+            hash: hash.clone(),
+            envelope,
+            text: base_text,
+        });
+        Ok(hash)
+    }
+
+    /// Applies the writer's choice in the File changed outside Lazuli dialog, whose last disk hash was
+    /// `disk_hash`. If the disk changed since, nothing is written and the newer disk text comes back as a
+    /// `Conflict`. Otherwise the losing side is saved as a snapshot (`outside-conflict`) before anything is
+    /// overwritten; if that fails, the error comes back and nothing is written.
+    pub fn document_resolve(
+        &mut self,
+        id: &str,
+        disk_hash: &str,
+        mine_text: &str,
+        choice: ResolveChoice,
+    ) -> Result<ResolveOutcome, CoreError> {
+        match &self.document {
+            Some(open) if open.id == id => {}
+            _ => return Err(CoreError::NotFound),
+        }
+        let mine = normalise(mine_text);
+        let path = self.document_path(id)?;
+        let disk = match read_file(&path) {
+            Ok(bytes) => bytes,
+            Err(CoreError::NotFound) => return Ok(ResolveOutcome::Missing),
+            Err(err) => return Err(err),
+        };
+        let current_hash = hash_bytes(&disk);
+        let (disk_text, envelope) = decode(&disk)?;
+        if current_hash != disk_hash {
+            return Ok(ResolveOutcome::Conflict {
+                disk_text,
+                disk_hash: current_hash,
+            });
+        }
+        if mine == disk_text {
+            self.set_base(id, &current_hash, envelope, disk_text.clone());
+            return Ok(ResolveOutcome::Resolved {
+                text: disk_text,
+                hash: current_hash,
+            });
+        }
+        match choice {
+            ResolveChoice::KeepMine => {
+                self.snapshot_bytes(id, &disk, SnapshotReason::OutsideConflict)?;
+                let bytes = encode(&mine, envelope);
+                if bytes.len() as u64 > MAX_BYTES {
+                    return Err(CoreError::NotText);
+                }
+                atomic::write(&path, &bytes)?;
+                let hash = hash_bytes(&bytes);
+                self.set_base(id, &hash, envelope, mine.clone());
+                Ok(ResolveOutcome::Resolved { text: mine, hash })
+            }
+            ResolveChoice::UseDisk => {
+                self.snapshot_bytes(
+                    id,
+                    &encode(&mine, envelope),
+                    SnapshotReason::OutsideConflict,
+                )?;
+                self.set_base(id, &current_hash, envelope, disk_text.clone());
+                Ok(ResolveOutcome::Resolved {
+                    text: disk_text,
+                    hash: current_hash,
+                })
+            }
+        }
+    }
+
+    /// Where snapshots that the Project cannot hold go (the app data `rescue/` folder). The shell sets it.
+    pub fn set_rescue_dir(&mut self, dir: Option<PathBuf>) {
+        self.rescue_dir = dir;
+    }
+
+    /// Writes `text`, which only the UI holds, as a snapshot of Item `id`, in the open Document's byte order
+    /// mark and line ending. `id` may be a missing Item. It falls back to the `rescue/` folder.
+    pub fn snapshot_write(
+        &self,
+        id: &str,
+        text: &str,
+        reason: SnapshotReason,
+    ) -> Result<Stored, CoreError> {
+        self.check_snapshot_id(id)?;
+        let envelope = match &self.document {
+            Some(open) if open.id == id => open.envelope,
+            _ => Envelope {
+                bom: false,
+                eol: Eol::Lf,
+            },
+        };
+        self.snapshot_bytes(id, &encode(&normalise(text), envelope), reason)
+    }
+
+    /// Writes the open Document's base text as a snapshot, for a file deleted from outside.
+    pub fn snapshot_base(&self, id: &str, reason: SnapshotReason) -> Result<Stored, CoreError> {
+        self.check_snapshot_id(id)?;
+        match &self.document {
+            Some(open) if open.id == id => {
+                self.snapshot_bytes(id, &encode(&open.text, open.envelope), reason)
+            }
+            _ => Err(CoreError::NotFound),
+        }
+    }
+
+    /// Writes the open Document's base text back at the Item's old path, for the missing-Document empty
+    /// state. A file that is there again is not overwritten: it is read instead, as an outside edit. A
+    /// following reconcile gives the Item its id and place back. Returns the Document's text and hash.
+    pub fn document_recreate(&mut self, id: &str) -> Result<Opened, CoreError> {
+        let (text, envelope) = match &self.document {
+            Some(open) if open.id == id => (open.text.clone(), open.envelope),
+            _ => return Err(CoreError::NotFound),
+        };
+        let relative = match self.binder.missing.iter().find(|m| m.id == id) {
+            Some(missing) => missing.path.clone(),
+            None => self.item_path(id)?,
+        };
+        let path = relative
+            .split('/')
+            .fold(self.root.clone(), |path, part| path.join(part));
+        if path.exists() {
+            return self.document_open(id);
+        }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let bytes = encode(&text, envelope);
+        atomic::write(&path, &bytes)?;
+        let hash = hash_bytes(&bytes);
+        self.set_base(id, &hash, envelope, text.clone());
+        Ok(Opened { text, hash })
+    }
+
+    fn check_snapshot_id(&self, id: &str) -> Result<(), CoreError> {
+        let known = self.binder.node(id).is_some_and(|n| n.is_document())
+            || self.binder.missing.iter().any(|m| m.id == id);
+        if known {
+            Ok(())
+        } else {
+            Err(CoreError::NotFound)
+        }
+    }
+
+    fn snapshot_bytes(
+        &self,
+        id: &str,
+        bytes: &[u8],
+        reason: SnapshotReason,
+    ) -> Result<Stored, CoreError> {
+        snapshots::write(
+            &self.lazuli_dir(),
+            self.rescue_dir.as_deref(),
+            &self.name(),
+            id,
+            bytes,
+            reason,
+        )
     }
 
     /// Closes the open Document, so the next one starts from a fresh base.
@@ -261,11 +490,12 @@ impl Project {
 
     /// Moves the base to the bytes with `hash`, and records the hash in the cache (a cache that fails to
     /// write only costs a later rename match, so its error is dropped).
-    fn set_base(&mut self, id: &str, hash: &str, envelope: Envelope) {
+    fn set_base(&mut self, id: &str, hash: &str, envelope: Envelope, text: String) {
         self.document = Some(OpenDocument {
             id: id.to_string(),
             hash: hash.to_string(),
             envelope,
+            text,
         });
         self.index.set(id, hash.to_string());
         let _ = self.index.save(&self.lazuli_dir());

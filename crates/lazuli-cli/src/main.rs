@@ -3,8 +3,10 @@
 use clap::{Parser, Subcommand};
 use lazuli_core::binder::{Binder, DirTrash, ItemKind, Node, Section, SystemTrash, Trasher};
 use lazuli_core::document::SaveOutcome;
+use lazuli_core::merge::{merge3, Merge};
 use lazuli_core::project::{OpenOutcome, Project, Registry};
 use lazuli_core::reconcile::ReconcileReport;
+use lazuli_core::snapshots::{SnapshotReason, Stored};
 use lazuli_core::CoreError;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -73,10 +75,38 @@ enum Command {
         project: PathBuf,
         item: String,
         /// The hash the text was based on; the Document's current hash when left off.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "base_file")]
         base: Option<String>,
+        /// A file holding the text the stdin text was based on; the save merges over it when the disk changed.
+        #[arg(long)]
+        base_file: Option<PathBuf>,
+    },
+    /// Save stdin as a snapshot of an Item, with REASON (`outside-conflict`, `deleted` or `close-anyway`).
+    Snapshot {
+        project: PathBuf,
+        item: String,
+        #[arg(value_parser = parse_reason)]
+        reason: SnapshotReason,
+        /// Use this folder instead of the app data `rescue/` folder (for tests).
+        #[arg(long, hide = true)]
+        rescue_dir: Option<PathBuf>,
+    },
+    /// Three-way merge of MINE and THEIRS over BASE (three files); exits 10 on a conflict.
+    #[command(hide = true)]
+    Merge {
+        base: PathBuf,
+        mine: PathBuf,
+        theirs: PathBuf,
     },
 }
+
+fn parse_reason(s: &str) -> Result<SnapshotReason, String> {
+    s.parse()
+        .map_err(|_| "expected outside-conflict, deleted or close-anyway".to_string())
+}
+
+/// The exit code of a conflicting `merge`.
+const EXIT_CONFLICT: u8 = 10;
 
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
@@ -88,7 +118,7 @@ fn main() -> ExitCode {
         }
     };
     match run(&cli) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code),
         Err(err) => {
             if cli.json {
                 eprintln!("{}", serde_json::to_string(&err).unwrap_or_default());
@@ -100,7 +130,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(cli: &Cli) -> Result<(), CoreError> {
+fn run(cli: &Cli) -> Result<u8, CoreError> {
     let registry = Registry::default();
     match &cli.command {
         Command::New { dir, name } => {
@@ -216,6 +246,7 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
             project,
             item,
             base,
+            base_file,
         } => {
             let mut text = String::new();
             std::io::stdin()
@@ -223,13 +254,68 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
                 .map_err(|_| CoreError::NotText)?;
             let mut project = open(&registry, project)?;
             let id = project.resolve_item(item)?;
-            let opened = project.document_open(&id)?;
-            let base = base.as_deref().unwrap_or(&opened.hash);
-            let outcome = project.document_save(&id, base, &text)?;
+            let hash = match (base_file, base) {
+                (Some(file), _) => {
+                    let base_text = std::fs::read_to_string(file)?;
+                    project.document_open_with_base(&id, &base_text)?
+                }
+                (None, Some(base)) => {
+                    project.document_open(&id)?;
+                    base.clone()
+                }
+                (None, None) => project.document_open(&id)?.hash,
+            };
+            let outcome = project.document_save(&id, &hash, &text)?;
             report(cli, &outcome_json(&outcome), &outcome_text(&outcome))?;
         }
+        Command::Snapshot {
+            project,
+            item,
+            reason,
+            rescue_dir,
+        } => {
+            let mut text = String::new();
+            std::io::stdin()
+                .read_to_string(&mut text)
+                .map_err(|_| CoreError::NotText)?;
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            project.set_rescue_dir(rescue_dir.clone());
+            let stored = project.snapshot_write(&id, &text, *reason)?;
+            let line = match &stored {
+                Stored::Project { file } => format!("Snapshot {file}"),
+                Stored::Rescue { path } => format!("Rescue {}", path.display()),
+            };
+            report(
+                cli,
+                &serde_json::to_value(&stored).unwrap_or_default(),
+                &line,
+            )?;
+        }
+        Command::Merge { base, mine, theirs } => {
+            let read = |p: &PathBuf| std::fs::read_to_string(p).map_err(CoreError::from);
+            let merged = merge3(&read(base)?, &read(mine)?, &read(theirs)?);
+            return match merged {
+                Merge::Clean(text) => {
+                    if cli.json {
+                        print_json(&serde_json::json!({ "result": "merged", "text": text }))?;
+                    } else {
+                        print_text(&text)?;
+                    }
+                    Ok(0)
+                }
+                Merge::Conflict => {
+                    if cli.json {
+                        print_json(&serde_json::json!({ "result": "conflict" }))?;
+                    } else {
+                        eprintln!("lazuli: conflict");
+                    }
+                    Ok(EXIT_CONFLICT)
+                }
+            };
+        }
     }
-    Ok(())
+    Ok(0)
 }
 
 fn print_text(text: &str) -> Result<(), CoreError> {
