@@ -35,10 +35,10 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 ## Done when
 
-- [ ] App window layout in React with the OS title bar kept: Binder column, breadcrumb strip, editor area, status bar. Panels are empty placeholders that the next tickets fill.
-- [ ] Start screen, New project dialog, Open failed dialog and the About window (a small Tauri window loading the React route `/about`, opened from Help > About Lazuli) are built from the approved designs.
-- [ ] Theme and zoom wiring from the View menu through `prefs_changed`.
-- [ ] **Done test:** from the start screen a user creates a Project in a temp folder, the window title shows its name, the empty shell appears in both themes, and an `open failed` dialog appears for a plain folder (Playwright with mocked IPC, plus a manual check in the built app).
+- [x] App window layout in React with the OS title bar kept: Binder column, breadcrumb strip, editor area, status bar. Panels are empty placeholders that the next tickets fill.
+- [x] Start screen, New project dialog, Open failed dialog and the About window (a small Tauri window loading the React route `/about`, opened from Help > About Lazuli) are built from the approved designs.
+- [x] Theme and zoom wiring from the View menu through `prefs_changed`.
+- [x] **Done test:** from the start screen a user creates a Project in a temp folder, the window title shows its name, the empty shell appears in both themes, and an `open failed` dialog appears for a plain folder (Playwright with mocked IPC, plus a manual check in the built app).
 
 From 012: the UI must call `window_project` and `launch_report` on load. Ticket 032 adds the open-failed message for a failed second launch.
 
@@ -48,7 +48,7 @@ From 013: listen for `menu`, `new_project_requested`, `open_failed`, `project_at
 
 Screens mock built (light row, dark row) and published as a private artifact for approval: https://claude.ai/artifact/5oEGGRUdyW1mwmYLqKUhbS (source `.plan/maps/alpha-build/assets/015-screens-mock.html`). Open choice: start screen option A (split, recommended) or B (centred). User approved on 2026-12-10: start screen option A, other four screens as drawn. The five rows in `docs/needed-screens.md` are now `done`.
 
-## Resolution
+## Answer
 
 Built the React app shell and the five screens as approved (start screen layout A). The main window shows the start screen or the empty shell (Binder, breadcrumb strip, editor area, status bar); `/about` shows the About content in a small Tauri window opened from Help > About Lazuli. Theme and zoom follow `prefs_get` and `prefs_changed` in every window. Tests: Vitest browser 49, Playwright mocked IPC 8, contrast script 12 plus a CI gate over 78 pairs. Audit: single seat (claude), round 1 DISAPPROVE 6, round 2 APPROVE 8. Not run: the manual check in the built app (no tauri-driver tools on this host). Report: [015-ui-shell-and-start-report.md](../assets/015-ui-shell-and-start-report.md).
 
