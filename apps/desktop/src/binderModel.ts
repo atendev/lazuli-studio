@@ -1,0 +1,117 @@
+import type { BinderDto, NodeDto, ParentDto, SectionDto } from "./bindings";
+import { blockedNameReason } from "./names";
+
+export type RowKind = "folder" | "document" | "image" | "pdf" | "other";
+
+/** One visible row of the tree. */
+export type Row = {
+  node: NodeDto;
+  section: SectionDto;
+  depth: number;
+  kind: RowKind;
+  /** The parent Folder's id, or null at the top of a section. */
+  parent: string | null;
+  /** Position among the siblings. */
+  index: number;
+  open: boolean;
+};
+
+const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
+
+/** What an Item is, from its shape and name. A title with no extension is a Document. */
+export function kindOf(node: NodeDto): RowKind {
+  if (node.children != null) return "folder";
+  const dot = node.name.lastIndexOf(".");
+  if (dot <= 0) return "document";
+  const ext = node.name.slice(dot + 1).toLowerCase();
+  if (ext === "pdf") return "pdf";
+  if (IMAGE_EXT.has(ext)) return "image";
+  return "other";
+}
+
+/** Files the editor cannot open as text. */
+export function isOpenable(kind: RowKind): boolean {
+  return kind === "document";
+}
+
+/** The rows the tree shows, in order, hiding the children of Folders that are not expanded. */
+export function visibleRows(tree: BinderDto, expanded: ReadonlySet<string>): Row[] {
+  const out: Row[] = [];
+  const walk = (nodes: NodeDto[], section: SectionDto, depth: number, parent: string | null) => {
+    nodes.forEach((node, index) => {
+      const kind = kindOf(node);
+      const open = kind === "folder" && expanded.has(node.id);
+      out.push({ node, section, depth, kind, parent, index, open });
+      if (open) walk(node.children ?? [], section, depth + 1, node.id);
+    });
+  };
+  walk(tree.manuscript, "manuscript", 0, null);
+  walk(tree.research, "research", 0, null);
+  walk(tree.trash, "trash", 0, null);
+  return out;
+}
+
+export function findNode(tree: BinderDto, id: string): NodeDto | null {
+  const hit = (nodes: NodeDto[]): NodeDto | null => {
+    for (const node of nodes) {
+      if (node.id === id) return node;
+      const inner = hit(node.children ?? []);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return hit(tree.manuscript) ?? hit(tree.research) ?? hit(tree.trash);
+}
+
+/** True when `id` is `ancestor` or sits anywhere inside it. */
+export function isWithin(tree: BinderDto, ancestor: string, id: string): boolean {
+  const root = findNode(tree, ancestor);
+  return root != null && (root.id === id || findNode({ ...tree, manuscript: [root], research: [], trash: [] }, id) != null);
+}
+
+/** Ids of every Folder in the tree, so a new tree can keep what the writer had open. */
+export function folderIds(tree: BinderDto): string[] {
+  const ids: string[] = [];
+  const walk = (nodes: NodeDto[]) => {
+    for (const n of nodes) {
+      if (n.children != null) {
+        ids.push(n.id);
+        walk(n.children);
+      }
+    }
+  };
+  walk(tree.manuscript);
+  walk(tree.research);
+  walk(tree.trash);
+  return ids;
+}
+
+/** Why `name` cannot rename Item `id`, or null. Names are compared with case folded, as on disk. */
+export function renameProblem(siblings: NodeDto[], id: string, name: string, kind: RowKind): string | null {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return "A name can't be empty so choose another.";
+  const blocked = blockedNameReason(trimmed);
+  if (blocked) return blocked;
+  const key = trimmed.toLowerCase();
+  const clash = siblings.some((s) => s.id !== id && s.name.toLowerCase() === key);
+  void kind;
+  return clash ? "Name is already used here." : null;
+}
+
+export type Drop = { parent: ParentDto; index: number; into: string | null; before: string | null };
+
+/**
+ * Where a drop lands for a pointer over `over`. `fraction` is how far down the row the pointer is.
+ * A Folder takes the middle half of its row ("into"); the top quarter and the bottom quarter place
+ * the item before or after it. A dragged Item cannot go inside itself or its own descendants.
+ */
+export function dropTarget(tree: BinderDto, rows: Row[], dragId: string, overId: string, fraction: number): Drop | null {
+  const over = rows.find((r) => r.node.id === overId);
+  if (!over || isWithin(tree, dragId, overId)) return null;
+  const parentOf = (r: Row): ParentDto => (r.parent ? { item: r.parent } : { section: r.section });
+  if (over.kind === "folder" && fraction > 0.25 && fraction < 0.75) {
+    return { parent: { item: over.node.id }, index: over.node.children?.length ?? 0, into: over.node.id, before: null };
+  }
+  const after = fraction >= 0.5;
+  return { parent: parentOf(over), index: over.index + (after ? 1 : 0), into: null, before: after ? null : overId };
+}
