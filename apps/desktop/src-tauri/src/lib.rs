@@ -124,7 +124,13 @@ pub fn run() {
                         shell.close_requested(&label);
                     });
                 }
-                WindowEvent::Destroyed => shell.window_closed(window.label()),
+                WindowEvent::Destroyed => {
+                    // Freeing the Project joins its watcher, which can wait on a shared index write,
+                    // so it stays off the event loop. A window closed through the shell is gone already.
+                    let shell = Arc::clone(&shell);
+                    let label = window.label().to_string();
+                    std::thread::spawn(move || shell.window_closed(&label));
+                }
                 WindowEvent::Focused(true) => shell.window_focused(window.label()),
                 WindowEvent::Resized(size) => {
                     let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
