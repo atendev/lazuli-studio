@@ -32,3 +32,11 @@ Build `binder` and `index`: the tree with ULIDs, create, rename, move, trash, pu
 - [ ] **Done test:** a CLI scenario creates a Project, adds a Folder and two Documents, reorders one, trashes and puts it back, empties the Trash, and the final `tree` output and disk agree with an insta snapshot.
 
 From 003: `BinderChanged.tree` in `events` is `serde_json::Value` until this ticket types it. Replace it with the real Binder tree type.
+
+## Answer
+
+`binder` and `index` are in `lazuli-core`: ULID Items, `item_create`, `item_rename`, `item_move`, `item_trash`, `item_put_back`, `trash_empty(&dyn Trasher)` and `binder_get`, with Trash origins and a hash cache rebuilt in memory on open. `BinderChanged.tree` is now the typed `Binder`. The CLI has `add`, `tree` (text, or JSON with `--json`), `rename`, `move`, `trash`, `put-back` and `empty-trash` (hidden `--trash-dir`); rename and move do no link rewrites yet (ticket 009). The Done test is an assert_cmd scenario checked against an insta snapshot and the disk.
+
+Decisions: a Document is named by its title and `.md` is added; moves into Trash, cycles and non-Folder destinations are refused with NotFound; put back lands at the old index, or the end of Manuscript with no origin; Empty Trash keeps the tree pruned if `binder.json` cannot be written, because system-trash moves cannot be undone. Excluded: new `CoreError` kinds, emitting events from the core (ticket 012), reconcile as the proptest oracle (ticket 006). 137 workspace tests pass; fmt and clippy are clean. Report: [005 report](../assets/005-core-binder-report.md).
+
+Timing: wall 17m, active 17m, user 0s, wait 0s, blocked 0s | implement 13m, audit 2m (2 rounds), fix 41s | tools 74 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 168k | cost $3.45 sonnet-5-5 + $0.02 haiku-5-5

@@ -4,7 +4,8 @@
 //! [`Registry`], so a window per Project holds across symlinks and `..` paths.
 
 use crate::app_state::ProjectRestore;
-use crate::events::BinderTree;
+use crate::binder::Binder;
+use crate::index::Index;
 use crate::{atomic, names, CoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -21,7 +22,7 @@ pub const SECTIONS: [&str; 3] = ["Manuscript", "Research", "Trash"];
 
 const LAZULI_DIR: &str = ".lazuli";
 const PROJECT_FILE: &str = "project.json";
-const BINDER_FILE: &str = "binder.json";
+pub(crate) const BINDER_FILE: &str = "binder.json";
 const INDEX_FILE: &str = "index.json";
 const GITIGNORE_FILE: &str = ".gitignore";
 const BACKUP_PREFIX: &str = "backup-v";
@@ -55,7 +56,7 @@ pub struct ProjectView {
     pub format: u32,
     pub labels: Vec<Label>,
     pub statuses: Vec<Status>,
-    pub tree: BinderTree,
+    pub tree: Binder,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub restore: Option<ProjectRestore>,
 }
@@ -161,7 +162,8 @@ impl Registry {
             file: Map::new(),
             labels: Vec::new(),
             statuses: Vec::new(),
-            tree: Value::Null,
+            binder: Binder::default(),
+            index: Index::default(),
         };
         project.load(current_format, migrations)?;
         Ok(OpenOutcome::Opened(Box::new(project)))
@@ -176,12 +178,13 @@ impl Registry {
 #[derive(Debug)]
 pub struct Project {
     registry: Registry,
-    root: PathBuf,
+    pub(crate) root: PathBuf,
     format: u32,
     file: Map<String, Value>,
     labels: Vec<Label>,
     statuses: Vec<Status>,
-    tree: BinderTree,
+    pub(crate) binder: Binder,
+    pub(crate) index: Index,
 }
 
 impl Drop for Project {
@@ -212,7 +215,7 @@ impl Project {
             format: self.format,
             labels: self.labels.clone(),
             statuses: self.statuses.clone(),
-            tree: self.tree.clone(),
+            tree: self.binder.clone(),
             restore,
         }
     }
@@ -220,7 +223,7 @@ impl Project {
     /// Closes the Project so it can be opened again.
     pub fn close(self) {}
 
-    fn lazuli_dir(&self) -> PathBuf {
+    pub(crate) fn lazuli_dir(&self) -> PathBuf {
         self.root.join(LAZULI_DIR)
     }
 
@@ -238,14 +241,16 @@ impl Project {
             upgrade(&lazuli, &mut file, format, &steps)?;
         }
         let (labels, statuses) = parse_lists(&file)?;
-        let tree = read_binder(&lazuli)?;
+        let binder = read_binder(&lazuli)?;
+        let index = Index::load(&lazuli).unwrap_or_else(|| Index::rebuild(&self.root, &binder));
 
         let _ = atomic::remove_leftovers(&self.root);
         self.format = file_format(&file)?;
         self.file = file;
         self.labels = labels;
         self.statuses = statuses;
-        self.tree = tree;
+        self.binder = binder;
+        self.index = index;
         Ok(())
     }
 }
@@ -303,16 +308,13 @@ fn parse_lists(file: &Map<String, Value>) -> Result<(Vec<Label>, Vec<Status>), C
     Ok((list(file, "labels")?, list(file, "statuses")?))
 }
 
-fn read_binder(lazuli: &Path) -> Result<Value, CoreError> {
+fn read_binder(lazuli: &Path) -> Result<Binder, CoreError> {
     let bytes = match fs::read(lazuli.join(BINDER_FILE)) {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Err(CoreError::Damaged),
         Err(err) => return Err(err.into()),
     };
-    match serde_json::from_slice(&bytes) {
-        Ok(value @ Value::Object(_)) => Ok(value),
-        _ => Err(CoreError::Damaged),
-    }
+    serde_json::from_slice(&bytes).map_err(|_| CoreError::Damaged)
 }
 
 fn plan_upgrade(

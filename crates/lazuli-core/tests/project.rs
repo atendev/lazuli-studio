@@ -269,7 +269,7 @@ fn open_reads_labels_statuses_and_the_binder() {
     assert_eq!(view.labels[0].color.as_deref(), Some("blue"));
     assert_eq!(view.labels[1].color, None);
     assert_eq!(view.statuses[0].name, "To do");
-    assert_eq!(view.tree["manuscript"], serde_json::json!([]));
+    assert!(view.tree.manuscript.is_empty());
     assert_eq!(
         view.path,
         fs::canonicalize(&path).unwrap().to_string_lossy()

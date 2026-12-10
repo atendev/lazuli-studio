@@ -1,0 +1,10 @@
+---
+source: crates/lazuli-cli/tests/binder.rs
+expression: tree
+---
+Manuscript
+  Part 1/
+    Chapter 2.md
+    Opening.md
+Research
+Trash
