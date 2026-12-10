@@ -91,6 +91,9 @@ enum Command {
         #[arg(long, hide = true)]
         rescue_dir: Option<PathBuf>,
     },
+    /// Save two 1 MiB texts alternately, forever, printing `saved` after each save (the kill-mid-save test kills it).
+    #[command(hide = true)]
+    SaveLoop { project: PathBuf, item: String },
     /// Three-way merge of MINE and THEIRS over BASE (three files); exits 10 on a conflict.
     #[command(hide = true)]
     Merge {
@@ -98,6 +101,17 @@ enum Command {
         mine: PathBuf,
         theirs: PathBuf,
     },
+}
+
+/// One of the two 1 MiB texts `save-loop` alternates: `tag`, a line number and a line break per line.
+fn loop_text(tag: char) -> String {
+    let mut text = String::new();
+    let mut line = 0u32;
+    while text.len() < 1 << 20 {
+        line += 1;
+        text.push_str(&format!("{tag} line {line:07}\n"));
+    }
+    text
 }
 
 fn parse_reason(s: &str) -> Result<SnapshotReason, String> {
@@ -277,6 +291,25 @@ fn run(cli: &Cli) -> Result<u8, CoreError> {
             };
             let outcome = project.document_save(&id, &hash, &text)?;
             report(cli, &outcome_json(&outcome), &outcome_text(&outcome))?;
+        }
+        Command::SaveLoop { project, item } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            let mut hash = project.document_open(&id)?.hash;
+            let texts = [loop_text('B'), loop_text('A')];
+            for text in texts.iter().cycle() {
+                match project.document_save(&id, &hash, text)? {
+                    SaveOutcome::Saved { hash: new } | SaveOutcome::Unchanged { hash: new } => {
+                        hash = new;
+                        println!("saved");
+                    }
+                    other => {
+                        return Err(CoreError::Io {
+                            message: format!("save-loop: {other:?}"),
+                        })
+                    }
+                }
+            }
         }
         Command::Snapshot {
             project,
