@@ -39,3 +39,25 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] **Done test:** in the built app, a writer adds a Folder and two Documents, renames one, drags it into the Folder, trashes it, puts it back and empties the Trash, and the files on disk match what the Binder shows after each step.
 
 From 013: the native Empty Trash confirmation uses placeholder wording. Replace it with the designed wording.
+
+## Handoff
+
+Branch `t3/ui-binder-016`, pushed. No PR yet. Audit round 0 (no council run). Council: Claude seat only (single-mode), Gemini and GPT are out of quota.
+
+User approved the screens (mock `.plan/maps/alpha-build/assets/016-screens-mock.html`): icons as drawn (inline SVG, `file-question` for other files, no new dependency); Q2 option A (a "+" menu on the Manuscript and Research headers); Q3 option A (inline red hint under the row); Q4 wording C, button "Empty Trash".
+
+Done and pushed:
+- `docs/needed-screens.md` rows marked done.
+- Rust: `shell.rs` Empty Trash title, message and button replaced, and `tests/menu.rs` pins the message (menu tests pass).
+- `apps/desktop/src/binderModel.ts` (row kinds, `visibleRows`, `renameProblem`, `dropTarget`), `Icons.tsx`, `Binder.tsx` (tree, rename with hints, drag, menus, keys). Written but never type-checked, linted or run. `npx tsc` is not usable here; use `bun run` scripts (see `bun run ci`) after `bun install`.
+
+Left, in order:
+1. Type-check and lint (Biome) the three new files and fix.
+2. Add a Rust command, for example `trash_empty_ask(window)`, that calls `host.confirm` with the `EMPTY_TRASH_*` constants and then `trash_empty`. Regenerate `bindings.ts` (the CI gate checks it). The Binder's `api.emptyTrash` calls it.
+3. Wire `Binder` into `ProjectWindow.tsx` (replace the placeholder column): hold the tree in state, replace it wholesale on the `binderChanged` event while keeping the selection and expanded set, restore the expanded set and `binderWidth` from `view.restore`, add the width drag (clamped, saved with `restoreStateSet`) and hide through `binderHidden`. Build the `BinderApi` from `commands` with a `beforeBinderAction` hook prop that defaults to a no-op (ticket 017 registers the flush). Show failures through the existing error path.
+4. Styles in `styles.css` (classes used: `.tree .brow .sec .sel .drop .dim .chev .ic .bt .plus .menu .ctx .rename .bad .hint .dropline`) from the mock, with a light and a dark check. Add the Binder commands to `fakeBindings.ts`.
+5. Tests from the ticket's Tests section: Vitest browser, Playwright with mocked IPC, plus unit tests for `binderModel.ts`.
+6. Built-app Done test: one bounded attempt on a virtual KWin, per 014's report, else narrow it and surface a task blocked by 028-end-to-end-suites.
+7. Run the local gates, the Claude-seat council audit (up to five rounds), the decision report at `assets/016-ui-binder-report.md`, the timing close, the `## Answer`, the PR against `wayfinder/alpha-build-master`, and DONE.
+
+Read first: this section, `Binder.tsx`, `binderModel.ts`, `ProjectWindow.tsx`, `App.tsx` lines 30 to 120.
