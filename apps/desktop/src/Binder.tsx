@@ -57,8 +57,11 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   const dragId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
+    if (!menu && !adding) return;
+    const close = () => {
+      setMenu(null);
+      setAdding(null);
+    };
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
@@ -70,7 +73,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
       window.removeEventListener("blur", close);
       window.removeEventListener("keydown", onEscape);
     };
-  }, [menu]);
+  }, [menu, adding]);
 
   /** Runs one action: the flush hook first, and nothing happens when it rejects. */
   async function act(run: () => Promise<unknown>) {
