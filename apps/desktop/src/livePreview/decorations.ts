@@ -169,7 +169,12 @@ function localTarget(raw: string): string {
   } catch {
     // keep the path as written
   }
-  return path.replace(/^(?:\.{1,2}\/|\/)+/, "").replace(/(?:\/\.\.?)?\/\.\.\//g, "/");
+  const parts: string[] = [];
+  for (const part of path.split("/")) {
+    if (part === ".." && parts.length > 0) parts.pop();
+    else if (part !== "" && part !== "." && part !== "..") parts.push(part);
+  }
+  return parts.join("/");
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;

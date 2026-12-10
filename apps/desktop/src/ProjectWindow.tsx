@@ -17,6 +17,9 @@ import { projectLinks } from "./livePreview/projectLinks";
 import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 
+/** Save states the link message never hides. */
+const SAVE_PROBLEMS: ReadonlySet<string> = new Set(["failed", "conflict"]);
+
 type Props = {
   view: ProjectViewDto;
   binderHidden: boolean;
@@ -280,7 +283,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       </div>
       <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
         <span>{isEditing ? `${editor.words} words` : null}</span>
-        <span role="status">{linkNote ?? (isEditing ? SAVE_LABEL[editor.saveState] : null)}</span>
+        <span role="status">
+          {linkNote !== null && !(isEditing && SAVE_PROBLEMS.has(editor.saveState))
+            ? linkNote
+            : isEditing
+              ? SAVE_LABEL[editor.saveState]
+              : null}
+        </span>
       </footer>
     </div>
   );
