@@ -166,6 +166,7 @@ impl Registry {
             binder: Binder::default(),
             index: Index::default(),
             document: None,
+            rescue_dir: None,
             report: ReconcileReport::default(),
         };
         project.load(current_format, migrations)?;
@@ -190,6 +191,7 @@ pub struct Project {
     pub(crate) binder: Binder,
     pub(crate) index: Index,
     pub(crate) document: Option<crate::document::OpenDocument>,
+    pub(crate) rescue_dir: Option<PathBuf>,
     pub(crate) report: ReconcileReport,
 }
 
