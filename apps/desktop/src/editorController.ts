@@ -2,6 +2,7 @@ import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/c
 import { EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { OpenedDto, SaveOutcomeDto } from "./bindings";
+import { livePreview } from "./livePreview";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -85,6 +86,7 @@ export class EditorController {
   constructor(private readonly api: DocumentApi) {
     this.extensions = [
       history(),
+      ...livePreview(),
       EditorView.lineWrapping,
       keymap.of([
         {
