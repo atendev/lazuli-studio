@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -111,6 +112,7 @@ test("the launch report and the open_failed event each show a dialog", async () 
   await expect
     .element(page.getByRole("dialog", { name: "Lazuli can’t read this project" }))
     .toBeVisible();
+  await expect.element(page.getByText("/tmp/old")).toBeVisible();
   await page.getByRole("button", { name: "OK" }).click();
   await vi.waitFor(() => expect(fake.listenerCount("open-failed")).toBe(1));
   await fake.emit("open-failed", {
@@ -119,6 +121,21 @@ test("the launch report and the open_failed event each show a dialog", async () 
   await expect
     .element(page.getByRole("dialog", { name: "This project needs a newer Lazuli" }))
     .toBeVisible();
+});
+
+test("a launch report that is emptied by the first read still shows under StrictMode", async () => {
+  fake.commands.launchReport
+    .mockResolvedValueOnce([{ path: "/tmp/gone", error: { kind: "NotAProject" } }])
+    .mockResolvedValue([]);
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  await expect
+    .element(page.getByRole("dialog", { name: "This folder isn’t a Lazuli project" }))
+    .toBeVisible();
+  await expect.element(page.getByText("/tmp/gone")).toBeVisible();
 });
 
 test("new_project_requested opens the New project dialog at that folder", async () => {

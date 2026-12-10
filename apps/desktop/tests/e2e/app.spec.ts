@@ -126,6 +126,28 @@ test("opening a plain folder shows the open failed dialog", async ({ page }) => 
   await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
 });
 
+test("a failed reopen from a second launch shows once and not again after a reload", async ({
+  page,
+}) => {
+  await mockTauri(page, {
+    ...start,
+    launch_report: {
+      __drain: [{ path: "/tmp/lazuli-e2e/Gone", error: { kind: "NotAProject" } }],
+      __empty: [],
+    },
+  });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "This folder isn’t a Lazuli project" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("/tmp/lazuli-e2e/Gone");
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("the /about route shows the About content", async ({ page }) => {
   await mockTauri(page, { ...start, app_version: "9.9.9" });
   await page.goto("/about");

@@ -232,14 +232,42 @@ impl Shell {
     }
 
     /// A second launch, forwarded by the single-instance plugin: open the path, or bring a window forward.
+    /// A path that will not open goes to the start window as an open failed message. When no start window
+    /// is open, one is made and finds the failure in [`Shell::launch_report`] on load.
     pub fn second_launch(&self, path: Option<PathBuf>) {
         match path {
-            Some(path) => self.open_or_record(&path, None),
+            Some(path) => self.second_launch_open(&path),
             None => {
                 let first = lock(&self.inner).windows.keys().next().cloned();
                 match first {
                     Some(label) => self.host.focus(&label),
                     None => self.add_start_window(),
+                }
+            }
+        }
+    }
+
+    fn second_launch_open(&self, path: &Path) {
+        match self.registry.open(path) {
+            Ok(outcome) => {
+                self.place_outcome(outcome, None);
+            }
+            Err(error) => {
+                let _ = lock(&self.state).note_closed(path);
+                let failure = OpenFailureDto {
+                    path: path.to_string_lossy().into_owned(),
+                    error: error.into(),
+                };
+                let start_open = lock(&self.inner).windows.contains_key(START_LABEL);
+                if start_open {
+                    self.outbox.emit_shell(
+                        Target::Window(START_LABEL.to_string()),
+                        ShellEvent::OpenFailed(failure),
+                    );
+                    self.host.focus(START_LABEL);
+                } else {
+                    lock(&self.inner).failures.push(failure);
+                    self.add_start_window();
                 }
             }
         }

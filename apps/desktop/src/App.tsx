@@ -47,11 +47,13 @@ function MainWindow() {
       commands.launchReport(),
       commands.recentProjects(),
     ]).then(([project, report, recents]) => {
-      if (!live) return;
-      if (project.status === "fulfilled") setView(project.value);
+      // Reading the launch report empties it, so a result from a pass that has since been
+      // cleaned up (StrictMode runs this effect twice) must still be kept.
       if (report.status === "fulfilled" && report.value.length > 0) {
         setFailures((current) => [...current, ...report.value]);
       }
+      if (!live) return;
+      if (project.status === "fulfilled") setView(project.value);
       if (recents.status === "fulfilled") setRecent(recents.value);
       setLoaded(true);
     });
