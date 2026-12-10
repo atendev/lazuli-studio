@@ -6,6 +6,7 @@ interface Row {
   form: string;
   text: string;
   cursor: number | null;
+  project?: string[];
   plan: string[];
 }
 
@@ -32,11 +33,32 @@ test("the fixture table covers every form v0.1.0 renders", () => {
     "reference link",
     "backslash escape",
     "hard break",
+    "highlight",
+    "<mark>",
+    "coloured highlight",
+    "document link",
+    "missing document link",
+    "comment",
+    "annotation",
+    "callout",
+    "task item",
+    "footnote reference",
+    "footnote definition",
+    "table",
+    "math block",
+    "multi-line %% block",
+    "tag",
+    "html tag",
+    "image embed",
+    "markdown image",
+    "missing image",
+    "remote image",
+    "other embed",
   ]) {
     expect(forms).toContain(form);
   }
 });
 
 test.each(rows.map((r) => [r.form, r] as const))("%s", (_name, row) => {
-  expect(planOf(row.text, row.cursor ?? row.text.length)).toEqual(row.plan);
+  expect(planOf(row.text, row.cursor ?? row.text.length, row.project)).toEqual(row.plan);
 });

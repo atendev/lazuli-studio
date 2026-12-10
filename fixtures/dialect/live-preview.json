@@ -196,6 +196,403 @@
       "plan": [
         "1-4 mark lp-hardbreak"
       ]
+    },
+    {
+      "form": "Highlight",
+      "text": "a ==b== c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-7 mark lp-highlight",
+        "2-4 hide",
+        "5-7 hide"
+      ]
+    },
+    {
+      "form": "Highlight, cursor inside",
+      "text": "a ==b== c\n\nend",
+      "cursor": 5,
+      "plan": [
+        "2-7 mark lp-highlight"
+      ]
+    },
+    {
+      "form": "Highlight as <mark>",
+      "text": "a <mark>b</mark> c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-8 mark lp-kept",
+        "2-8 mark lp-kept-mark",
+        "9-16 mark lp-kept",
+        "9-16 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "Coloured highlight",
+      "text": "a ==🔵b== c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-9 mark lp-highlight",
+        "4-6 mark lp-hl-emoji",
+        "2-4 hide",
+        "7-9 hide"
+      ]
+    },
+    {
+      "form": "Document link",
+      "text": "see [[Chapter 2]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-15 mark lp-link lp-wiki",
+        "4-6 hide",
+        "15-17 hide"
+      ]
+    },
+    {
+      "form": "Document link, cursor inside",
+      "text": "see [[Chapter 2]] now\n\nend",
+      "cursor": 8,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-15 mark lp-link lp-wiki"
+      ]
+    },
+    {
+      "form": "Document link with text",
+      "text": "see [[Chapter 2|the next]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "16-24 mark lp-link lp-wiki",
+        "4-16 hide",
+        "24-26 hide"
+      ]
+    },
+    {
+      "form": "Document link with heading",
+      "text": "see [[Chapter 2#Start]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-21 mark lp-link lp-wiki",
+        "4-6 hide",
+        "21-23 hide"
+      ]
+    },
+    {
+      "form": "Document link with block",
+      "text": "see [[Chapter 2#^abc]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-20 mark lp-link lp-wiki",
+        "4-6 hide",
+        "20-22 hide"
+      ]
+    },
+    {
+      "form": "Document link by path",
+      "text": "see [[Part 1/Chapter 1]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-22 mark lp-link lp-wiki",
+        "4-6 hide",
+        "22-24 hide"
+      ]
+    },
+    {
+      "form": "Missing Document link",
+      "text": "see [[Nowhere]] now\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "6-13 mark lp-link lp-wiki lp-missing",
+        "4-6 hide",
+        "13-15 hide"
+      ]
+    },
+    {
+      "form": "Comment",
+      "text": "a ==b==%%note%% c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-7 mark lp-highlight",
+        "2-4 hide",
+        "5-7 hide",
+        "7-15 mark lp-kept",
+        "7-9 mark lp-kept-mark",
+        "13-15 mark lp-kept-mark",
+        "9-13 mark lp-kept-words"
+      ]
+    },
+    {
+      "form": "Annotation",
+      "text": "a^[note] b\n\nend",
+      "cursor": null,
+      "plan": [
+        "1-8 mark lp-kept",
+        "1-3 mark lp-kept-mark",
+        "7-8 mark lp-kept-mark",
+        "3-7 mark lp-kept-words"
+      ]
+    },
+    {
+      "form": "Coloured Annotation",
+      "text": "a^[🔴note] b\n\nend",
+      "cursor": null,
+      "plan": [
+        "1-10 mark lp-kept",
+        "1-3 mark lp-kept-mark",
+        "9-10 mark lp-kept-mark",
+        "3-9 mark lp-kept-words"
+      ]
+    },
+    {
+      "form": "Callout",
+      "text": "> [!note] Title\n> body\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-9 mark lp-kept lp-kept-mark",
+        "0-0 line lp-quote",
+        "16-16 line lp-quote",
+        "0-2 hide",
+        "16-18 hide"
+      ]
+    },
+    {
+      "form": "Task item",
+      "text": "- [ ] todo\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-5 mark lp-kept",
+        "2-5 mark lp-kept-mark",
+        "0-0 line lp-li lp-li-first",
+        "0-2 widget bullet"
+      ]
+    },
+    {
+      "form": "Task item done",
+      "text": "- [x] done\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-5 mark lp-kept",
+        "2-5 mark lp-kept-mark",
+        "0-0 line lp-li lp-li-first",
+        "0-2 widget bullet"
+      ]
+    },
+    {
+      "form": "Footnote reference",
+      "text": "a[^1] b\n\nend",
+      "cursor": null,
+      "plan": [
+        "1-5 mark lp-kept",
+        "1-5 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "Footnote definition",
+      "text": "[^1]: the note\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-4 mark lp-kept",
+        "0-4 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "Table",
+      "text": "| a | b |\n|---|---|\n| 1 | 2 |\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-29 mark lp-kept",
+        "0-0 line lp-source-block lp-source-mono lp-source-first",
+        "10-10 line lp-source-block lp-source-mono",
+        "20-20 line lp-source-block lp-source-mono lp-source-last"
+      ]
+    },
+    {
+      "form": "Math block",
+      "text": "$$\nx = 1\n$$\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-11 mark lp-kept",
+        "0-11 mark lp-kept-mark",
+        "0-0 line lp-source-block lp-source-mono lp-source-first",
+        "3-3 line lp-source-block lp-source-mono",
+        "9-9 line lp-source-block lp-source-mono lp-source-last"
+      ]
+    },
+    {
+      "form": "Multi-line %% block",
+      "text": "%%\nhidden\nnote\n%%\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-17 mark lp-kept",
+        "0-2 mark lp-kept-mark",
+        "2-17 mark lp-kept-words",
+        "15-17 mark lp-kept-mark",
+        "0-0 line lp-source-block lp-source-first",
+        "3-3 line lp-source-block",
+        "10-10 line lp-source-block",
+        "15-15 line lp-source-block lp-source-last"
+      ]
+    },
+    {
+      "form": "Tag",
+      "text": "a #tag b\n\nend",
+      "cursor": null,
+      "plan": []
+    },
+    {
+      "form": "HTML tag",
+      "text": "a <span>b</span> c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-8 mark lp-kept",
+        "2-8 mark lp-kept-mark",
+        "9-16 mark lp-kept",
+        "9-16 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "Image embed",
+      "text": "![[map.png]]\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-12 hide",
+        "12-12 block lp-image image img:Research/pics/map.png"
+      ]
+    },
+    {
+      "form": "Image embed with width",
+      "text": "![[map.png|400]]\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-16 hide",
+        "16-16 block lp-image image img:Research/pics/map.png w400"
+      ]
+    },
+    {
+      "form": "Image embed, cursor on it",
+      "text": "![[map.png]]\n\nend",
+      "cursor": 3,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-12 mark lp-embed-src",
+        "12-12 block lp-image image img:Research/pics/map.png"
+      ]
+    },
+    {
+      "form": "Markdown image",
+      "text": "![a map](pics/map.png)\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-22 hide",
+        "22-22 block lp-image image img:Research/pics/map.png"
+      ]
+    },
+    {
+      "form": "Missing image",
+      "text": "![[gone.png]]\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-13 mark lp-embed-src lp-missing"
+      ]
+    },
+    {
+      "form": "Remote image",
+      "text": "![a](https://example.com/a.png)\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-31 mark lp-kept",
+        "0-31 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "Other embed",
+      "text": "![[Chapter 2]]\n\nend",
+      "cursor": null,
+      "project": [
+        "Manuscript/Part 1/Chapter 1.md",
+        "Manuscript/Chapter 2.md",
+        "Research/Notes.md",
+        "Research/pics/map.png"
+      ],
+      "plan": [
+        "0-14 mark lp-kept",
+        "0-14 mark lp-kept-mark"
+      ]
     }
   ]
 }

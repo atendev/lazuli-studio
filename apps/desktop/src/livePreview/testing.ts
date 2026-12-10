@@ -1,8 +1,10 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
+import type { BinderDto, NodeDto } from "../bindings";
 import { planDecorations } from "./decorations";
 import { lazuliMarkdown } from "./grammar";
+import { ProjectLinks, projectLinks } from "./projectLinks";
 
 export function parseText(
   text: string,
@@ -125,9 +127,39 @@ export function randomMarkdown(next: () => number, length: number): string {
   return out;
 }
 
+/** A Binder tree holding these Project paths (`Manuscript/A/b.md`), each file with its own id. */
+export function treeOf(paths: readonly string[]): BinderDto {
+  const roots: Record<string, NodeDto[]> = { Manuscript: [], Research: [] };
+  paths.forEach((path, n) => {
+    const parts = path.split("/");
+    let level = roots[parts[0] ?? ""];
+    if (!level) return;
+    parts.slice(1).forEach((name, i, rest) => {
+      if (i === rest.length - 1) {
+        level?.push({ id: `id-${n}`, name });
+        return;
+      }
+      let folder = level?.find((node) => node.name === name && node.children != null);
+      if (!folder) {
+        folder = { id: `dir-${n}-${i}`, name, children: [] };
+        level?.push(folder);
+      }
+      level = folder.children ?? [];
+    });
+  });
+  return { manuscript: roots.Manuscript ?? [], research: roots.Research ?? [], trash: [], missing: [] };
+}
+
+/** Links over a Project that holds `paths`; an image's address is `img:` and its Project path. */
+export function linksOf(paths: readonly string[]): ProjectLinks {
+  const links = new ProjectLinks((path) => `img:${path}`);
+  links.setTree(treeOf(paths));
+  return links;
+}
+
 /** The plan for `text` with the cursor at `cursor` (default: the end), one `from-to kind class` string per piece. */
-export function planOf(text: string, cursor = text.length): string[] {
-  const { state } = parseText(text);
+export function planOf(text: string, cursor = text.length, project?: readonly string[]): string[] {
+  const { state } = parseText(text, project ? [projectLinks(linksOf(project))] : []);
   const withSel = state.update({ selection: { anchor: cursor } }).state;
   return planDecorations(withSel, [{ from: 0, to: withSel.doc.length }]).map(
     (p) =>

@@ -13,6 +13,8 @@ import { type BinderDto, commands, events, type ProjectViewDto } from "./binding
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
+import { projectLinks } from "./livePreview/projectLinks";
+import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 
 type Props = {
@@ -38,6 +40,8 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   const hold = useRef({ beforeBinderAction, onFailure });
   hold.current = { beforeBinderAction, onFailure };
   const [tracker] = useState(() => new ViewportTracker());
+  const [links] = useState(() => createProjectLinks(view.path));
+  const [linkNote, setLinkNote] = useState<string | null>(null);
   const [controller] = useState(
     () =>
       new EditorController(
@@ -46,7 +50,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           save: (id, base, text) => commands.documentSave(id, base, text),
           close: () => commands.documentClose(),
         },
-        [tracker.extension],
+        [tracker.extension, projectLinks(links)],
       ),
   );
   const editor = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -59,6 +63,10 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   useEffect(() => {
     setTree(view.tree);
   }, [view.tree]);
+
+  useEffect(() => {
+    links.setTree(tree);
+  }, [links, tree]);
 
   useEvent(events.binderChanged, ({ tree: next }) => {
     setTree(next);
@@ -95,6 +103,22 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     },
     [controller],
   );
+
+  const treeNow = useRef(tree);
+  treeNow.current = tree;
+  useEffect(() => {
+    links.open = (id) => {
+      const folders = ancestorFolderIds(treeNow.current, id);
+      if (folders.length) setExpanded((current) => new Set([...current, ...folders]));
+      void requestSelect(id);
+    };
+    links.notify = setLinkNote;
+  }, [links, requestSelect]);
+  useEffect(() => {
+    if (linkNote === null) return;
+    const timer = setTimeout(() => setLinkNote(null), 4000);
+    return () => clearTimeout(timer);
+  }, [linkNote]);
 
   useEffect(() => {
     let live = true;
@@ -256,7 +280,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       </div>
       <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
         <span>{isEditing ? `${editor.words} words` : null}</span>
-        <span role="status">{isEditing ? SAVE_LABEL[editor.saveState] : null}</span>
+        <span role="status">{linkNote ?? (isEditing ? SAVE_LABEL[editor.saveState] : null)}</span>
       </footer>
     </div>
   );
