@@ -101,6 +101,11 @@ export class EditorController {
       EditorView.updateListener.of((update) => {
         if (update.docChanged) this.onDocChanged();
       }),
+      EditorView.domEventHandlers({
+        blur: () => {
+          this.saveNow().catch(() => {});
+        },
+      }),
       EditorView.contentAttributes.of({ "aria-label": "Document text", spellcheck: "true" }),
     ];
   }

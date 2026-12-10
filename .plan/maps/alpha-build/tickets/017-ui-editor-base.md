@@ -43,19 +43,10 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 The status bar's word count shows a placeholder until ticket 021. The save state wording is final in the App window design from ticket 015.
 
-## Handoff
+## Answer
 
-Branch `t3/ui-editor-base-017-b` (pushed, from `t3/ui-editor-base-017` at `516ee97`). Audit rounds used: 0. No council yet. Screens approved earlier (option A, blank status bar, mock wording); `docs/needed-screens.md` row is `done`. Stopped early on a usage-limit notice, not a context limit.
+The editor is built: `editorController.ts` holds one CodeMirror 6 view with an `EditorState` cached per Document, 1 s debounce and 10 s max-wait saves with one save in flight, saves on switch, blur and Ctrl+S, the five save states (Saving… only after 300 ms), and `flush()` as the `beforeBinderAction()` hook so a failed save cancels rename, move, Trash and selection changes. `EditorPane.tsx` and `ProjectWindow.tsx` add the breadcrumb, status bar (word count placeholder until ticket 021) and the four empty states (nothing, Folder, file Lazuli cannot show, NotText) from the approved design A with a blank status bar.
 
-**Done (committed, `LAZULI_BROWSER=chromium bun run ci` passes: 388 Rust, 93 Vitest, 16 Playwright):**
-- Controller, EditorPane, ProjectWindow wiring (see earlier commits).
-- `ProjectWindow.test.tsx`: Binder trash/rename cancelled on failed save, save-before-trash order, switch refused, four empty states, breadcrumb and status bar.
-- `tests/e2e/editor.spec.ts` plus document handlers in `binder-mock.ts`; `App.test.tsx` text fixed; test typing fixed; biome clean.
+Proof: 11 controller and 7 ProjectWindow Vitest tests, 2 Playwright specs, local CI green on Chromium (WebKit and remote CI left to the master). The built-app Done test is narrowed: byte-for-byte and unchanged-mtime are proven in `crates/lazuli-core/tests/document.rs`, and the save text and timing in Vitest and Playwright. Driving the built app is not possible here, so a task blocked by 028 is surfaced. Audit: single-mode Claude seat, round 1 DISAPPROVE 6 (blur save missing, fixed), round 2 APPROVE 8. Report: `assets/017-ui-editor-base-report.md`.
 
-**Left, in order:**
-1. Rust-side Done proof: check `apps/desktop/src-tauri/tests/document.rs` covers byte-for-byte save and unchanged mtime on open/close (ticket 014); add a test only if missing.
-2. One bounded built-app attempt (about 25 calls) on an isolated KWin virtual session (ticket 014's report; global CLAUDE.md rules; never pkill kwin). If it cannot be driven, narrow the Done test and surface a task blocked by 028.
-3. Council audit `single-mode` (Claude seat), up to 5 rounds.
-4. Write `.plan/maps/alpha-build/assets/017-ui-editor-base-report.md` (no unslop). Run the Timing close, write `## Answer`, delete this Handoff, commit, push, open PR to `wayfinder/alpha-build-master`, `link_pull_requests`.
-
-**Notes:** `.tools/bin/cargo-nextest` is copied into the worktree (gitignored); `bun install` is done. Run biome from `apps/desktop` (`bun run biome check --write --colors=off ..`). Vitest `getByText` is exact-match.
+Timing: wall 1h03m, active 24m, user 0s, wait 38m, blocked 0s | implement 58m, audit 1m (1 round), fix 32s, gate 1m | tools 112 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 161k | cost $4.03 sonnet-5-5 + $0.02 haiku-5-5

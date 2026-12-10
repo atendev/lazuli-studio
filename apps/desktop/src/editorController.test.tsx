@@ -299,3 +299,19 @@ test("a Merged result is applied from the disk without entering the undo history
   await tick(SAVE_MAX_WAIT_MS);
   expect(api.save).toHaveBeenCalledTimes(1);
 });
+
+test("leaving the editor saves a dirty Document at once and a clean one sends nothing", async () => {
+  const { api, controller } = setup();
+  await mount(controller);
+  await open(controller);
+  (document.activeElement as HTMLElement).blur();
+  await tick(0);
+  expect(api.save).not.toHaveBeenCalled();
+  await userEvent.click(page.getByRole("textbox", { name: "Document text" }));
+  await userEvent.keyboard("!");
+  expect(api.save).not.toHaveBeenCalled();
+  (document.activeElement as HTMLElement).blur();
+  await tick(0);
+  expect(api.save).toHaveBeenCalledTimes(1);
+  expect(api.save).toHaveBeenCalledWith("a", "h-a0", "alpha!");
+});
