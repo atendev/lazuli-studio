@@ -18,15 +18,30 @@ export type Row = {
 
 const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"]);
 
-/** What an Item is, from its shape and name. A title with no extension is a Document. */
+const DOCUMENT_EXT = ".md";
+
+/** The core's rule: a Document is a file whose on-disk name ends in `.md` with something before it. */
+function isDocumentName(name: string): boolean {
+  return name.length > DOCUMENT_EXT.length && name.slice(-DOCUMENT_EXT.length).toLowerCase() === DOCUMENT_EXT;
+}
+
+/** What an Item is. The core sends the on-disk name, so a Document's name ends in `.md`. */
 export function kindOf(node: NodeDto): RowKind {
   if (node.children != null) return "folder";
+  if (isDocumentName(node.name)) return "document";
   const dot = node.name.lastIndexOf(".");
-  if (dot <= 0) return "document";
+  if (dot <= 0) return "other";
   const ext = node.name.slice(dot + 1).toLowerCase();
   if (ext === "pdf") return "pdf";
   if (IMAGE_EXT.has(ext)) return "image";
   return "other";
+}
+
+/** What the Binder shows and rename edits: a Document's title (no `.md`), or the full name of anything else. */
+export function titleOf(node: NodeDto): string {
+  return node.children == null && isDocumentName(node.name)
+    ? node.name.slice(0, -DOCUMENT_EXT.length)
+    : node.name;
 }
 
 /** The rows the tree shows, in order, hiding the children of Folders that are not expanded. */
@@ -91,7 +106,9 @@ export function renameProblem(siblings: NodeDto[], id: string, name: string): st
   if (trimmed.length === 0) return "A name can't be empty so choose another.";
   const blocked = blockedNameReason(trimmed);
   if (blocked) return blocked;
-  const key = trimmed.toLowerCase();
+  const self = siblings.find((s) => s.id === id);
+  const file = self && kindOf(self) === "document" ? trimmed + DOCUMENT_EXT : trimmed;
+  const key = file.toLowerCase();
   const clash = siblings.some((s) => s.id !== id && s.name.toLowerCase() === key);
   return clash ? "Name is already used here." : null;
 }
@@ -155,7 +172,7 @@ export function clampBinderWidth(width: number | null | undefined): number {
 export function pathOf(tree: BinderDto, id: string): string[] | null {
   const walk = (nodes: NodeDto[], trail: string[]): string[] | null => {
     for (const node of nodes) {
-      const here = [...trail, node.name];
+      const here = [...trail, titleOf(node)];
       if (node.id === id) return here;
       const inner = walk(node.children ?? [], here);
       if (inner) return inner;

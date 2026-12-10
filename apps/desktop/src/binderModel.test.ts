@@ -9,6 +9,7 @@ import {
   isWithin,
   kindOf,
   renameProblem,
+  titleOf,
   visibleRows,
 } from "./binderModel";
 import type { BinderDto, NodeDto } from "./bindings";
@@ -32,12 +33,22 @@ const tree = (
 
 test("kindOf tells a Folder, a Document, an image, a PDF and any other file apart", () => {
   expect(kindOf(folder("f", "Part 1"))).toBe("folder");
-  expect(kindOf(doc("d", "Chapter 1"))).toBe("document");
+  expect(kindOf(doc("d", "Chapter 1.md"))).toBe("document");
+  expect(kindOf(doc("d", "Chapter 1.MD"))).toBe("document");
+  expect(kindOf(doc("d", "Chapter 1.5.md"))).toBe("document");
   expect(kindOf(doc("d", "Chapter 1.5"))).toBe("other");
+  expect(kindOf(doc("n", "Chapter 1"))).toBe("other");
+  expect(kindOf(doc("e", ".md"))).toBe("other");
   expect(kindOf(doc("i", "map.PNG"))).toBe("image");
   expect(kindOf(doc("p", "paper.pdf"))).toBe("pdf");
   expect(kindOf(doc("o", "data.csv"))).toBe("other");
-  expect(kindOf(doc("h", ".hidden"))).toBe("document");
+});
+
+test("titleOf drops .md from a Document and keeps the name of anything else", () => {
+  expect(titleOf(doc("d", "Chapter 1.md"))).toBe("Chapter 1");
+  expect(titleOf(doc("d", "Chapter 1.5.md"))).toBe("Chapter 1.5");
+  expect(titleOf(doc("p", "paper.pdf"))).toBe("paper.pdf");
+  expect(titleOf(folder("f", "Part 1.md"))).toBe("Part 1.md");
 });
 
 test("visibleRows hides the children of a Folder that is closed", () => {
@@ -60,12 +71,16 @@ test("folderIds and isWithin walk every section", () => {
 });
 
 test("renameProblem names each blocked character and a case-only clash", () => {
-  const siblings = [doc("a", "Chapter 1"), doc("b", "Chapter 2")];
+  const siblings = [doc("a", "Chapter 1.md"), doc("b", "Chapter 2.md")];
   expect(renameProblem(siblings, "b", "a:b")).toBe("A name can't contain : so choose another.");
   expect(renameProblem(siblings, "b", "chapter 1")).toBe("Name is already used here.");
   expect(renameProblem(siblings, "b", "Chapter 2")).toBeNull();
   expect(renameProblem(siblings, "b", "CHAPTER 2")).toBeNull();
   expect(renameProblem(siblings, "b", "  ")).toContain("empty");
+  expect(renameProblem([...siblings, doc("c", "Notes")], "b", "Notes")).toBeNull();
+  expect(renameProblem([...siblings, doc("c", "Notes.md")], "b", "notes")).toBe(
+    "Name is already used here.",
+  );
 });
 
 test("dropTarget gives the final index for a move inside one parent", () => {

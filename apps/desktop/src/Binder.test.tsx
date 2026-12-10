@@ -15,7 +15,11 @@ vi.mock("./bindings", async () => {
 
 import { ProjectWindow } from "./ProjectWindow";
 
-const doc = (id: string, name: string): NodeDto => ({ id, name });
+/** The core sends a Document's on-disk name, so a name with no extension gets `.md`. */
+const doc = (id: string, name: string): NodeDto => ({
+  id,
+  name: name.includes(".") ? name : `${name}.md`,
+});
 const folder = (id: string, name: string, children: NodeDto[] = []): NodeDto => ({
   id,
   name,

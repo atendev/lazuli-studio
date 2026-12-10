@@ -125,3 +125,17 @@ test("Escape closes the New menu and the context menu", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
+
+test("a Document the core names with .md shows by its title and opens in the editor", async ({
+  page,
+}) => {
+  await mockBinder(page, view);
+  await page.goto("/");
+  await addDocument(page, "Manuscript");
+  await rename(page, "Untitled", "Chapter 1");
+  await expect(row(page, "Chapter 1")).toHaveAttribute("data-kind", "document");
+  await expect(page.getByRole("textbox", { name: "Document text" })).toBeVisible();
+  expect(await names(page)).toEqual(["Chapter 1"]);
+  const sent = (await calls(page)).find((c) => c.cmd === "item_rename");
+  expect(sent?.args.name).toBe("Chapter 1");
+});
