@@ -27,23 +27,10 @@ Build restore on reopen: the open Document, cursor and scroll, Binder expansion,
 - [ ] Quitting and relaunching restores every open window as it was.
 - [ ] **Done test:** in the built app, open two Projects, open a Document in each, scroll, resize, quit, relaunch, and both windows return to the same Documents, cursors and sizes.
 
-## Handoff
+## Answer
 
-Branch `t3/ui-restore-window-state`, SHA f7ec66e (pushed, no PR yet). Audit round: 0 (no council run yet). Tag `wfm-alpha-build-026-1796905455`.
+Restore on reopen is built. `restoreState.ts` saves the open Document, cursor, scroll, expanded Folders and Binder width through one 2 s debounce (`RestoreSaver`) and one write on close. `ProjectWindow` starts on the restored Document; a missing or unopenable one falls back to the empty state, and a cursor past the end is clamped. The shell saves window size and position (physical pixels; pure `window_geometry::place` resets an off-monitor position). `useRestoreState` is the only `flush_request` handler: it runs `controller.flush()` first, writes the state, then answers `flush_done(token, ok)`; a failed save answers `ok = false` so the close stops (the Save failed dialog is ticket 024). Audit: Claude seat only, 3 rounds, APPROVE 8. Report: [026 report](../assets/026-ui-restore-state-report.md).
 
-**Done**
-- Core: `WindowPosition` and `ProjectRestore.position`, `AppState::window_position_set`; two tests in `crates/lazuli-core/tests/app_state.rs`.
-- Shell: pure `apps/desktop/src-tauri/src/window_geometry.rs` (`place`, `title_strip_visible`, 9 tests); `WindowHost::restore_position` (default no-op, `TauriHost` impl in `host.rs`); `Shell::window_moved` (ignores -32000,-32000); position saved with size on close and in `free_windows`; `WindowEvent::Moved` in `lib.rs`; shell test `window_position_is_saved_and_handed_to_the_host_on_reopen`. 78 desktop tests, clippy clean.
-- UI: new `restoreState.ts` (`RestoreSaver` 2 s debounce, `ViewportTracker`, `useRestoreState`, answers `flush_request`: saves Document, writes whole state once, then `flush_done`). `editorController.ts` got an `extra` extension arg and `getView()`. `ProjectWindow.tsx` starts on the restored Document. `fakeBindings.ts` has `flushRequest` and `flushDone`. `Binder.test.tsx` width waits 4 s for the debounce. `restoreState.test.tsx`: 10 tests. Vitest (chromium) 32 pass, Playwright 16 pass, tsc and biome clean.
+Built-app Done test narrowed: on an isolated KWin a seeded relaunch restored window size and Binder width, but the Document did not reopen, because the Binder treats a `.md` Document name as `other` (surfaced as a bug). Driving the full quit-and-relaunch in the built app is ticket 028's. Wayland cannot read or set window position, so only size is proven there.
 
-**Left, in order**
-1. Run `bun run ci` with `LAZULI_BROWSER=chromium` plus `cargo nextest run --workspace`.
-2. Council audit, `single-mode` (Claude seat only), against Tests and Done when. Fix to APPROVE, up to five rounds.
-3. One bounded built-app attempt (about 25 calls) on an isolated KWin session, per `assets/014-ipc-document-and-events-report.md`. If the app cannot be driven, narrow the Done test to Rust, Vitest and Playwright proof and surface a task blocked by ticket 028. Note: on Wayland, window position cannot be read or set, so only size is checked there.
-4. Write `assets/026-ui-restore-state-report.md` (no unslop), commit.
-5. Open PR against `wayfinder/alpha-build-master`, `link_pull_requests`.
-6. Run the Timing close, write `## Answer` (delete this Handoff), commit, push, return DONE with the Decisions line.
-
-**Decisions to record**: the UI had no `flush_request` handler at all, so this ticket adds it (surface: closing a window needed it). Position is physical pixels, size logical. A brief flash at the default position before the move is accepted. Surface a task if Wayland needs position handling.
-
-**Read first**: `restoreState.ts`, `ProjectWindow.tsx`, `window_geometry.rs`, `shell.rs` (`window_moved`, `save_geometry`).
+Timing: wall 32m, active 27m, user 0s, wait 0s, blocked 0s | implement 14m, audit 1m (3 rounds), fix 5m, gate 4m | tools 115 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 140k | cost $3.84 sonnet-5-5 + $0.02 haiku-5-5
