@@ -112,6 +112,8 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     if (action === "save") controller.saveNow().catch(() => {});
     else if (action === "undo") controller.undo();
     else if (action === "redo") controller.redo();
+    else if (action === "find") controller.openFind(false);
+    else if (action === "replace") controller.openFind(true);
   });
 
   const saveState = useCallback((patch: Parameters<typeof commands.restoreStateSet>[0]) => {

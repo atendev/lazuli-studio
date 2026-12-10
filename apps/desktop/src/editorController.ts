@@ -2,6 +2,7 @@ import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/c
 import { EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { OpenedDto, SaveOutcomeDto } from "./bindings";
+import { findExtensions, openFind } from "./findPanel";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -86,6 +87,7 @@ export class EditorController {
     this.extensions = [
       history(),
       EditorView.lineWrapping,
+      ...findExtensions(),
       keymap.of([
         {
           key: "Mod-s",
@@ -143,6 +145,11 @@ export class EditorController {
 
   focus() {
     this.view?.focus();
+  }
+
+  /** Edit > Find and Edit > Replace open the find card on the find or the replace field. */
+  openFind(replace: boolean) {
+    if (this.view) openFind(this.view, replace);
   }
 
   undo() {
