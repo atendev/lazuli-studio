@@ -149,8 +149,9 @@ export function targetsOf(tree: BinderDto): ProjectTargets {
     for (const node of nodes) {
       const path = `${prefix}${node.name}`;
       if (node.children != null) walk(node.children, `${path}/`);
-      else if (node.name.toLowerCase().endsWith(".md")) {
-        docPaths.push(path);
+      else if (node.name.toLowerCase().endsWith(".md") || !node.name.includes(".")) {
+        // The core sends a Document's file name; a bare title (no extension) names the same `.md` file.
+        docPaths.push(node.name.includes(".") ? path : `${path}.md`);
         docIds.push(node.id);
       } else if (isImageName(node.name)) imagePaths.push(path);
     }
