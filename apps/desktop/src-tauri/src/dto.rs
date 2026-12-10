@@ -3,6 +3,7 @@
 
 use lazuli_core::app_state::{Prefs, ProjectRestore, RestorePatch, Theme};
 use lazuli_core::binder::{Binder, ItemKind, MissingItem, Node, Origin, Parent, Section};
+use lazuli_core::events::MenuAction;
 use lazuli_core::project::{Label, ProjectView, Status};
 use lazuli_core::CoreError;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -372,4 +373,39 @@ pub enum OpenResultDto {
 pub struct OpenFailureDto {
     pub path: String,
     pub error: CoreErrorDto,
+}
+
+/// A menu item the UI handles itself. Mirrors the core's `MenuAction`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum MenuActionDto {
+    Save,
+    Undo,
+    Redo,
+    Find,
+    Replace,
+    Rename,
+    MoveToTrash,
+    NewDocument,
+    NewFolder,
+    FocusMode,
+    HideBinder,
+}
+
+impl From<MenuAction> for MenuActionDto {
+    fn from(a: MenuAction) -> Self {
+        match a {
+            MenuAction::Save => MenuActionDto::Save,
+            MenuAction::Undo => MenuActionDto::Undo,
+            MenuAction::Redo => MenuActionDto::Redo,
+            MenuAction::Find => MenuActionDto::Find,
+            MenuAction::Replace => MenuActionDto::Replace,
+            MenuAction::Rename => MenuActionDto::Rename,
+            MenuAction::MoveToTrash => MenuActionDto::MoveToTrash,
+            MenuAction::NewDocument => MenuActionDto::NewDocument,
+            MenuAction::NewFolder => MenuActionDto::NewFolder,
+            MenuAction::FocusMode => MenuActionDto::FocusMode,
+            MenuAction::HideBinder => MenuActionDto::HideBinder,
+        }
+    }
 }

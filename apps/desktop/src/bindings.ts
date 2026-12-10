@@ -37,8 +37,13 @@ export const commands = {
 
 /** Events */
 export const events = {
+	actionFailed: makeEvent<ActionFailed, ActionFailed>("action-failed"),
 	binderChanged: makeEvent<BinderChanged, BinderChanged>("binder-changed"),
+	menuChosen: makeEvent<MenuChosen, MenuChosen>("menu-chosen"),
+	newProjectRequested: makeEvent<NewProjectRequested, NewProjectRequested>("new-project-requested"),
+	openFailed: makeEvent<OpenFailed, OpenFailed>("open-failed"),
 	prefsChanged: makeEvent<PrefsChanged, PrefsChanged>("prefs-changed"),
+	projectAttached: makeEvent<ProjectAttached, ProjectAttached>("project-attached"),
 };
 
 /** Built-in Tauri events */
@@ -78,6 +83,11 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  A menu action failed. */
+export type ActionFailed = {
+	error: CoreErrorDto,
+};
+
 /**  After any reconcile or binder action; the whole tree. Sent to the window that holds the Project. */
 export type BinderChanged = {
 	tree: BinderDto,
@@ -102,11 +112,24 @@ export type LabelDto = {
 	color?: string | null,
 };
 
+/**  A menu item the UI handles itself. Mirrors the core's `MenuAction`. */
+export type MenuActionDto = "save" | "undo" | "redo" | "find" | "replace" | "rename" | "move_to_trash" | "new_document" | "new_folder" | "focus_mode" | "hide_binder";
+
+/**  A menu item the UI handles. Sent to the focused window. */
+export type MenuChosen = {
+	action: MenuActionDto,
+};
+
 export type MissingItemDto = {
 	id: string,
 	path: string,
 	parent: string,
 	index: number,
+};
+
+/**  The writer picked a folder for a new Project; the UI asks for its name. */
+export type NewProjectRequested = {
+	parentDir: string,
 };
 
 /**  A node of the Binder tree. */
@@ -115,6 +138,11 @@ export type NodeDto = {
 	name: string,
 	children?: NodeDto[] | null,
 	origin?: OriginDto | null,
+};
+
+/**  A Project chosen from the menu would not open. */
+export type OpenFailed = {
+	failure: OpenFailureDto,
 };
 
 /**  A Project that failed to open at launch. */
@@ -154,6 +182,9 @@ export type PrefsDto = {
 	theme: ThemeDto,
 	zoom: number | null,
 };
+
+/**  The start screen's window now holds a Project. */
+export type ProjectAttached = null;
 
 /**  What one Project remembers between runs. */
 export type ProjectRestoreDto = {

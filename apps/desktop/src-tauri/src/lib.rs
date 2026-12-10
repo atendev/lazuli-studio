@@ -3,9 +3,14 @@
 pub mod commands;
 pub mod dto;
 pub mod host;
+pub mod menu;
+pub mod native_menu;
 pub mod shell;
 
-use host::{BinderChanged, PrefsChanged, TauriHost};
+use host::{
+    ActionFailed, BinderChanged, MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged,
+    ProjectAttached, TauriHost,
+};
 use shell::Shell;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -35,7 +40,15 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::item_put_back,
             commands::trash_empty,
         ])
-        .events(collect_events![BinderChanged, PrefsChanged])
+        .events(collect_events![
+            BinderChanged,
+            PrefsChanged,
+            MenuChosen,
+            NewProjectRequested,
+            OpenFailed,
+            ProjectAttached,
+            ActionFailed,
+        ])
 }
 
 /// The first command-line argument that is not a flag, resolved against `cwd`.
@@ -74,13 +87,23 @@ pub fn run() {
                 shell.second_launch(path_argument(&args, &cwd));
             }
         }))
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
+        .on_menu_event(|app, event| {
+            if let Some(shell) = app.try_state::<Arc<Shell>>() {
+                let shell = Arc::clone(&shell);
+                let id = event.id().0.clone();
+                // Dialogs block, so the item runs off the main thread.
+                std::thread::spawn(move || shell.menu_invoke(&id));
+            }
+        })
         .on_window_event(|window, event| {
             let Some(shell) = window.try_state::<Arc<Shell>>() else {
                 return;
             };
             match event {
                 WindowEvent::Destroyed => shell.window_closed(window.label()),
+                WindowEvent::Focused(true) => shell.window_focused(window.label()),
                 WindowEvent::Resized(size) => {
                     let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
                     shell.window_resized(
@@ -94,6 +117,9 @@ pub fn run() {
         })
         .setup(move |app| {
             builder.mount_events(app)?;
+            let (menu, handles) = native_menu::build(app.handle())?;
+            app.set_menu(menu)?;
+            app.manage(handles);
             let host = Arc::new(TauriHost {
                 app: app.handle().clone(),
             });

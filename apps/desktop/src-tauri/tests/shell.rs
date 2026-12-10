@@ -6,7 +6,8 @@ use lazuli_core::{CoreError, Event};
 use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenResultDto, ParentDto, RestorePatchDto, SectionDto, ThemeDto,
 };
-use lazuli_desktop_lib::shell::{Outbox, Shell, Target, WindowHost};
+use lazuli_desktop_lib::menu::MenuState;
+use lazuli_desktop_lib::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
@@ -66,12 +67,20 @@ impl WindowHost for Fake {
     fn exit(&self) {
         self.calls.lock().unwrap().push(Call::Exit);
     }
+    fn pick_folder(&self, _: &str) -> Option<PathBuf> {
+        None
+    }
+    fn confirm(&self, _: &str, _: &str, _: &str) -> bool {
+        false
+    }
+    fn refresh_menu(&self, _: &MenuState) {}
 }
 
 impl Outbox for Fake {
     fn emit(&self, target: Target, event: Event) {
         self.events.lock().unwrap().push((target, event));
     }
+    fn emit_shell(&self, _: Target, _: ShellEvent) {}
 }
 
 struct Rig {

@@ -194,6 +194,8 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder |
 | `flush_request { token }` | before a close or quit; the UI saves and answers `flush_done(token, ok)` |
 
+The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project picked a folder; the UI asks for the name, then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
+
 The Rust side handles New Project, Open Project and Open Recent (native dialogs, then a window), Close Window, Quit, Theme, Zoom, Empty Trash (it asks, then calls the core) and About.
 
 ## Core modules
