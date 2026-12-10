@@ -1930,6 +1930,7 @@ version = "0.0.0"
 dependencies = [
  "assert_cmd",
  "clap",
+ "insta",
  "lazuli-core",
  "predicates",
  "serde",

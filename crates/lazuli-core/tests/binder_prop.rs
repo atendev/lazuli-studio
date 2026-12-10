@@ -13,11 +13,27 @@ use std::path::Path;
 
 #[derive(Debug, Clone)]
 enum Op {
-    Create { parent: usize, folder: bool, name: usize, index: usize },
-    Rename { item: usize, name: usize },
-    Move { item: usize, parent: usize, index: usize },
-    Trash { item: usize },
-    PutBack { item: usize },
+    Create {
+        parent: usize,
+        folder: bool,
+        name: usize,
+        index: usize,
+    },
+    Rename {
+        item: usize,
+        name: usize,
+    },
+    Move {
+        item: usize,
+        parent: usize,
+        index: usize,
+    },
+    Trash {
+        item: usize,
+    },
+    PutBack {
+        item: usize,
+    },
     Empty,
 }
 
@@ -28,11 +44,19 @@ const NAMES: [&str; 9] = [
 fn op() -> impl Strategy<Value = Op> {
     prop_oneof![
         (0..40usize, any::<bool>(), 0..NAMES.len() + 1, 0..6usize).prop_map(
-            |(parent, folder, name, index)| Op::Create { parent, folder, name, index }
+            |(parent, folder, name, index)| Op::Create {
+                parent,
+                folder,
+                name,
+                index
+            }
         ),
         (0..40usize, 0..NAMES.len()).prop_map(|(item, name)| Op::Rename { item, name }),
-        (0..40usize, 0..40usize, 0..6usize)
-            .prop_map(|(item, parent, index)| Op::Move { item, parent, index }),
+        (0..40usize, 0..40usize, 0..6usize).prop_map(|(item, parent, index)| Op::Move {
+            item,
+            parent,
+            index
+        }),
         (0..40usize).prop_map(|item| Op::Trash { item }),
         (0..40usize).prop_map(|item| Op::PutBack { item }),
         Just(Op::Empty),
@@ -91,7 +115,8 @@ fn assert_agreement(root: &Path, tree: &Binder) {
         disk_paths(root, &root.join(section), &mut have);
     }
     assert_eq!(have, want, "disk and tree disagree");
-    let on_disk: Binder = serde_json::from_slice(&fs::read(root.join(".lazuli/binder.json")).unwrap()).unwrap();
+    let on_disk: Binder =
+        serde_json::from_slice(&fs::read(root.join(".lazuli/binder.json")).unwrap()).unwrap();
     assert_eq!(&on_disk, tree, "binder.json and memory disagree");
     let ids: Vec<String> = all(tree).into_iter().map(|n| n.id).collect();
     let unique: BTreeSet<&String> = ids.iter().collect();
@@ -116,7 +141,7 @@ proptest! {
             let pick = |i: usize| nodes.get(i % nodes.len().max(1));
             let parent_of = |i: usize| -> Parent {
                 match (i % (nodes.len() + 2), nodes.get(i % (nodes.len() + 2))) {
-                    (_, Some(n)) if i % 3 != 0 => Parent::Item(n.id.clone()),
+                    (_, Some(n)) if !i.is_multiple_of(3) => Parent::Item(n.id.clone()),
                     (k, _) if k % 2 == 0 => Parent::Section(Section::Manuscript),
                     _ => Parent::Section(Section::Research),
                 }

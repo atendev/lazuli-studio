@@ -39,7 +39,13 @@ fn p(project: &Path) -> &str {
 }
 
 fn tree_text(project: &Path) -> String {
-    let out = lazuli().arg("tree").arg(project).assert().success().get_output().clone();
+    let out = lazuli()
+        .arg("tree")
+        .arg(project)
+        .assert()
+        .success()
+        .get_output()
+        .clone();
     String::from_utf8(out.stdout).unwrap()
 }
 
@@ -88,10 +94,27 @@ fn done_test_scenario_matches_the_snapshot_and_the_disk() {
     let proj = p(&project);
 
     // A Folder and two Documents.
-    let part = json(&lazuli().args(["add", "--json", proj, "Manuscript", "Part 1", "--folder"]).assert().success().get_output().clone());
+    let part = json(
+        &lazuli()
+            .args(["add", "--json", proj, "Manuscript", "Part 1", "--folder"])
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
     assert_eq!(part["path"], "Manuscript/Part 1");
-    lazuli().args(["add", proj, "Manuscript/Part 1", "Chapter 1"]).assert().success();
-    let two = json(&lazuli().args(["add", "--json", proj, "Manuscript/Part 1", "Chapter 2"]).assert().success().get_output().clone());
+    lazuli()
+        .args(["add", proj, "Manuscript/Part 1", "Chapter 1"])
+        .assert()
+        .success();
+    let two = json(
+        &lazuli()
+            .args(["add", "--json", proj, "Manuscript/Part 1", "Chapter 2"])
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
     assert_eq!(two["path"], "Manuscript/Part 1/Chapter 2.md");
     assert_eq!(two["id"].as_str().unwrap().len(), 26);
     assert!(project.join("Manuscript/Part 1/Chapter 2.md").is_file());
@@ -99,22 +122,53 @@ fn done_test_scenario_matches_the_snapshot_and_the_disk() {
 
     // Reorder one.
     lazuli()
-        .args(["move", proj, "Manuscript/Part 1/Chapter 2.md", "Manuscript/Part 1", "--index", "0"])
+        .args([
+            "move",
+            proj,
+            "Manuscript/Part 1/Chapter 2.md",
+            "Manuscript/Part 1",
+            "--index",
+            "0",
+        ])
         .assert()
         .success();
 
     // Trash it and put it back.
-    lazuli().args(["trash", proj, "Manuscript/Part 1/Chapter 2.md"]).assert().success();
+    lazuli()
+        .args(["trash", proj, "Manuscript/Part 1/Chapter 2.md"])
+        .assert()
+        .success();
     assert!(project.join("Trash/Chapter 2.md").is_file());
-    lazuli().args(["put-back", proj, "Trash/Chapter 2.md"]).assert().success();
+    lazuli()
+        .args(["put-back", proj, "Trash/Chapter 2.md"])
+        .assert()
+        .success();
 
     // Rename accepted; trash another and empty the Trash.
-    lazuli().args(["rename", proj, "Manuscript/Part 1/Chapter 1.md", "Opening"]).assert().success();
-    lazuli().args(["add", proj, "Research", "Scratch"]).assert().success();
-    lazuli().args(["trash", proj, "Research/Scratch.md"]).assert().success();
+    lazuli()
+        .args(["rename", proj, "Manuscript/Part 1/Chapter 1.md", "Opening"])
+        .assert()
+        .success();
+    lazuli()
+        .args(["add", proj, "Research", "Scratch"])
+        .assert()
+        .success();
+    lazuli()
+        .args(["trash", proj, "Research/Scratch.md"])
+        .assert()
+        .success();
     let before = tree_text(&project);
     assert!(before.contains("Scratch.md"));
-    let emptied = json(&lazuli().args(["empty-trash", "--json", "--trash-dir"]).arg(&bin).arg(&project).assert().success().get_output().clone());
+    let emptied = json(
+        &lazuli()
+            .args(["empty-trash", "--json", "--trash-dir"])
+            .arg(&bin)
+            .arg(&project)
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
     assert_eq!(emptied["emptied"], 1);
     assert_eq!(fs::read_dir(&bin).unwrap().count(), 1);
 
@@ -126,7 +180,10 @@ fn done_test_scenario_matches_the_snapshot_and_the_disk() {
 #[test]
 fn tree_json_has_ids_and_the_typed_shape() {
     let (_dir, project) = made_project();
-    lazuli().args(["add", p(&project), "Manuscript", "A"]).assert().success();
+    lazuli()
+        .args(["add", p(&project), "Manuscript", "A"])
+        .assert()
+        .success();
     let tree = json(&run(&["tree"], &project));
     assert_eq!(tree["manuscript"][0]["name"], "A.md");
     assert_eq!(tree["manuscript"][0]["id"].as_str().unwrap().len(), 26);
@@ -135,9 +192,19 @@ fn tree_json_has_ids_and_the_typed_shape() {
 #[test]
 fn items_can_be_named_by_id() {
     let (_dir, project) = made_project();
-    let made = json(&lazuli().args(["add", "--json", p(&project), "Manuscript", "A"]).assert().success().get_output().clone());
+    let made = json(
+        &lazuli()
+            .args(["add", "--json", p(&project), "Manuscript", "A"])
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
     let id = format!("id:{}", made["id"].as_str().unwrap());
-    lazuli().args(["rename", p(&project), &id, "B"]).assert().success();
+    lazuli()
+        .args(["rename", p(&project), &id, "B"])
+        .assert()
+        .success();
     assert!(project.join("Manuscript/B.md").is_file());
 }
 
@@ -145,15 +212,25 @@ fn items_can_be_named_by_id() {
 fn failures_carry_their_exit_codes_and_change_nothing() {
     let (_dir, project) = made_project();
     let proj = p(&project);
-    lazuli().args(["add", proj, "Manuscript", "Ok"]).assert().success();
-    lazuli().args(["add", proj, "Manuscript", "Folder", "--folder"]).assert().success();
+    lazuli()
+        .args(["add", proj, "Manuscript", "Ok"])
+        .assert()
+        .success();
+    lazuli()
+        .args(["add", proj, "Manuscript", "Folder", "--folder"])
+        .assert()
+        .success();
     let before = disk_text(&project);
     fails_with(&["add", proj, "Manuscript", "bad/name"], 5, "NameBlocked");
     fails_with(&["add", proj, "Manuscript", "ok"], 6, "NameTaken");
     fails_with(&["add", proj, "Manuscript/Nowhere", "X"], 7, "NotFound");
     fails_with(&["trash", proj, "Manuscript/Nope.md"], 7, "NotFound");
     fails_with(&["put-back", proj, "Manuscript/Ok.md"], 7, "NotFound");
-    fails_with(&["rename", proj, "Manuscript/Ok.md", "folder"], 6, "NameTaken");
+    fails_with(
+        &["rename", proj, "Manuscript/Folder", "ok.md"],
+        6,
+        "NameTaken",
+    );
     fails_with(
         &["move", proj, "Manuscript/Folder", "Manuscript/Folder"],
         7,

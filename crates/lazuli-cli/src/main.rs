@@ -1,7 +1,8 @@
 //! The `lazuli` command line.
 
 use clap::{Parser, Subcommand};
-use lazuli_core::project::{OpenOutcome, Registry};
+use lazuli_core::binder::{Binder, DirTrash, ItemKind, Node, Section, SystemTrash, Trasher};
+use lazuli_core::project::{OpenOutcome, Project, Registry};
 use lazuli_core::CoreError;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -22,6 +23,44 @@ enum Command {
     New { dir: PathBuf, name: String },
     /// Open a Project and print its binder.
     Tree { project: PathBuf },
+    /// Add a Document, or a Folder with --folder, inside PARENT (a section, a Folder path or `id:<ULID>`).
+    Add {
+        project: PathBuf,
+        parent: String,
+        /// A Document's title or a Folder's name; left off, it is named Untitled.
+        name: Option<String>,
+        #[arg(long)]
+        folder: bool,
+        /// Position inside PARENT; the end when left off.
+        #[arg(long)]
+        index: Option<usize>,
+    },
+    /// Rename an Item (a path or `id:<ULID>`). Link rewrites arrive with the links module.
+    Rename {
+        project: PathBuf,
+        item: String,
+        name: String,
+    },
+    /// Move an Item into PARENT. Link rewrites arrive with the links module.
+    Move {
+        project: PathBuf,
+        item: String,
+        parent: String,
+        /// The Item's final position inside PARENT; the end when left off.
+        #[arg(long)]
+        index: Option<usize>,
+    },
+    /// Move an Item to the Trash.
+    Trash { project: PathBuf, item: String },
+    /// Put an Item in the Trash back where it came from.
+    PutBack { project: PathBuf, item: String },
+    /// Move everything in the Trash to the system trash.
+    EmptyTrash {
+        project: PathBuf,
+        /// Use this folder instead of the system trash (for tests).
+        #[arg(long, hide = true)]
+        trash_dir: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -60,10 +99,84 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
                 println!("Created {}", view.path);
             }
         }
-        Command::Tree { project } => match registry.open(project)? {
-            OpenOutcome::Opened(project) => print_json(&project.view(None).tree)?,
-            OpenOutcome::AlreadyOpen { .. } => unreachable!("a fresh registry holds no Project"),
-        },
+        Command::Tree { project } => {
+            let project = open(&registry, project)?;
+            let tree = project.binder_get();
+            if cli.json {
+                print_json(&tree)?;
+            } else {
+                print!("{}", tree_text(&tree));
+            }
+        }
+        Command::Add {
+            project,
+            parent,
+            name,
+            folder,
+            index,
+        } => {
+            let mut project = open(&registry, project)?;
+            let parent = project.resolve_parent(parent)?;
+            let kind = if *folder {
+                ItemKind::Folder
+            } else {
+                ItemKind::Document
+            };
+            let node = project.item_create(&parent, *index, kind, name.as_deref())?;
+            let path = project.item_path(&node.id)?;
+            report(
+                cli,
+                &serde_json::json!({ "id": node.id, "name": node.name, "path": path }),
+                &path,
+            )?;
+        }
+        Command::Rename {
+            project,
+            item,
+            name,
+        } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            project.item_rename(&id, name)?;
+            report_item(cli, &project, &id)?;
+        }
+        Command::Move {
+            project,
+            item,
+            parent,
+            index,
+        } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            let parent = project.resolve_parent(parent)?;
+            project.item_move(&id, &parent, *index)?;
+            report_item(cli, &project, &id)?;
+        }
+        Command::Trash { project, item } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            project.item_trash(&id)?;
+            report_item(cli, &project, &id)?;
+        }
+        Command::PutBack { project, item } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            project.item_put_back(&id)?;
+            report_item(cli, &project, &id)?;
+        }
+        Command::EmptyTrash { project, trash_dir } => {
+            let mut project = open(&registry, project)?;
+            let trasher: Box<dyn Trasher> = match trash_dir {
+                Some(dir) => Box::new(DirTrash::new(dir)),
+                None => Box::new(SystemTrash),
+            };
+            let emptied = project.trash_empty(trasher.as_ref())?;
+            report(
+                cli,
+                &serde_json::json!({ "emptied": emptied }),
+                &format!("Emptied {emptied}"),
+            )?;
+        }
     }
     Ok(())
 }
@@ -74,4 +187,46 @@ fn print_json<T: serde::Serialize>(value: &T) -> Result<(), CoreError> {
     })?;
     println!("{text}");
     Ok(())
+}
+
+fn open(registry: &Registry, path: &std::path::Path) -> Result<Project, CoreError> {
+    match registry.open(path)? {
+        OpenOutcome::Opened(project) => Ok(*project),
+        OpenOutcome::AlreadyOpen { .. } => unreachable!("a fresh registry holds no Project"),
+    }
+}
+
+fn report(cli: &Cli, json: &serde_json::Value, text: &str) -> Result<(), CoreError> {
+    if cli.json {
+        print_json(json)
+    } else {
+        println!("{text}");
+        Ok(())
+    }
+}
+
+fn report_item(cli: &Cli, project: &Project, id: &str) -> Result<(), CoreError> {
+    let path = project.item_path(id)?;
+    report(cli, &serde_json::json!({ "id": id, "path": path }), &path)
+}
+
+/// The Binder as indented text: a line per section, Folders end in `/`, two spaces per level.
+fn tree_text(binder: &Binder) -> String {
+    fn walk(nodes: &[Node], depth: usize, out: &mut String) {
+        for node in nodes {
+            let pad = "  ".repeat(depth);
+            let slash = if node.is_folder() { "/" } else { "" };
+            out.push_str(&format!("{pad}{}{slash}\n", node.name));
+            if let Some(children) = &node.children {
+                walk(children, depth + 1, out);
+            }
+        }
+    }
+    let mut out = String::new();
+    for section in Section::ALL {
+        out.push_str(section.dir_name());
+        out.push('\n');
+        walk(binder.list(section), 1, &mut out);
+    }
+    out
 }

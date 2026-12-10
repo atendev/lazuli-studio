@@ -1,0 +1,45 @@
+---
+source: crates/lazuli-core/tests/binder.rs
+expression: text
+---
+{
+  "manuscript": [
+    {
+      "id": "ID01",
+      "name": "Part 1",
+      "children": [
+        {
+          "id": "ID02",
+          "name": "Chapter 2.md"
+        },
+        {
+          "id": "ID03",
+          "name": "Chapter 1.md"
+        }
+      ]
+    },
+    {
+      "id": "ID04",
+      "name": "Epilogue.md"
+    }
+  ],
+  "research": [
+    {
+      "id": "ID05",
+      "name": "Paris.md"
+    }
+  ],
+  "trash": [
+    {
+      "id": "ID06",
+      "name": "Old opening.md",
+      "origin": {
+        "section": "manuscript",
+        "parent": "manuscript",
+        "index": 2,
+        "name": "Old opening.md"
+      }
+    }
+  ],
+  "missing": []
+}

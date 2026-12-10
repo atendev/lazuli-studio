@@ -15,7 +15,10 @@ const INDEX_FILE: &str = "index.json";
 
 /// The SHA-256 of `bytes` as lowercase hex, the same hash the core keeps as a Document's base.
 pub fn hash_bytes(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// Item id to the hash of that Item's file bytes. Keys are written in id order so diffs stay small.
@@ -49,7 +52,11 @@ impl Index {
         }
         let mut index = Index::default();
         for section in [Section::Manuscript, Section::Research, Section::Trash] {
-            walk(&root.join(section.dir_name()), binder.list(section), &mut index);
+            walk(
+                &root.join(section.dir_name()),
+                binder.list(section),
+                &mut index,
+            );
         }
         index
     }

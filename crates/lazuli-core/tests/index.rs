@@ -19,7 +19,9 @@ fn hash_is_lowercase_hex_sha256() {
 fn a_new_document_is_indexed_with_the_hash_of_its_empty_file() {
     let dir = tempfile::tempdir().unwrap();
     let mut p = Registry::default().create(dir.path(), "Novel").unwrap();
-    let a = p.item_create(&MS, None, ItemKind::Document, Some("A")).unwrap();
+    let a = p
+        .item_create(&MS, None, ItemKind::Document, Some("A"))
+        .unwrap();
     let text = fs::read_to_string(p.root().join(".lazuli/index.json")).unwrap();
     let map: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(map[&a.id], EMPTY_SHA256);
@@ -32,8 +34,12 @@ fn a_missing_or_damaged_index_is_rebuilt_from_the_files() {
     let path = dir.path().join("Novel");
     let (a_id, b_id) = {
         let mut p = Registry::default().create(dir.path(), "Novel").unwrap();
-        let a = p.item_create(&MS, None, ItemKind::Document, Some("A")).unwrap();
-        let b = p.item_create(&MS, None, ItemKind::Document, Some("B")).unwrap();
+        let a = p
+            .item_create(&MS, None, ItemKind::Document, Some("A"))
+            .unwrap();
+        let b = p
+            .item_create(&MS, None, ItemKind::Document, Some("B"))
+            .unwrap();
         (a.id, b.id)
     };
     fs::write(path.join("Manuscript/A.md"), "hello").unwrap();
@@ -46,8 +52,13 @@ fn a_missing_or_damaged_index_is_rebuilt_from_the_files() {
             OpenOutcome::Opened(p) => *p,
             _ => unreachable!(),
         };
-        p.item_create(&MS, None, ItemKind::Document, Some(&format!("C{}", damage.is_some())))
-            .unwrap();
+        p.item_create(
+            &MS,
+            None,
+            ItemKind::Document,
+            Some(&format!("C{}", damage.is_some())),
+        )
+        .unwrap();
         let map: serde_json::Value =
             serde_json::from_slice(&fs::read(path.join(".lazuli/index.json")).unwrap()).unwrap();
         assert_eq!(map[&a_id], hash_bytes(b"hello"));

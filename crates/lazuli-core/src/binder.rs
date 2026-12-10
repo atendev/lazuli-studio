@@ -186,9 +186,11 @@ impl Binder {
     }
 
     fn node_mut(&mut self, id: &str) -> Option<&mut Node> {
-        let section = Section::ALL
-            .into_iter()
-            .find(|s| self.list(*s).iter().any(|n| n.id == id || n.has_descendant(id)))?;
+        let section = Section::ALL.into_iter().find(|s| {
+            self.list(*s)
+                .iter()
+                .any(|n| n.id == id || n.has_descendant(id))
+        })?;
         find_mut(self.list_mut(section), id)
     }
 
@@ -417,7 +419,11 @@ impl Project {
                 file_name
             }
             None => {
-                let base = if is_doc { names::UNTITLED } else { FOLDER_UNTITLED };
+                let base = if is_doc {
+                    names::UNTITLED
+                } else {
+                    FOLDER_UNTITLED
+                };
                 free_file_name(base, ext, &siblings, dest.folder_title(), is_doc)
             }
         };
@@ -559,7 +565,8 @@ impl Project {
         }
         let before = self.snapshot();
         if let Some(taken) = self.binder.take(id) {
-            self.binder.insert(dest.section, dest.parent_id(), index, taken);
+            self.binder
+                .insert(dest.section, dest.parent_id(), index, taken);
         }
         self.commit(before, || {
             if let Some((from, to)) = moved_from {
@@ -667,7 +674,8 @@ impl Project {
         if let Some(mut taken) = self.binder.take(id) {
             taken.name = chosen;
             taken.origin = None;
-            self.binder.insert(dest.section, dest.parent_id(), index, taken);
+            self.binder
+                .insert(dest.section, dest.parent_id(), index, taken);
         }
         self.commit(before, || {
             let _ = fs::rename(to, from);
@@ -838,7 +846,7 @@ impl Project {
     fn new_id(&self) -> String {
         let used = self.binder.all_ids();
         loop {
-            let id = ulid::Ulid::new().to_string();
+            let id = ulid::Ulid::generate().to_string();
             if !used.contains(&id) && self.index.get(&id).is_none() {
                 return id;
             }
@@ -963,7 +971,7 @@ fn rename_path(from: &Path, to: &Path) -> Result<(), CoreError> {
         fs::rename(from, to)?;
         return Ok(());
     }
-    let temp = from.with_file_name(format!(".lazuli-rename-{}", ulid::Ulid::new()));
+    let temp = from.with_file_name(format!(".lazuli-rename-{}", ulid::Ulid::generate()));
     fs::rename(from, &temp)?;
     if let Err(err) = fs::rename(&temp, to) {
         let _ = fs::rename(&temp, from);

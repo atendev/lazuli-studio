@@ -1,10 +1,8 @@
 //! What the core reports. The desktop app forwards events to windows and the CLI prints them.
 
+use crate::binder::Binder;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-
-/// The Binder tree sent with `binder_changed`. The binder module swaps in its typed tree.
-pub type BinderTree = serde_json::Value;
 
 /// A menu item the UI handles itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,7 +26,7 @@ pub enum MenuAction {
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
     /// After any reconcile or binder action; the whole tree.
-    BinderChanged { tree: BinderTree },
+    BinderChanged { tree: Binder },
     /// An outside change to the window's open Document.
     DocumentChanged {
         id: String,

@@ -64,10 +64,7 @@ fn read_binder_file(root: &Path) -> Binder {
 fn new_documents_are_untitled_then_numbered_with_distinct_ulids() {
     let (_dir, mut p) = new_project();
     let made: Vec<Node> = (0..3)
-        .map(|_| {
-            p.item_create(&MS, None, ItemKind::Document, None)
-                .unwrap()
-        })
+        .map(|_| p.item_create(&MS, None, ItemKind::Document, None).unwrap())
         .collect();
     assert_eq!(
         names(&made),
@@ -122,10 +119,7 @@ fn create_places_the_item_at_the_index_and_inside_folders() {
         .item_create(&MS, Some(99), ItemKind::Document, Some("D"))
         .unwrap();
     let tree = p.binder_get();
-    assert_eq!(
-        names(&tree.manuscript),
-        ["A.md", "B.md", "C.md", "D.md"]
-    );
+    assert_eq!(names(&tree.manuscript), ["A.md", "B.md", "C.md", "D.md"]);
     assert_eq!(tree.manuscript[0].id, a.id);
     assert_eq!(tree.manuscript[3].id, far.id);
 
@@ -134,7 +128,10 @@ fn create_places_the_item_at_the_index_and_inside_folders() {
     assert!(p.root().join("Research/Places").is_dir());
     let inner = doc(&mut p, &item(&f.id), "Paris");
     assert!(p.root().join("Research/Places/Paris.md").is_file());
-    assert_eq!(p.binder_get().research[0].children.as_ref().unwrap()[0].id, inner.id);
+    assert_eq!(
+        p.binder_get().research[0].children.as_ref().unwrap()[0].id,
+        inner.id
+    );
 }
 
 #[test]
@@ -171,11 +168,21 @@ fn create_refuses_bad_names_and_changes_nothing() {
         CoreError::NameTaken
     );
     assert_eq!(
-        make(&mut p, &Parent::Section(Section::Trash), ItemKind::Document, "X"),
+        make(
+            &mut p,
+            &Parent::Section(Section::Trash),
+            ItemKind::Document,
+            "X"
+        ),
         CoreError::NotFound
     );
     assert_eq!(
-        make(&mut p, &item("01HNOSUCHITEM000000000000"), ItemKind::Document, "X"),
+        make(
+            &mut p,
+            &item("01HNOSUCHITEM000000000000"),
+            ItemKind::Document,
+            "X"
+        ),
         CoreError::NotFound
     );
     assert_eq!((disk(p.root()), p.binder_get()), before);
@@ -187,7 +194,10 @@ fn rename_changes_the_file_and_keeps_the_id() {
     let a = doc(&mut p, &MS, "Old");
     fs::write(p.root().join("Manuscript/Old.md"), "text").unwrap();
     p.item_rename(&a.id, "New").unwrap();
-    assert_eq!(fs::read(p.root().join("Manuscript/New.md")).unwrap(), b"text");
+    assert_eq!(
+        fs::read(p.root().join("Manuscript/New.md")).unwrap(),
+        b"text"
+    );
     assert!(!p.root().join("Manuscript/Old.md").exists());
     let tree = p.binder_get();
     assert_eq!(tree.manuscript[0].id, a.id);
@@ -206,7 +216,10 @@ fn rename_refuses_blocked_and_clashing_names_and_changes_nothing() {
     fs::write(p.root().join("Manuscript/Stray.md"), "x").unwrap();
     let before = (disk(p.root()), p.binder_get());
 
-    assert_eq!(p.item_rename(&other.id, "bad?name"), Err(CoreError::NameBlocked));
+    assert_eq!(
+        p.item_rename(&other.id, "bad?name"),
+        Err(CoreError::NameBlocked)
+    );
     assert_eq!(p.item_rename(&other.id, "CON"), Err(CoreError::NameBlocked));
     assert_eq!(p.item_rename(&other.id, ""), Err(CoreError::NameBlocked));
     assert_eq!(p.item_rename(&other.id, "TAKEN"), Err(CoreError::NameTaken));
@@ -259,7 +272,10 @@ fn renaming_a_folder_renames_its_text_file_too() {
     );
     assert!(!p.root().join("Manuscript/Act One/Part 1.md").exists());
     assert!(p.root().join("Manuscript/Act One/Chapter.md").is_file());
-    assert_eq!(p.item_path(&child.id).unwrap(), "Manuscript/Act One/Chapter.md");
+    assert_eq!(
+        p.item_path(&child.id).unwrap(),
+        "Manuscript/Act One/Chapter.md"
+    );
 }
 
 #[test]
@@ -290,7 +306,10 @@ fn moving_a_folder_takes_its_children_along() {
     let ch = doc(&mut p, &item(&f.id), "Chapter");
     let g = folder(&mut p, &RS, "Archive");
     p.item_move(&f.id, &item(&g.id), None).unwrap();
-    assert!(p.root().join("Research/Archive/Part 1/Chapter.md").is_file());
+    assert!(p
+        .root()
+        .join("Research/Archive/Part 1/Chapter.md")
+        .is_file());
     assert_eq!(
         p.item_path(&ch.id).unwrap(),
         "Research/Archive/Part 1/Chapter.md"
@@ -378,7 +397,9 @@ fn trashing_a_folder_keeps_its_children_and_ids() {
     p.item_trash(&f.id).unwrap();
     assert!(p.root().join("Trash/Part 1/Chapter.md").is_file());
     assert_eq!(p.item_path(&ch.id).unwrap(), "Trash/Part 1/Chapter.md");
-    assert!(p.binder_get().trash[0].children.as_ref().unwrap()[0].origin.is_none());
+    assert!(p.binder_get().trash[0].children.as_ref().unwrap()[0]
+        .origin
+        .is_none());
 }
 
 #[test]
@@ -420,9 +441,9 @@ fn put_back_goes_into_the_old_folder_and_survives_a_name_clash() {
     p.item_put_back(&x.id).unwrap();
     let tree = p.binder_get();
     let kids = tree.manuscript[0].children.as_ref().unwrap();
-    assert_eq!(names(kids), ["x.md", "X 2.md"]);
-    assert_eq!(kids[1].id, x.id, "the Item keeps its id");
-    assert_eq!(kids[0].id, blocker.id);
+    assert_eq!(names(kids), ["X 2.md", "x.md"], "back at its old index");
+    assert_eq!(kids[0].id, x.id, "the Item keeps its id");
+    assert_eq!(kids[1].id, blocker.id);
     assert!(p.root().join("Manuscript/Part 1/X 2.md").is_file());
 }
 
@@ -482,7 +503,11 @@ fn empty_trash_moves_files_notes_and_snapshots_to_the_injected_trash() {
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(moved.len(), 4, "folder, stray file, note, snapshot folder: {moved:?}");
+    assert_eq!(
+        moved.len(),
+        4,
+        "folder, stray file, note, snapshot folder: {moved:?}"
+    );
     assert_eq!(read_binder_file(p.root()), p.binder_get());
     let index = fs::read_to_string(lazuli.join("index.json")).unwrap();
     assert!(!index.contains(&ch.id));
@@ -524,7 +549,10 @@ fn unknown_binder_keys_survive_a_write() {
     value["manuscript"][0]["color"] = serde_json::json!("blue");
     fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
     drop(p);
-    let mut p = match Registry::default().open(_dir.path().join("Novel").as_path()).unwrap() {
+    let mut p = match Registry::default()
+        .open(_dir.path().join("Novel").as_path())
+        .unwrap()
+    {
         lazuli_core::project::OpenOutcome::Opened(p) => *p,
         _ => unreachable!(),
     };
@@ -620,10 +648,16 @@ fn items_resolve_by_path_and_by_id() {
     let (_dir, mut p) = new_project();
     let f = folder(&mut p, &MS, "Part 1");
     let c = doc(&mut p, &item(&f.id), "Chapter 1");
-    assert_eq!(p.resolve_item("Manuscript/Part 1/Chapter 1.md").unwrap(), c.id);
+    assert_eq!(
+        p.resolve_item("Manuscript/Part 1/Chapter 1.md").unwrap(),
+        c.id
+    );
     assert_eq!(p.resolve_item("Manuscript/Part 1/Chapter 1").unwrap(), c.id);
     assert_eq!(p.resolve_item(&format!("id:{}", c.id)).unwrap(), c.id);
-    assert_eq!(p.resolve_item("Manuscript/Nope.md"), Err(CoreError::NotFound));
+    assert_eq!(
+        p.resolve_item("Manuscript/Nope.md"),
+        Err(CoreError::NotFound)
+    );
     assert_eq!(p.resolve_item("Manuscript"), Err(CoreError::NotFound));
     assert_eq!(p.resolve_parent("Research").unwrap(), RS);
     assert_eq!(p.resolve_parent("Manuscript/Part 1").unwrap(), item(&f.id));

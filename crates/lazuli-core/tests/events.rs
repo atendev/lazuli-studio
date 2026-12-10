@@ -39,7 +39,7 @@ fn the_six_events_serialise_with_their_names() {
     let all = vec![
         (
             Event::BinderChanged {
-                tree: json!({ "roots": [] }),
+                tree: lazuli_core::binder::Binder::default(),
             },
             "binder_changed",
         ),
