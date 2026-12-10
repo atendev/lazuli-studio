@@ -17,6 +17,8 @@ It builds on `docs/project-format.md` (what is on disk), `docs/markdown-dialect.
 - The core keeps, for the open Document of each window, the **base**: the text it last read or wrote and that text's SHA-256 (the hash of the file bytes, the same hash `index.json` stores).
 - A save sends the whole text with the base hash. A 10k-word chapter is about 60 KB.
 - The UI keeps one `EditorState` per Document opened in the window, so undo history survives switching Documents. Undo history holds only the writer's own edits. Reloads and merges from outside are applied as changes that are not added to history, with the cursor and history mapped through them.
+- A cached `EditorState` is always clean. Leaving a Document saves it first, and if that save fails the switch is refused and the Save failed dialog shows, as for a rename. The cache records the hash its text was read or saved at.
+- Returning to a cached Document calls `document_open(id)`, which reads the disk and sets a fresh base. If the returned hash differs from the cached hash, the file changed while the Document was not open, and the UI replaces the cached text with the disk text as a reload (out of history, cursor mapped) before the writer can type. So a cached text never pairs with a base it was not read from.
 
 ### Encoding envelope
 
@@ -67,7 +69,7 @@ An idle clean Document always shows saved.
 ### Save failures, closing and quitting
 
 - A failed save sets the failed state and shows the Save failed dialog once, with **Retry** and **Save a copy…** (a file dialog; the core writes the text to the chosen path). Auto-save keeps retrying on its normal schedule. The dialog shows again only after a success followed by a new failure.
-- Closing a window or quitting sends `flush_request` to each window. Each window saves its dirty Document and answers `flush_done`. If a save fails, that close or quit stops and the Save failed dialog shows with a third choice, **Close anyway**, which writes the unsaved text as a snapshot (reason `close-anyway`) and closes. If the Project folder can't be written, the snapshot goes to the app data `rescue/` folder instead.
+- Closing a window or quitting sends `flush_request` to each window. Each window saves its dirty Document and answers `flush_done`. If a save fails, that close or quit stops and the Save failed dialog shows with a third choice, **Close anyway**, which sends the unsaved text with `snapshot_write(id, text, CloseAnyway)` and closes once it succeeds. If `snapshot_write` fails too (Project folder and `rescue/` both unwritable), the window stays open and the dialog drops **Close anyway**, leaving **Retry** and **Save a copy…**. If the Project folder can't be written, the snapshot goes to the app data `rescue/` folder instead.
 - On open, the core removes leftover temp files that its own atomic writes left beside their targets.
 - There is no crash-recovery journal for typing in v0.1.0. Auto-save bounds the loss to about a second.
 
@@ -90,12 +92,12 @@ An idle clean Document always shows saved.
   - **Keep mine** writes the editor text over the disk.
   - **Use the outside version** reloads the disk text.
 
-  Whichever side loses is written as a snapshot (reason `outside-conflict`), so no text is lost. Auto-save pauses for that Document while the dialog is open. If the file changes again while the dialog is open, the dialog's outside side is updated in place; dialogs never stack. A compare view is later. The choice runs `document_resolve`.
+  Whichever side loses is written as a snapshot (reason `outside-conflict`), so no text is lost. Auto-save pauses for that Document while the dialog is open. If the file changes again while the dialog is open, the core sends `document_changed` as usual and the UI updates the dialog's outside side in place; dialogs never stack. A compare view is later. The choice runs `document_resolve` with the disk hash the dialog last showed. If the disk changed after that, `document_resolve` writes nothing and returns `Conflict` with the newer disk text, and the dialog updates.
 
 ### The open Document moved, renamed or deleted from outside
 
 - **Moved or renamed:** the binder updates (reconcile step 2 or 4), and the editor stays on the Item. Saves go by Item id, so they land at the new path.
-- **Deleted:** the Item joins `missing` (reconcile step 8). The core writes the base text, and the editor text when dirty, as a snapshot (reason `deleted`). The editor shows a missing-Document empty state with **Recreate file**, which writes the last text back at the old path; reconcile step 3 then returns the Item with its id and place. Lazuli never recreates the file on its own, so it doesn't fight git checkouts or sync tools.
+- **Deleted:** the Item joins `missing` (reconcile step 8). The core writes the base text as a snapshot (reason `deleted`) and sends `document_missing`. When the editor is dirty, the UI sends its text with `snapshot_write(id, text, Deleted)`. The editor shows a missing-Document empty state with **Recreate file**, which writes the last text back at the old path; reconcile step 3 then returns the Item with its id and place. Lazuli never recreates the file on its own, so it doesn't fight git checkouts or sync tools.
 - If the file comes back by itself, it is handled as an outside edit.
 
 ### Rename, move and trash with link rewrites
@@ -172,9 +174,10 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | | `item_trash(id)` | |
 | | `item_put_back(id)` | |
 | | `trash_empty()` | |
-| Document | `document_open(id)` | `{ text, hash }` or NotText |
+| Document | `document_open(id)` | `{ text, hash }` or NotText; sets the base from disk, also when returning to a cached Document |
 | | `document_save(id, base_hash, text)` | Saved `{hash}` / Unchanged / Merged `{text, hash}` / Conflict `{disk_text, disk_hash}` / Missing |
-| | `document_resolve(id, disk_hash, mine_text, choice: KeepMine \| UseDisk)` | `{ text, hash }` |
+| | `document_resolve(id, disk_hash, mine_text, choice: KeepMine \| UseDisk)` | Resolved `{ text, hash }` / Conflict `{disk_text, disk_hash}` when the disk changed after `disk_hash` |
+| | `snapshot_write(id, text, reason: CloseAnyway \| Deleted)` | — (snapshot of text only the UI holds; falls back to app data `rescue/`) |
 | | `document_recreate(id)` | `{ text, hash }` |
 | | `document_close()` | — (the window's open Document closes; opening another Document also drops the old base) |
 | | `attachment_add(bytes, ext)` | Project-relative link path (pasted images, if the build map keeps image paste in v0.1.0) |
@@ -185,7 +188,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | Event | When |
 |---|---|
 | `binder_changed { tree }` | after any reconcile or binder action; the whole tree |
-| `document_changed { id, text, hash }` | an outside change to the window's open Document |
+| `document_changed { id, text, hash }` | an outside change to the window's open Document; a clean editor reloads, a dirty one saves, an open conflict dialog updates its outside side |
 | `document_missing { id }` | the open Document vanished |
 | `prefs_changed { theme, zoom }` | to every window, after any window changes them |
 | `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder |
@@ -198,17 +201,18 @@ The Rust side handles New Project, Open Project and Open Recent (native dialogs,
 | Module | Job |
 |---|---|
 | `project` | create, open, close; `project.json`; format check and upgrade |
-| `binder` | the tree, ids, create, rename, move, trash, put back, empty; Trash origins |
+| `binder` | the tree, ids, create, rename, move, trash, put back, empty; Trash origins; Empty Trash also moves the Item's `.lazuli/notes/<id>.md` and snapshot folder to the system trash (v0.1.0 has no notes UI, so nothing else touches notes) |
 | `reconcile` | the nine steps for outside changes |
 | `index` | the hash cache |
-| `document` | read, save with base hash, encoding envelope, resolve, recreate |
+| `document` | read, save with base hash, encoding envelope, resolve, recreate, `save_copy` |
+| `attachments` | `attachment_add`: names and writes a pasted file in `Research/Attachments/` (only if the build map keeps image paste) |
 | `merge` | three-way line merge with the frontmatter as one hunk |
 | `links` | find and rewrite links for rename, move and Trash clash renames |
 | `names` | blocked names, clash suffixes |
 | `atomic` | temp file, fsync, persist, fsync the folder, clean up leftover temp files |
 | `watch` | debounced watcher, hash filter, poll fallback |
 | `journal` | the rename journal |
-| `snapshots` | automatic snapshots and their retention |
+| `snapshots` | automatic snapshots (from the core, and from `snapshot_write`), retention, the `rescue/` fallback |
 | `frontmatter` | split the block from the body (writer later) |
 | `app_state` | `state.json`: open Projects, restore state, prefs, recent Projects |
 | `events` | the `EventSink` trait |
@@ -228,6 +232,7 @@ The Rust side handles New Project, Open Project and Open Recent (native dialogs,
 | `trash <project> <item>` / `put-back <project> <item>` / `empty-trash <project>` | Trash |
 | `cat <project> <item>` | prints a Document's text and hash |
 | `save <project> <item> [--base <hash>]` | saves stdin as the Document's text; prints the save result |
+| `snapshot <project> <item> <reason>` | writes stdin as a snapshot with that reason |
 | `reconcile <project>` | prints what reconcile changed |
 | `watch <project>` | prints events as JSON lines until killed |
 | `save-loop <project> <item>` (hidden) | saves alternating texts forever, for the kill-mid-save test |
