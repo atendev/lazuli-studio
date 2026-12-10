@@ -53,7 +53,7 @@ test("scene break: a centred widget off the cursor line, the source stays in the
   expect(planOf("***\n\nend", 1)).not.toContain("0-3 widget scene");
 });
 
-test("tables, images, indented code and kept subtrees are skipped", () => {
-  const plan = planOf("| a | b |\n|---|---|\n| 1 | 2 |\n\n    code\n\nend");
-  expect(plan).toEqual([]);
+test("an indented code block is kept as source, not decorated as a block", () => {
+  const plan = planOf("    code\n\nend");
+  expect(plan).toEqual(["4-8 mark lp-kept"]);
 });

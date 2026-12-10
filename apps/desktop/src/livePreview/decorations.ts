@@ -4,6 +4,7 @@ import {
   Decoration,
   type DecorationSet,
   type EditorView,
+  hoverTooltip,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
@@ -56,18 +57,32 @@ class SceneBreakWidget extends WidgetType {
 const bulletWidget = new BulletWidget();
 const sceneWidget = new SceneBreakWidget();
 
-/** Subtrees v0.1.0 keeps as source. Slice 1 only skips them; the kept style is drawn in `kept.ts`. */
-export const KEPT_BLOCKS = new Set([
+/** Subtrees v0.1.0 keeps as written (partial rule): everything inside shows as source, and the hint hangs on them. */
+export const KEPT = new Set([
   "Table",
   "Image",
   "HTMLBlock",
+  "HTMLTag",
+  "Comment",
   "CommentBlock",
   "ProcessingInstruction",
   "CodeBlock",
   "LinkReference",
   "Annotation",
   "Footnote",
-  "Frontmatter",
+  "TaskMarker",
+]);
+
+/** Kept spans whose characters are all syntax, so they take the mono source style as a whole. */
+const KEPT_ALL_SOURCE = new Set([
+  "Image",
+  "HTMLBlock",
+  "HTMLTag",
+  "Comment",
+  "CommentBlock",
+  "ProcessingInstruction",
+  "LinkReference",
+  "TaskMarker",
 ]);
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -133,9 +148,42 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     if (end > from) out.push({ from, to: end, kind: "hide", cls: "" });
   };
 
+  const kept = (node: SyntaxNodeRef): void => {
+    const { name, from, to } = node;
+    if (to <= from) return;
+    const multiLine = doc.lineAt(from).number !== doc.lineAt(to).number;
+    out.push({ from, to, kind: "mark", cls: "lp-kept" });
+    if (name === "Annotation" || name === "Footnote") {
+      const marks = node.node.getChildren(
+        name === "Annotation" ? "AnnotationMark" : "FootnoteMark",
+      );
+      const open = marks[0];
+      const close = marks[1];
+      if (open && close) {
+        out.push({ from: open.from, to: open.to, kind: "mark", cls: "lp-kept-mark" });
+        out.push({ from: close.from, to: close.to, kind: "mark", cls: "lp-kept-mark" });
+        out.push({ from: open.to, to: close.from, kind: "mark", cls: "lp-kept-words" });
+      }
+    } else if (KEPT_ALL_SOURCE.has(name)) {
+      out.push({ from, to, kind: "mark", cls: "lp-kept-mark" });
+    }
+    if (name === "Table" || (multiLine && name === "Annotation")) {
+      const mono = name === "Table" ? " lp-source-mono" : "";
+      eachLine(from, to, (n, first, last) => {
+        const line = doc.line(n);
+        const cls = `lp-source-block${mono}${first ? " lp-source-first" : ""}${last ? " lp-source-last" : ""}`;
+        out.push({ from: line.from, to: line.from, kind: "line", cls });
+      });
+    }
+  };
+
   const enter = (node: SyntaxNodeRef): boolean | undefined => {
     const name = node.name;
-    if (KEPT_BLOCKS.has(name)) return false;
+    if (name === "Frontmatter") return false;
+    if (KEPT.has(name)) {
+      kept(node);
+      return false;
+    }
 
     const atx = /^ATXHeading([1-6])$/.exec(name);
     if (atx) {
@@ -176,6 +224,12 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
 
     if (name === "Blockquote") {
       quoteDepth++;
+      const head = doc.lineAt(node.from);
+      const callout = /^(?:>\s?)+(\[![^\]\n]*\])/.exec(head.text);
+      if (callout?.[1]) {
+        const from = head.from + callout[0].length - callout[1].length;
+        out.push({ from, to: from + callout[1].length, kind: "mark", cls: "lp-kept lp-kept-mark" });
+      }
       eachLine(node.from, node.to, (n) => {
         const line = doc.line(n);
         out.push({
@@ -406,3 +460,26 @@ export const decorationsPlugin = ViewPlugin.fromClass(
   },
   { decorations: (v) => v.decorations },
 );
+
+export const KEPT_HINT = "Kept as written. Lazuli does not render this yet.";
+
+/** The hover hint on a kept span. It reads the same plan the decorations come from, so the two never disagree. */
+export const keptHint = hoverTooltip((view, pos) => {
+  const line = view.state.doc.lineAt(pos);
+  const span = planDecorations(view.state, [{ from: line.from, to: line.to }]).find(
+    (p) =>
+      p.kind === "mark" && p.cls.split(" ").includes("lp-kept") && p.from <= pos && pos <= p.to,
+  );
+  if (!span) return null;
+  return {
+    pos: span.from,
+    end: span.to,
+    above: true,
+    create() {
+      const dom = document.createElement("div");
+      dom.className = "lp-kept-hint";
+      dom.textContent = KEPT_HINT;
+      return { dom };
+    },
+  };
+});
