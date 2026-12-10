@@ -210,6 +210,6 @@ fn a_killed_save_leaves_the_old_text_or_the_new_text() {
 fn save_loop_is_hidden_from_help() {
     let help = lazuli().arg("--help").output().unwrap();
     let help = String::from_utf8_lossy(&help.stdout);
-    assert!(help.contains("save"), "help lists no commands:\n{help}");
+    assert!(help.contains("snapshot"), "help lists no commands:\n{help}");
     assert!(!help.contains("save-loop"), "save-loop shows in help");
 }
