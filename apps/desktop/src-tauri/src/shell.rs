@@ -76,6 +76,8 @@ pub trait WindowHost: Send + Sync {
     /// that spot is off every monitor. `size` is the window's logical size. Hosts with no monitors to ask
     /// leave it be.
     fn restore_position(&self, _label: &str, _position: (i32, i32), _size: (u32, u32)) {}
+    /// Lets the webview load files under `root` (the open Project's images) through the asset protocol.
+    fn allow_project_assets(&self, _root: &Path) {}
 }
 
 /// The Empty Trash question, worded by ticket 016.
@@ -388,6 +390,7 @@ impl Shell {
             .and_then(|r| r.position)
             .map(|p| (p.x, p.y));
         let _ = lock(&self.state).note_opened(&path);
+        self.host.allow_project_assets(&path);
         let title = project.name();
 
         let mut inner = lock(&self.inner);
