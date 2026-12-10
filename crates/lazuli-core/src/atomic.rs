@@ -71,7 +71,7 @@ pub fn remove_leftovers(root: &Path) -> Result<Vec<PathBuf>, CoreError> {
     Ok(removed)
 }
 
-fn is_temp_name(name: &str) -> bool {
+pub(crate) fn is_temp_name(name: &str) -> bool {
     name.len() > TEMP_PREFIX.len() + TEMP_SUFFIX.len()
         && name.starts_with(TEMP_PREFIX)
         && name.ends_with(TEMP_SUFFIX)

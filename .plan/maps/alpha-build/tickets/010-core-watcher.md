@@ -26,5 +26,20 @@ Build `watch`: the debounced watcher, hash filter, poll fallback and the per-Pro
 
 ## Done when
 
-- [ ] `watch` module and the worker exist, and the focus-regain hash re-check is a core function the shell can call.
-- [ ] **Done test:** `lazuli watch` running in one shell prints JSON lines for a file edited, renamed and deleted from another shell, and prints nothing for a `lazuli save` of its own.
+- [x] `watch` module and the worker exist, and the focus-regain hash re-check is a core function the shell can call.
+- [x] **Done test:** `lazuli watch` running in one shell prints JSON lines for a file edited, renamed and deleted from another shell, and prints nothing for a `lazuli save` of its own.
+
+## Answer
+
+`watch` is in `lazuli-core` and `lazuli watch` is in the CLI.
+
+- `watch(project, sink, options)` runs a 200 ms debouncer (`notify-debouncer-full`) into one worker per Project. The worker merges what is queued and takes the Project lock, so a save never interleaves with a reconcile. It reloads `binder.json` when its content differs from memory (unparsable or missing keeps memory), runs `reconcile_with` the rename hints, and emits `binder_changed`, `document_missing` (after writing the `deleted` snapshot) and `document_changed` (once per base and disk hash). Temp files, `.lazuli/` except `binder.json` (sync-conflict copies stay), and `.git` are ignored.
+- Poll fallback: `force_poll`, or a failed recursive watcher, switches to `PollWatcher` every 2 s and logs it.
+- `Project::document_recheck` is the focus-regain core function. It leaves the base, so a dirty editor still merges. `WatchHandle::recheck` sends it through the worker's queue.
+- `lazuli watch <project> [--document X]` prints JSON lines (`outside_change` with the reconcile report, plus the events). `share_index` lets it tell another process's `lazuli save` from an edit, so a save prints nothing.
+- Tests: 17 in `lazuli-core/tests/watch.rs`, 4 in `lazuli-cli/tests/watch.rs`, written to the portability rules. Gates pass locally.
+- Excluded: `project.json` changes from outside (the architecture doc names no reaction); wiring `watch` into `open_project` and the focus-regain command is shell work.
+
+Report: [010-core-watcher-report.md](../assets/010-core-watcher-report.md).
+
+Timing: wall 12m, active 11m, user 0s, wait 0s, blocked 0s | setup 8m, implement 2m, audit 58s (2 rounds) | tools 66 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 142k | cost $2.57 sonnet-5-5 + $0.02 haiku-5-5
