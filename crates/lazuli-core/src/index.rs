@@ -66,6 +66,15 @@ impl Index {
         self.hashes.get(id).map(String::as_str)
     }
 
+    /// Whether some id has a hash here that differs from the one in `disk`, which holds what the files
+    /// hold now. An id `disk` lacks (its file is gone) or this index lacks (not recorded yet) is no
+    /// disagreement.
+    pub(crate) fn disagrees_with(&self, disk: &Index) -> bool {
+        disk.hashes
+            .iter()
+            .any(|(id, now)| self.hashes.get(id).is_some_and(|known| known != now))
+    }
+
     /// Records `hash` for `id`.
     pub fn set(&mut self, id: &str, hash: String) {
         self.hashes.insert(id.to_string(), hash);

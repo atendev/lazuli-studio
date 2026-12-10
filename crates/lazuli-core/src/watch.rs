@@ -25,7 +25,13 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+/// How long the worker waits, at most, for another process's `index.json` write to land behind its file
+/// write before it calls the difference an outside edit (only with [`WatchOptions::share_index`]).
+const INDEX_SETTLE: Duration = Duration::from_secs(1);
+/// How often the worker re-reads `index.json` while it waits.
+const INDEX_SETTLE_POLL: Duration = Duration::from_millis(20);
 
 /// How the Project's folder is watched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -305,6 +311,9 @@ impl Worker {
     }
 
     fn process(&mut self, work: &Work) {
+        if self.options.share_index && (work.reconcile || work.recheck) {
+            settle_shared_index(&self.project, INDEX_SETTLE, INDEX_SETTLE_POLL);
+        }
         let mut events = Vec::new();
         let mut report = None;
         {
@@ -352,6 +361,28 @@ impl Worker {
         for event in events {
             self.sink.emit(event);
         }
+    }
+}
+
+/// Gives another Lazuli process time to finish a save before its file is read as an outside edit.
+/// A save writes the file, then `index.json`, so for a moment the file's hash is ahead of the cache. This
+/// re-reads the cache from disk until no recorded hash differs from its file, or `limit` has passed. A
+/// real outside edit never touches the cache, so it is reported after `limit`. The lock is not held
+/// while waiting.
+fn settle_shared_index(project: &Mutex<Project>, limit: Duration, poll: Duration) {
+    let deadline = Instant::now() + limit;
+    loop {
+        {
+            let mut project = lock(project);
+            project.index_reload();
+            if !project.index_disagrees_with_disk() {
+                return;
+            }
+        }
+        if Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(poll);
     }
 }
 
@@ -459,6 +490,12 @@ fn relative(root: &Path, path: &Path) -> Option<String> {
 }
 
 impl Project {
+    /// Whether a file Item's bytes hash differently from the hash the cache records for it.
+    pub(crate) fn index_disagrees_with_disk(&self) -> bool {
+        self.index
+            .disagrees_with(&crate::index::Index::rebuild(&self.root, &self.binder))
+    }
+
     /// Replaces the hash cache with the one on disk, when there is one.
     pub(crate) fn index_reload(&mut self) {
         if let Some(index) = crate::index::Index::load(&self.lazuli_dir()) {
@@ -481,5 +518,89 @@ impl Project {
         }
         self.binder = parsed;
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::binder::{ItemKind, Parent, Section};
+    use crate::index::{hash_bytes, Index};
+    use crate::project::Registry;
+    use std::fs;
+
+    const MS: Parent = Parent::Section(Section::Manuscript);
+
+    /// A Project whose one Document `Chapter` is on disk with `one\n` and recorded in the cache.
+    fn project() -> (tempfile::TempDir, Arc<Mutex<Project>>, PathBuf, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Registry::default().create(dir.path(), "Novel").unwrap();
+        let node = project
+            .item_create(&MS, None, ItemKind::Document, Some("Chapter"))
+            .unwrap();
+        let file = project.root().join("Manuscript").join(&node.name);
+        fs::write(&file, "one\n").unwrap();
+        project.reconcile().unwrap();
+        (dir, Arc::new(Mutex::new(project)), file, node.id)
+    }
+
+    /// What another Lazuli process does after writing the file: record the new hash in `index.json`.
+    fn record(project: &Mutex<Project>, id: &str, bytes: &[u8]) {
+        let dir = lock(project).lazuli_dir();
+        let mut index = Index::load(&dir).unwrap();
+        index.set(id, hash_bytes(bytes));
+        index.save(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_ahead_of_the_cache_agrees_once_the_cache_lands() {
+        let (_dir, project, file, id) = project();
+        assert!(!lock(&project).index_disagrees_with_disk());
+
+        fs::write(&file, "two\n").unwrap();
+        assert!(lock(&project).index_disagrees_with_disk());
+
+        record(&project, &id, b"two\n");
+        let mut project = lock(&project);
+        assert!(project.index_disagrees_with_disk(), "memory is still stale");
+        project.index_reload();
+        assert!(!project.index_disagrees_with_disk());
+    }
+
+    #[test]
+    fn settling_waits_for_a_cache_write_that_lands_late() {
+        let (_dir, project, file, id) = project();
+        fs::write(&file, "two\n").unwrap();
+        let late = {
+            let project = Arc::clone(&project);
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(150));
+                record(&project, &id, b"two\n");
+            })
+        };
+        settle_shared_index(&project, Duration::from_secs(30), Duration::from_millis(5));
+        assert!(!lock(&project).index_disagrees_with_disk());
+        late.join().unwrap();
+
+        let report = lock(&project).reconcile().unwrap();
+        assert!(report.edited.is_empty(), "{report:?}");
+    }
+
+    #[test]
+    fn an_outside_edit_that_never_reaches_the_cache_is_still_an_edit() {
+        let (_dir, project, file, _id) = project();
+        fs::write(&file, "two\n").unwrap();
+        let started = Instant::now();
+        settle_shared_index(
+            &project,
+            Duration::from_millis(100),
+            Duration::from_millis(5),
+        );
+        assert!(started.elapsed() >= Duration::from_millis(100));
+
+        let mut project = lock(&project);
+        assert!(project.index_disagrees_with_disk());
+        let report = project.reconcile().unwrap();
+        assert_eq!(report.edited.len(), 1, "{report:?}");
     }
 }
