@@ -51,3 +51,5 @@ Screens mock built (light row, dark row) and published as a private artifact for
 ## Resolution
 
 Built the React app shell and the five screens as approved (start screen layout A). The main window shows the start screen or the empty shell (Binder, breadcrumb strip, editor area, status bar); `/about` shows the About content in a small Tauri window opened from Help > About Lazuli. Theme and zoom follow `prefs_get` and `prefs_changed` in every window. Tests: Vitest browser 49, Playwright mocked IPC 8, contrast script 12 plus a CI gate over 78 pairs. Audit: single seat (claude), round 1 DISAPPROVE 6, round 2 APPROVE 8. Not run: the manual check in the built app (no tauri-driver tools on this host). Report: [015-ui-shell-and-start-report.md](../assets/015-ui-shell-and-start-report.md).
+
+Timing: wall 24m, active 20m, user 0s, wait 3m, blocked 0s | setup 34s, implement 20m, audit 2m (2 rounds) | tools 110 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 149k | cost $4.30 sonnet-5-5 + $0.02 haiku-5-5
