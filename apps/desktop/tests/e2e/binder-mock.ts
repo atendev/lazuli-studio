@@ -10,12 +10,20 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
     type Node = { id: string; name: string; children: Node[] | null };
     type Parent = { section: "manuscript" | "research" | "trash" } | { item: string };
     const w = window as unknown as {
-      __lazuliMockIPC: (cb: (cmd: string, args: Record<string, unknown>) => unknown, o: object) => void;
+      __lazuliMockIPC: (
+        cb: (cmd: string, args: Record<string, unknown>) => unknown,
+        o: object,
+      ) => void;
       __lazuliEmit: (event: string, payload: unknown) => Promise<void>;
       __calls: { cmd: string; args: Record<string, unknown> }[];
       __push: () => void;
     };
-    const tree = { manuscript: [] as Node[], research: [] as Node[], trash: [] as Node[], missing: [] };
+    const tree = {
+      manuscript: [] as Node[],
+      research: [] as Node[],
+      trash: [] as Node[],
+      missing: [],
+    };
     const origins = new Map<string, { parent: Parent; index: number }>();
     let seq = 0;
     w.__calls = [];

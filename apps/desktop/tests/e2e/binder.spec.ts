@@ -12,9 +12,10 @@ const view = {
 };
 
 const row = (page: Page, name: string) =>
-  page.getByRole("treeitem", { name, exact: true }).or(
-    page.locator("[role=treeitem]", { hasText: name }),
-  ).first();
+  page
+    .getByRole("treeitem", { name, exact: true })
+    .or(page.locator("[role=treeitem]", { hasText: name }))
+    .first();
 
 async function addDocument(page: Page, section: string) {
   await page.getByRole("button", { name: `New in ${section}` }).click();
