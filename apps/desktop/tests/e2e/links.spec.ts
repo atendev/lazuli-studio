@@ -15,8 +15,8 @@ const view = {
         id: "part",
         name: "Part One",
         children: [
-          { id: "doc1", name: "Opening", children: null },
-          { id: "doc2", name: "Closing", children: null },
+          { id: "doc1", name: "Opening.md", children: null },
+          { id: "doc2", name: "Closing.md", children: null },
         ],
       },
     ],

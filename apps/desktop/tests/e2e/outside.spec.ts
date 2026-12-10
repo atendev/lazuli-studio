@@ -10,7 +10,7 @@ const view = {
   labels: [],
   statuses: [],
   tree: {
-    manuscript: [{ id: "doc1", name: "Chapter 3", children: null }],
+    manuscript: [{ id: "doc1", name: "Chapter 3.md", children: null }],
     research: [],
     trash: [],
     missing: [],

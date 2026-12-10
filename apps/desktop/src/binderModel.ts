@@ -22,7 +22,10 @@ const DOCUMENT_EXT = ".md";
 
 /** The core's rule: a Document is a file whose on-disk name ends in `.md` with something before it. */
 function isDocumentName(name: string): boolean {
-  return name.length > DOCUMENT_EXT.length && name.slice(-DOCUMENT_EXT.length).toLowerCase() === DOCUMENT_EXT;
+  return (
+    name.length > DOCUMENT_EXT.length &&
+    name.slice(-DOCUMENT_EXT.length).toLowerCase() === DOCUMENT_EXT
+  );
 }
 
 /** What an Item is. The core sends the on-disk name, so a Document's name ends in `.md`. */
