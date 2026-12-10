@@ -33,6 +33,10 @@ const gates: Step[] = [
     cmd: ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"],
   },
   { name: "cargo nextest", cmd: ["cargo", "nextest", "run", "--workspace"] },
+  {
+    name: "bindings.ts is current",
+    cmd: ["git", "diff", "--exit-code", "--", "apps/desktop/src/bindings.ts"],
+  },
   { name: "scripts tests", cmd: ["bun", "test", "scripts"] },
   { name: "tsc", cmd: ["bun", "run", "tsc"], cwd: desktop },
   {
