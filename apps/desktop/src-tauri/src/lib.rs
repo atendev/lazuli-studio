@@ -111,8 +111,15 @@ pub fn run() {
             shell.launch(path_argument(&args, &cwd));
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Lazuli");
+        .build(tauri::generate_context!())
+        .expect("error while building Lazuli")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                if let Some(shell) = app.try_state::<Arc<Shell>>() {
+                    shell.exit_requested();
+                }
+            }
+        });
 }
 
 #[cfg(test)]

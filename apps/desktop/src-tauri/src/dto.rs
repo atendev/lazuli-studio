@@ -8,7 +8,7 @@ use lazuli_core::CoreError;
 use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
 
-fn to_u32(value: usize) -> u32 {
+pub fn to_u32(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
 

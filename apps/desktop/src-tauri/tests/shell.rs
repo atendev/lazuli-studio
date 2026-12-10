@@ -333,6 +333,19 @@ fn quit_keeps_every_open_project_for_the_next_launch() {
 }
 
 #[test]
+fn an_exit_request_keeps_every_open_project_for_the_next_launch() {
+    let r = rig();
+    let a = make_project(r.work.path(), "A");
+    let b = make_project(r.work.path(), "B");
+    r.shell.launch(Some(a));
+    r.shell.second_launch(Some(b));
+    r.shell.exit_requested();
+    r.shell.window_closed("project-1");
+    r.shell.window_closed("project-2");
+    assert_eq!(open_list(r.data.path()).len(), 2);
+}
+
+#[test]
 fn project_close_frees_the_project_so_it_can_open_again() {
     let r = rig();
     let a = make_project(r.work.path(), "A");

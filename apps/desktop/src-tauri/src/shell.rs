@@ -294,8 +294,14 @@ impl Shell {
 
     /// Quit: every window goes and the open list stays as it is.
     pub fn quit(&self) {
-        lock(&self.inner).quitting = true;
+        self.exit_requested();
         self.host.exit();
+    }
+
+    /// The app is about to exit by any route (menu, signal, last window). Windows that
+    /// close from here on stay in the open list so they reopen next launch.
+    pub fn exit_requested(&self) {
+        lock(&self.inner).quitting = true;
     }
 
     /// The window's size changed (logical pixels). It is saved when the window closes.
@@ -434,7 +440,7 @@ impl Shell {
         let trasher = self.trasher.clone();
         self.with_project(
             window,
-            |p| p.trash_empty(trasher.as_ref()).map(|n| n as u32),
+            |p| p.trash_empty(trasher.as_ref()).map(crate::dto::to_u32),
             true,
         )
     }
