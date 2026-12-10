@@ -151,7 +151,13 @@ for (const [theme, pane] of [
     expectClose(ours.keptWords, mock.keptWords, ["color"]);
     expectClose(ours.highlight, mock.highlight, ["background"]);
     expect(ours.highlight.borderRadius).toBe("2px");
-    expectClose(ours.pill, mock.pill, ["color", "borderColor", "borderRadius", "fontSize", "paddingLeft"]);
+    expectClose(ours.pill, mock.pill, [
+      "color",
+      "borderColor",
+      "borderRadius",
+      "fontSize",
+      "paddingLeft",
+    ]);
     expect(ours.ext.textDecorationLine).toBe("underline");
     if (mock.ext) {
       expectClose(ours.ext, mock.ext, ["color", "textDecorationLine"]);

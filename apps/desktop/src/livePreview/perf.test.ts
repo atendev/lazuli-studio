@@ -25,7 +25,7 @@ const FORMS = [
   "a note%%kept words%% and a footnote^[kept footnote text] in the line",
 ];
 
-export function chapter(words: number): string {
+function chapter(words: number): string {
   const out: string[] = ["---", "title: Chapter", "tags: [a, b]", "---", ""];
   let count = 0;
   let n = 0;
@@ -42,6 +42,11 @@ export function chapter(words: number): string {
   }
   out.push("[r1]: https://example.com/ref", "");
   return out.join("\n");
+}
+
+/** Runs CodeMirror's layout read and write pass now, so the timing covers the render work and not the next frame. */
+function settle(view: EditorView): void {
+  (view as unknown as { measure(): void }).measure();
 }
 
 function mount(text: string): EditorView {
@@ -61,7 +66,22 @@ test("the fixture chapter is about 10k words and uses every form", () => {
   const words = text.split(/\s+/).length;
   expect(words).toBeGreaterThan(9_900);
   expect(words).toBeLessThan(13_000);
-  for (const needle of ["**", "~~", "<u>", "`", "](", "]: ", "==", "%%", "^[", "> ", "```", "***", "## ", "---"]) {
+  for (const needle of [
+    "**",
+    "~~",
+    "<u>",
+    "`",
+    "](",
+    "]: ",
+    "==",
+    "%%",
+    "^[",
+    "> ",
+    "```",
+    "***",
+    "## ",
+    "---",
+  ]) {
     expect(text).toContain(needle);
   }
 });
@@ -71,7 +91,7 @@ test("opening a 10k-word chapter with every form stays inside the render budget"
   const started = performance.now();
   const view = mount(text);
   ensureSyntaxTree(view.state, view.state.doc.length, 5000);
-  view.measure();
+  settle(view);
   const elapsed = performance.now() - started;
   expect(view.state.doc.toString()).toBe(text);
   expect(view.dom.querySelector(".lp-strong")).not.toBeNull();
@@ -89,7 +109,7 @@ test("scrolling through the chapter keeps every step inside the frame budget and
   for (let i = 1; i <= steps; i++) {
     const started = performance.now();
     scroller.scrollTop = ((scroller.scrollHeight - scroller.clientHeight) * i) / steps;
-    view.measure();
+    settle(view);
     costs.push(performance.now() - started);
     await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
   }
