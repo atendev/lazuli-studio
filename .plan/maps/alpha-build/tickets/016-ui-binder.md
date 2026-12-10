@@ -35,3 +35,5 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] The Binder shows the Manuscript, Research and Trash sections with icon and title rows only.
 - [ ] New Document, New Folder, rename, drag reorder, context menu, move to Trash, put back and the Empty Trash confirmation wording are built from the approved designs; the wording replaces the placeholder string in the native confirmation from ticket 013.
 - [ ] **Done test:** in the built app, a writer adds a Folder and two Documents, renames one, drags it into the Folder, trashes it, puts it back and empties the Trash, and the files on disk match what the Binder shows after each step.
+
+From 013: the native Empty Trash confirmation uses placeholder wording. Replace it with the designed wording.

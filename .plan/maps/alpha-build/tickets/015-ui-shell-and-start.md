@@ -39,3 +39,5 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] **Done test:** from the start screen a user creates a Project in a temp folder, the window title shows its name, the empty shell appears in both themes, and an `open failed` dialog appears for a plain folder (Playwright with mocked IPC, plus a manual check in the built app).
 
 From 012: the UI must call `window_project` and `launch_report` on load. Ticket 032 adds the open-failed message for a failed second launch.
+
+From 013: listen for `menu`, `new_project_requested`, `open_failed`, `project_attached` and `action_failed`, and build About and the New Project name dialog.

@@ -25,3 +25,5 @@ Wire the document commands, watcher events and the close and quit flush into the
 - [ ] All document commands from the architecture table exist except `attachment_add`, which is out of v0.1.0.
 - [ ] `flush_request` and `flush_done` run before every window close and before quit.
 - [ ] **Done test:** with the built app on a virtual display and a test Project, a script edits a file from outside, and the shell logs one `document_changed` for the open Document and none for the app's own save.
+
+From 010: wire `watch` and `Project::document_recheck` (through `WatchHandle::recheck`) into `open_project` and the window-focus command. `lazuli watch` already shows the event shapes.
