@@ -33,6 +33,8 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Core foundations](./tickets/003-core-foundations.md) — `error`, `events`, `names`, `atomic` and `frontmatter` are in `lazuli-core`. `fold` uses std case mapping run until stable, not the `caseless` crate, whose Unicode tables lag. Control characters are blocked as well. `CoreError::exit_code()` is added for the CLI.
 - [Core project and app state](./tickets/004-core-project-and-app-state.md) — project (create/open/close/format check/upgrade with backup and rollback, registry by canonical path, AlreadyOpen as an Ok result) and app_state are in lazuli-core; `lazuli new` and `lazuli tree` exist; usage errors now exit 1.
 - [Core binder](./tickets/005-core-binder.md) — `binder` and `index` modules, typed `BinderChanged.tree`, and the CLI `add`, `tree`, `rename`, `move`, `trash`, `put-back` and `empty-trash`. An insta snapshot checks the Done scenario against the disk. Empty Trash keeps the tree pruned if `binder.json` cannot be written, because system-trash moves cannot be undone.
+- [Core document save](./tickets/007-core-document-save.md) — `document` has open, the encoding envelope, save with a base hash, `save_copy` and the CLI `cat` and `save`. Text equal to the disk text writes nothing, so an unedited mixed-ending file is never rewritten. The merge branch is a stub `Conflict`, and `Merged` is declared for ticket 008.
+- [Core reconcile](./tickets/006-core-reconcile.md) — a missing Item has no kind, so step 3 matches by path alone and step 5 infers a Folder from another missing Item's parent. A second run reports nothing because reconcile refreshes hashes of edited files. Unknown binder keys survive going missing. Biome skips `fixtures/`.
 
 ## Not yet specified
 
