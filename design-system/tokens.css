@@ -139,6 +139,7 @@
 
   --lz-selection-text: rgba(58, 98, 212, 0.22);
   --lz-highlight-search: rgba(229, 180, 84, 0.45);
+  --lz-highlight-mark: rgba(246, 222, 92, 0.45);
 
   --lz-shadow-sm: 0 1px 2px rgba(16, 20, 28, 0.06);
   --lz-shadow-md: 0 4px 12px rgba(16, 20, 28, 0.08), 0 1px 3px rgba(16, 20, 28, 0.06);
@@ -185,6 +186,7 @@
 
     --lz-selection-text: rgba(138, 166, 245, 0.28);
     --lz-highlight-search: rgba(229, 180, 84, 0.35);
+    --lz-highlight-mark: rgba(232, 204, 74, 0.24);
 
     --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -231,6 +233,7 @@
 
   --lz-selection-text: rgba(138, 166, 245, 0.28);
   --lz-highlight-search: rgba(229, 180, 84, 0.35);
+  --lz-highlight-mark: rgba(232, 204, 74, 0.24);
 
   --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);

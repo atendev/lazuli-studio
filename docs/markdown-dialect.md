@@ -36,12 +36,13 @@ v0.1.0 column: **yes** means the v0.1.0 editor renders it in live preview and ha
 | Link to a Document, name shared | `[[Folder/Name]]`: the shortest path ending that is unique in the Project (see [Links](#links-between-documents)) | longer path endings, full paths from the Project folder | internal link (see Open checks) | yes |
 | Block link | not written in v0.1.0 | `[[Name#^id]]` and ` ^id` block ids | internal link | kept: the link renders and opens the Document, without jumping to the block; a ` ^id` at the end of a paragraph shows as source |
 | External link | `[text](https://…)` | bare URLs, `<https://…>` | link | yes |
-| Image | `![[file.png]]`, `![[file.png\|400]]` for width | `![alt](path)`, `![alt\|400](path)` | embedded image | yes |
+| Image | `![[file.png]]`, `![[file.png\|400]]` for width | `![alt](path)`, `![alt\|400](path)` | embedded image | yes, for image files in the Project; a missing file or a remote `https://` image is kept, shown as source (see [Live preview](#live-preview-in-v010)) |
 | Other embeds | not written | `![[Note]]`, `![[file.pdf]]`, any embed whose target is not an image file | embed | kept, shown as source |
 | Footnote | `^[note text]` inline at the anchor (form to confirm, see Open checks) | `[^id]` with `[^id]: text` anywhere in the Document | footnote in Reading view; source in Live Preview | kept, shown as source (marker and definition lines) |
-| Annotation | `%%note%%` | multi-line `%%` blocks | hidden in Reading view, shown while editing | kept, shown as source |
+| Annotation | `%%note%%` | multi-line `%%` blocks | hidden in Reading view, shown while editing | kept, shown as source; only a closed `%%…%%` pair counts (see [Live preview](#live-preview-in-v010)) |
 | Annotation colour (ext) | `%%🔵 note%%`; block form opens with `%%🔵` on its own line | | emoji visible while editing | kept, shown as source |
 | Comment (ext) | `==anchor==%%note%%`, coloured `==🔵anchor==%%note%%` | | anchor highlighted; note hidden in Reading view | kept: the anchor renders as a highlight (as the two highlight rows say) and the `%%note%%` shows as source |
+| Table | not written | GFM pipe tables | table | kept, shown as a source block |
 | Named styles | built-in styles only, written as the Markdown above | | as above | yes (built-in only) |
 | Frontmatter | owned by the project format ticket | | Properties | kept |
 
@@ -56,6 +57,47 @@ Some kept forms are built from forms v0.1.0 renders. v0.1.0 renders the part it 
 - **Block link.** `[[Name#^id]]` renders as a link and opens the Document at its top.
 
 Nesting follows one rule. A rendered form inside a kept form shows as source, because the kept form's whole span is source: `%%a **bold** note%%` shows every character. A kept form inside a rendered form shows as source inside the rendered form: `**bold ^[note]**` renders bold, with `^[note]` as plain characters. Saving never changes either.
+
+## Live preview in v0.1.0
+
+Decided in the Live preview scope ticket (`.plan/maps/alpha-planning/tickets/014-live-preview-scope-v010.md`), 2026-12-09. The editor is CodeMirror 6 live preview: the editor's document is the file's text, and rendering only decorates it. How each part looks is in `design-system/components.md` under Editor. The approved mock is `.plan/maps/alpha-planning/assets/014-live-preview-mock.html`.
+
+### The partial rule
+
+These rules decide what renders and what shows as source, for every form in this page and every form it does not list:
+
+1. **Whole constructs only.** A construct renders only if v0.1.0 recognises the whole construct, judged on the parse tree and never on a guess. When the parse is ambiguous, the span shows as source.
+2. **Known part renders, extra characters stay.** A kept form that is a rendered construct plus extra characters renders as that construct, and the extra characters show as source in place: `==🔵x==`, `- [ ] x`, `> [!note] title`.
+3. **Inside a kept span, everything is source.** That includes syntax that would render elsewhere.
+4. **A kept form inside a rendered construct** shows as source inside it.
+5. **Only rendered markers hide.** Hiding at the cursor applies to the markers of rendered constructs: inline marks per element, line marks per line. Source text never hides.
+6. **The cursor never moves other lines.** The cursor may change only which markers hide. It never changes the layout of another line, so nothing on the page jumps while the writer types or moves.
+7. **An embed is its own construct,** not a link with a `!`. A non-image embed shows whole as source.
+8. **Unedited saves are byte-identical.** Rendering never changes the file.
+
+Hovering a kept span shows a short tooltip: "Kept as written. Lazuli does not render this yet." Frontmatter does not get it.
+
+### Forms in detail
+
+- **Lists.** Off the cursor line, `-`, `*` and `+` show as a bullet. Numbers show exactly as written and are never renumbered, since the number is text in the file. Each level gets a hanging indent, and continuation lines align under the item text. Commands: toggle bullet list, toggle numbered list, Enter continues the list (Enter on an empty item ends it), Tab and Shift-Tab indent and outdent. Tab writes the indentation the Document already uses, taken from its first indented list line, and a tab character when there is none. Existing lines are never re-indented.
+- **Images.** An image file in the Project renders as a block under its line, at the `|N` width capped at the text column. With the cursor on the line, the source shows and the image keeps its place and height. A missing file shows as source with the missing-link style. A remote `https://` image shows as source: v0.1.0 fetches nothing from the network for a Document.
+- **`%%` Annotations.** Only a closed `%%…%%` pair counts. An unclosed `%%` is plain text, so typing `%%` never turns the rest of the Document into source. This differs from Obsidian, which comments out to the end of the file; it changes only the display. A closed multi-line block shows whole as a source block.
+- **Tables** show as a source block. Rendering them is later.
+
+| Form | v0.1.0 |
+|---|---|
+| Fenced code block | renders as code; the fence lines show while the cursor is inside; no command |
+| Indented code block | kept, shown as source in the manuscript text style (CommonMark would make it code; indented prose from imports is common in manuscripts) |
+| Math `$x$`, `$$` blocks | kept, shown as source (blocks as a source block) |
+| Tags `#tag` | kept, shown as source |
+| Inline HTML other than `<u>` and `<mark>`, HTML blocks, HTML comments | kept, shown as source |
+| Hard line break (two trailing spaces, trailing `\`) | the break shows; a trailing `\` stays visible |
+| Backslash escape `\*` | the character renders as text; the `\` hides off the cursor like a marker |
+| Setext heading | the text renders as a heading; the `===` or `---` line stays visible as a marker |
+| Reference link `[text][id]` | renders as a link; the `[id]: url` definition line shows as source |
+| Bare URL, `<https://…>` | renders as a link |
+| Link to a missing Document | renders in the missing-link style; clicking shows a status message |
+| Frontmatter | a "Properties" pill; clicking it or moving the cursor into it shows the YAML as source; no form editor |
 
 ## Palette
 
