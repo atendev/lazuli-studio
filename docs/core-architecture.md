@@ -163,7 +163,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 |---|---|---|
 | App | `project_create(parent_dir, name)` | ProjectView |
 | | `project_open(path)` | ProjectView (binder tree, restore state) |
-| | `project_close()` | |
+| | `project_close()` | — (a forced close with no flush; the UI calls it after its own Close) |
 | | `recent_projects()` | paths |
 | | `prefs_get()` / `prefs_set(theme?, zoom?)` | prefs |
 | | `restore_state_set(openItem?, cursor?, scroll?, expanded?, binderWidth?)` | — (the UI sends it debounced, about every 2 s, and on close; the Rust side saves window size) |
@@ -182,6 +182,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | | `document_close()` | — (the window's open Document closes; opening another Document also drops the old base) |
 | | `attachment_add(bytes, ext)` | Project-relative link path (pasted images, if the build map keeps image paste in v0.1.0) |
 | | `save_copy(text, dest_path)` | |
+| Flush | `flush_done(token, ok)` | — (the window's answer to `flush_request`; `ok: false` stops the close or quit) |
 
 ### Events (core or shell → window)
 
@@ -193,6 +194,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | `prefs_changed { theme, zoom }` | to every window, after any window changes them |
 | `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder |
 | `flush_request { token }` | before a close or quit; the UI saves and answers `flush_done(token, ok)` |
+| `flush_timed_out` | the window gave no `flush_done` within 10 s; the close or quit stopped, and the UI starts the Save failed path |
 
 The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project picked a folder; the UI asks for the name, then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
 
