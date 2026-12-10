@@ -28,24 +28,10 @@ Build `reconcile`: the nine steps for outside changes to the Project, run on ope
 - [ ] `reconcile` runs on `project_open` and returns a change report, and `lazuli reconcile <project>` prints it.
 - [ ] **Done test:** a CLI scenario renames a file and edits another with a plain `mv` and `sed` while Lazuli is closed, then `lazuli tree` shows the renamed Item with its old id and the report names both changes.
 
-## Handoff
+## Answer
 
-Branch `t3/alpha-build-core-reconcile`. Audit round: 0 (no council run yet). Context limit hit at about 153k, so this is a clean split.
+`reconcile` is in `lazuli-core` with all nine steps: `Project::reconcile()`, `reconcile_with(&[RenameHint])` for step 2 (the watcher), and `open_report()`, which `project_open` fills on every open. The report (`ReconcileReport`: added, renamed, returned, recreated, missing, edited, binder_changed) comes back from `lazuli reconcile <project>` as text or `--json`. The Done test is an assert_cmd scenario that runs a real `mv` and `sed -i` on a closed Project, then checks that the report names both and `tree` shows the renamed Item with its old id. There are 30 integration tests (one per step, a damaged `index.json`, the `fixtures/obsidian-renamed/` Project), and a proptest checks that a second run reports nothing, `binder.json` and `index.json` bytes stay equal, and everything else under `.lazuli/` is untouched.
 
-**Done (wip commit):**
-- `crates/lazuli-core/src/reconcile.rs`: all nine steps. `Project::reconcile()`, `reconcile_with(&[RenameHint])` (step 2), `open_report()`. Report type `ReconcileReport` (added, renamed, returned, recreated, missing, edited, binder_changed) plus `Change`, `Renamed`.
-- Wired: `pub mod reconcile` in `lib.rs`; `Project.report` field and the call in `Registry::open_with` (`project.rs`); `all_ids`, `write_binder`, `write_index` made `pub(crate)` in `binder.rs`.
-- `crates/lazuli-core/tests/reconcile.rs`: 29 integration tests. Fixture `fixtures/obsidian-renamed/` (hand-written, README line added).
-- Result so far: 128 of 131 tests pass at first run. 18 not run because nextest stopped on the first failures. Use `--no-fail-fast`.
+Decisions: a missing Item has no kind, so step 3 matches by path alone and step 5 infers a Folder from another missing Item's parent; a Folder "had text" when `index.json` holds a hash under its id; reconcile refreshes the hash of edited files and reports them in `edited`, so a second run is empty; unknown binder keys ride into `missing` and back on return; Biome skips `fixtures/`. 170 workspace tests pass; fmt, clippy and the local `bun run ci` are clean. Report: [006 report](../assets/006-core-reconcile-report.md).
 
-**Left, in order:**
-1. Fix 3 failing tests. Cause is the test helper, not the code. `add_doc` writes text after `item_create`, so `index.json` holds the hash of empty text. A later rename then looks edited and misses step 4. Fix: add a `settle()` helper that opens and closes the Project once (reconcile refreshes the hash and reports an edit), and call it after `project.close()` in the failing tests: `a_folder_renamed_while_closed...`, `a_move_to_another_folder...`, `a_move_to_another_section...`. Re-check the 18 unrun tests with `cargo nextest run -p lazuli-core --no-fail-fast`.
-2. Remove dead fields `parent` and `section` on `DiskEntry` (clippy `-D warnings`).
-3. proptest `crates/lazuli-core/tests/reconcile_prop.rs`: random outside ops on a closed Project (create, delete, rename, edit, mkdir), then reconcile twice. Second report must be empty and `binder.json` bytes equal. Everything under `.lazuli/` except `binder.json` and `index.json` must be byte-identical (plant a `notes/<id>.md` and a snapshot).
-4. CLI: `lazuli reconcile <project>` in `crates/lazuli-cli/src/main.rs` printing `project.open_report()` (text and `--json`). assert_cmd test in `crates/lazuli-cli/tests/reconcile.rs`, the Done test: `mv` a file, `sed -i` another, then `tree --json` shows the old id at the new name and the report names both.
-5. `LAZULI_BROWSER=chromium bun run ci` (or at least cargo fmt, clippy, nextest). Format with `cargo fmt`.
-6. Council audit (read `~/.claude/skills/council-audit/SKILL.md`), up to five rounds. Then the report `.plan/maps/alpha-build/assets/006-core-reconcile-report.md` (no unslop), wf-time close, resolution (`## Answer`, delete this Handoff section), commit, push the branch without force, return DONE.
-
-**Decisions to put in the report:** missing Items have no kind field, so step 3 matches by path alone and step 5 guesses Folder from another missing item's parent; a Folder "had text" when `index.json` holds a hash under its id; reconcile refreshes the index hash of edited files and reports them in `edited`, so a second run is empty; the Folder text file is skipped unless a binder node holds that path; ties in end-appended entries sort by case-folded name.
-
-**Read first:** `reconcile.rs`, `tests/reconcile.rs`, `docs/project-format.md` lines 155 to 175.
+Timing: wall 14m, active 14m, user 0s, wait 0s, blocked 0s | implement 11m, audit 1m (2 rounds) | tools 66 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $2.83 sonnet-5-5 + $0.01 haiku-5-5
