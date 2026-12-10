@@ -61,13 +61,11 @@ test("folderIds and isWithin walk every section", () => {
 
 test("renameProblem names each blocked character and a case-only clash", () => {
   const siblings = [doc("a", "Chapter 1"), doc("b", "Chapter 2")];
-  expect(renameProblem(siblings, "b", "a:b", "document")).toBe(
-    "A name can't contain : so choose another.",
-  );
-  expect(renameProblem(siblings, "b", "chapter 1", "document")).toBe("Name is already used here.");
-  expect(renameProblem(siblings, "b", "Chapter 2", "document")).toBeNull();
-  expect(renameProblem(siblings, "b", "CHAPTER 2", "document")).toBeNull();
-  expect(renameProblem(siblings, "b", "  ", "document")).toContain("empty");
+  expect(renameProblem(siblings, "b", "a:b")).toBe("A name can't contain : so choose another.");
+  expect(renameProblem(siblings, "b", "chapter 1")).toBe("Name is already used here.");
+  expect(renameProblem(siblings, "b", "Chapter 2")).toBeNull();
+  expect(renameProblem(siblings, "b", "CHAPTER 2")).toBeNull();
+  expect(renameProblem(siblings, "b", "  ")).toContain("empty");
 });
 
 test("dropTarget gives the final index for a move inside one parent", () => {

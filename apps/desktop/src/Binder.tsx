@@ -90,7 +90,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   const hint = (() => {
     const row = rows.find((r) => r.node.id === renaming);
     return row && draft !== row.node.name
-      ? renameProblem(siblingsOf(row), row.node.id, draft, row.kind)
+      ? renameProblem(siblingsOf(row), row.node.id, draft)
       : null;
   })();
 
@@ -103,8 +103,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   function commitRename(row: Row) {
     const name = draft.trim();
     setRenaming(null);
-    if (name === row.node.name || renameProblem(siblingsOf(row), row.node.id, name, row.kind))
-      return;
+    if (name === row.node.name || renameProblem(siblingsOf(row), row.node.id, name)) return;
     void act(() => api.rename(row.node.id, name));
   }
 

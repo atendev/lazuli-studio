@@ -29,11 +29,6 @@ export function kindOf(node: NodeDto): RowKind {
   return "other";
 }
 
-/** Files the editor cannot open as text. */
-export function isOpenable(kind: RowKind): boolean {
-  return kind === "document";
-}
-
 /** The rows the tree shows, in order, hiding the children of Folders that are not expanded. */
 export function visibleRows(tree: BinderDto, expanded: ReadonlySet<string>): Row[] {
   const out: Row[] = [];
@@ -91,19 +86,13 @@ export function folderIds(tree: BinderDto): string[] {
 }
 
 /** Why `name` cannot rename Item `id`, or null. Names are compared with case folded, as on disk. */
-export function renameProblem(
-  siblings: NodeDto[],
-  id: string,
-  name: string,
-  kind: RowKind,
-): string | null {
+export function renameProblem(siblings: NodeDto[], id: string, name: string): string | null {
   const trimmed = name.trim();
   if (trimmed.length === 0) return "A name can't be empty so choose another.";
   const blocked = blockedNameReason(trimmed);
   if (blocked) return blocked;
   const key = trimmed.toLowerCase();
   const clash = siblings.some((s) => s.id !== id && s.name.toLowerCase() === key);
-  void kind;
   return clash ? "Name is already used here." : null;
 }
 
