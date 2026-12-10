@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["010"]
 assets: []
+claimed_by: wfm-alpha-build-master-1796896611
+claimed_at: 2026-12-10T09:58:00Z
 ---
 
 ## Question
