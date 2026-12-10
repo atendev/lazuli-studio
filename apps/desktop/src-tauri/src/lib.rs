@@ -6,13 +6,15 @@ pub mod host;
 pub mod menu;
 pub mod native_menu;
 pub mod shell;
+#[cfg(unix)]
+pub mod signals;
 
 use host::{
     ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
     MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, ProjectChanged,
     ProjectFileInvalid, TauriHost,
 };
-use shell::Shell;
+use shell::{ExitDecision, Shell};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{Manager, WindowEvent};
@@ -162,6 +164,10 @@ pub fn run() {
                 Arc::new(lazuli_core::binder::SystemTrash),
             ));
             app.manage(shell.clone());
+            #[cfg(unix)]
+            if let Err(err) = signals::install(shell.clone()) {
+                eprintln!("could not watch SIGTERM: {err}");
+            }
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir()
                 .map(|p| p.to_string_lossy().into_owned())
@@ -174,9 +180,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Lazuli")
         .run(|app, event| {
-            if let tauri::RunEvent::ExitRequested { .. } = event {
+            if let tauri::RunEvent::ExitRequested { code, api, .. } = event {
                 if let Some(shell) = app.try_state::<Arc<Shell>>() {
-                    shell.exit_requested();
+                    let windows_open = !app.webview_windows().is_empty();
+                    if shell.exit_request(code, windows_open) == ExitDecision::Deferred {
+                        api.prevent_exit();
+                    }
                 }
             }
         });
