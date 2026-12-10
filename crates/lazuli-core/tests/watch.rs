@@ -356,6 +356,15 @@ fn saves_interleaved_with_outside_renames_never_corrupt_the_binder_or_drop_an_ev
     assert_eq!(on_disk, project.binder_get());
     assert!(project.reconcile().unwrap().is_empty());
     assert_eq!(project.binder_get().manuscript.len(), 1);
+    // No save recreated a stale path: the folder holds the one file, under its last name. A dropped
+    // rename would leave the binder on an earlier name, which the wait above rules out.
+    let files: Vec<String> = fs::read_dir(&manuscript)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(files, vec![last], "{files:?}");
+    drop(project);
+    assert!(r.binder_events() > 0);
 }
 
 #[test]
