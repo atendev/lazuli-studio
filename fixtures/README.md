@@ -6,3 +6,4 @@ Test inputs shared by the core, the CLI and the UI. The rules:
 - A golden is a file Obsidian wrote or rendered. Recapture goldens by hand, in Obsidian, when the format changes. Never regenerate them with a script.
 - The 10k-word chapter used for performance and save tests is generated at test time. It is not stored here.
 - A test copies a fixture into a temp folder and works on the copy. No test ever writes to `fixtures/`.
+- `obsidian-renamed/` is a Project as Obsidian leaves it after a writer renamed `Part 1` to `Act One`, renamed `Epilogue.md`, rewrote the frontmatter of `Chapter 2.md` in the Properties panel and deleted `Chapter 3.md`, all while Lazuli was closed. Its `.lazuli/` files describe the state before those changes. The reconcile tests expect the result in `crates/lazuli-core/tests/reconcile.rs`.

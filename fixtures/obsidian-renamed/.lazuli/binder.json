@@ -1,0 +1,19 @@
+{
+  "manuscript": [
+    {
+      "id": "01JFRECON00000000000PART01",
+      "name": "Part 1",
+      "children": [
+        { "id": "01JFRECON00000000000CHAP01", "name": "Chapter 1.md" },
+        { "id": "01JFRECON00000000000CHAP02", "name": "Chapter 2.md" },
+        { "id": "01JFRECON00000000000CHAP03", "name": "Chapter 3.md" }
+      ]
+    },
+    { "id": "01JFRECON0000000000000EPI1", "name": "Epilogue.md" }
+  ],
+  "research": [
+    { "id": "01JFRECON0000000000000PAR1", "name": "Paris.md" }
+  ],
+  "trash": [],
+  "missing": []
+}

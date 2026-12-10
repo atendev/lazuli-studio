@@ -9,6 +9,7 @@ pub mod frontmatter;
 pub mod index;
 pub mod names;
 pub mod project;
+pub mod reconcile;
 
 pub use error::CoreError;
 pub use events::{Event, EventSink};

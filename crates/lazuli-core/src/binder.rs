@@ -256,7 +256,7 @@ impl Binder {
         }
     }
 
-    fn all_ids(&self) -> Vec<String> {
+    pub(crate) fn all_ids(&self) -> Vec<String> {
         let mut ids = Vec::new();
         for section in Section::ALL {
             for node in self.list(section) {
@@ -877,7 +877,7 @@ impl Project {
         }
     }
 
-    fn write_binder(&self) -> Result<(), CoreError> {
+    pub(crate) fn write_binder(&self) -> Result<(), CoreError> {
         let mut text = serde_json::to_string_pretty(&self.binder).map_err(|e| CoreError::Io {
             message: e.to_string(),
         })?;
@@ -885,7 +885,7 @@ impl Project {
         atomic::write(&self.lazuli_dir().join(BINDER_FILE), text.as_bytes())
     }
 
-    fn write_index(&self) {
+    pub(crate) fn write_index(&self) {
         let _ = self.index.save(&self.lazuli_dir());
     }
 }
