@@ -184,3 +184,77 @@ test("a close with a failed save still writes the state and answers not ok", asy
     expect.objectContaining({ openItem: "a" }),
   );
 });
+
+const longText = Array.from({ length: 300 }, (_, i) => `line ${i}`).join("\n");
+
+test("opening a Folder sends one restore_state_set with the expanded Folders after a pause", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([folder("f", "F", [doc("b", "B")])]), { expanded: [] })}
+      binderHidden={false}
+    />,
+  );
+  await row("F").click();
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(row("F")).toHaveAttribute("aria-expanded", "true");
+  await vi.waitFor(
+    () => expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ expanded: ["f"] }),
+    { timeout: 5000 },
+  );
+  expect(fake.commands.restoreStateSet).toHaveBeenCalledTimes(1);
+});
+
+test("scrolling the editor sends the scroll position after a pause", async () => {
+  fake.commands.documentOpen.mockResolvedValue({ text: longText, hash: "h-long" });
+  await render(
+    <div style={{ height: 400 }}>
+      <ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />
+    </div>,
+  );
+  await row("A").click();
+  await vi.waitFor(() =>
+    expect(document.querySelector(".cm-content")?.textContent ?? "").toContain("line 1"),
+  );
+  const scroller = document.querySelector<HTMLElement>(".cm-scroller");
+  expect(scroller).not.toBeNull();
+  await vi.waitFor(() => expect(fake.commands.restoreStateSet).toHaveBeenCalled(), {
+    timeout: 5000,
+  });
+  fake.commands.restoreStateSet.mockClear();
+  (scroller as HTMLElement).scrollTop = 400;
+  await vi.waitFor(
+    () =>
+      expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scroll: expect.any(Number) }),
+      ),
+    { timeout: 5000 },
+  );
+  const patch = fake.commands.restoreStateSet.mock.calls.at(-1)?.[0] ?? {};
+  expect(patch.scroll).toBeGreaterThan(0);
+});
+
+test("reopening restores the scroll, the expanded Folders and the Binder width", async () => {
+  fake.commands.documentOpen.mockResolvedValue({ text: longText, hash: "h-long" });
+  await render(
+    <div style={{ height: 400 }}>
+      <ProjectWindow
+        view={project(tree([folder("f", "F", [doc("b", "B")])]), {
+          openItem: "b",
+          cursor: 0,
+          scroll: 300,
+          expanded: ["f"],
+          binderWidth: 333,
+        })}
+        binderHidden={false}
+      />
+    </div>,
+  );
+  await expect.element(row("F")).toHaveAttribute("aria-expanded", "true");
+  await expect
+    .element(page.getByRole("separator", { name: "Resize Binder" }))
+    .toHaveAttribute("aria-valuenow", "333");
+  await vi.waitFor(() => {
+    const top = document.querySelector<HTMLElement>(".cm-scroller")?.scrollTop ?? 0;
+    expect(top).toBeGreaterThan(0);
+  });
+});
