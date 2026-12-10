@@ -180,7 +180,7 @@ fn raw_snapshot(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
                 .strip_prefix(base)
                 .unwrap()
                 .to_string_lossy()
-                .into_owned();
+                .replace('\\', "/");
             out.push((rel, fs::read(&path).unwrap()));
         }
     }
