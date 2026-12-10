@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 use lazuli_core::binder::{Binder, DirTrash, ItemKind, Node, Section, SystemTrash, Trasher};
 use lazuli_core::document::SaveOutcome;
 use lazuli_core::project::{OpenOutcome, Project, Registry};
+use lazuli_core::reconcile::ReconcileReport;
 use lazuli_core::CoreError;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -52,6 +53,8 @@ enum Command {
         #[arg(long)]
         index: Option<usize>,
     },
+    /// Open a Project and print what changed on disk while Lazuli was closed.
+    Reconcile { project: PathBuf },
     /// Move an Item to the Trash.
     Trash { project: PathBuf, item: String },
     /// Put an Item in the Trash back where it came from.
@@ -118,6 +121,15 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
                 print_json(&tree)?;
             } else {
                 print!("{}", tree_text(&tree));
+            }
+        }
+        Command::Reconcile { project } => {
+            let project = open(&registry, project)?;
+            let changes = project.open_report();
+            if cli.json {
+                print_json(changes)?;
+            } else {
+                print!("{}", reconcile_text(changes));
             }
         }
         Command::Add {
@@ -268,6 +280,33 @@ fn report(cli: &Cli, json: &serde_json::Value, text: &str) -> Result<(), CoreErr
 fn report_item(cli: &Cli, project: &Project, id: &str) -> Result<(), CoreError> {
     let path = project.item_path(id)?;
     report(cli, &serde_json::json!({ "id": id, "path": path }), &path)
+}
+
+/// The report as one line per change, or a single line when nothing changed.
+fn reconcile_text(report: &ReconcileReport) -> String {
+    if report.is_empty() {
+        return "No outside changes\n".to_string();
+    }
+    let mut out = String::new();
+    for c in &report.added {
+        out.push_str(&format!("added    {} ({})\n", c.path, c.id));
+    }
+    for r in &report.renamed {
+        out.push_str(&format!("renamed  {} -> {} ({})\n", r.from, r.to, r.id));
+    }
+    for c in &report.returned {
+        out.push_str(&format!("returned {} ({})\n", c.path, c.id));
+    }
+    for c in &report.recreated {
+        out.push_str(&format!("recreated {} ({})\n", c.path, c.id));
+    }
+    for c in &report.missing {
+        out.push_str(&format!("missing  {} ({})\n", c.path, c.id));
+    }
+    for c in &report.edited {
+        out.push_str(&format!("edited   {} ({})\n", c.path, c.id));
+    }
+    out
 }
 
 /// The Binder as indented text: a line per section, Folders end in `/`, two spaces per level.

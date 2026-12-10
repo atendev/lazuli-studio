@@ -7,6 +7,7 @@
       "!.plan",
       "!design-system",
       "!docs",
+      "!fixtures",
       "!**/src/bindings.ts",
       "!**/gen",
       "!**/bun.lock"

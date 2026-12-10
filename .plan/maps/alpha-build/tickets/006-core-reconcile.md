@@ -27,3 +27,11 @@ Build `reconcile`: the nine steps for outside changes to the Project, run on ope
 
 - [ ] `reconcile` runs on `project_open` and returns a change report, and `lazuli reconcile <project>` prints it.
 - [ ] **Done test:** a CLI scenario renames a file and edits another with a plain `mv` and `sed` while Lazuli is closed, then `lazuli tree` shows the renamed Item with its old id and the report names both changes.
+
+## Answer
+
+`reconcile` is in `lazuli-core` with all nine steps: `Project::reconcile()`, `reconcile_with(&[RenameHint])` for step 2 (the watcher), and `open_report()`, which `project_open` fills on every open. The report (`ReconcileReport`: added, renamed, returned, recreated, missing, edited, binder_changed) comes back from `lazuli reconcile <project>` as text or `--json`. The Done test is an assert_cmd scenario that runs a real `mv` and `sed -i` on a closed Project, then checks that the report names both and `tree` shows the renamed Item with its old id. There are 30 integration tests (one per step, a damaged `index.json`, the `fixtures/obsidian-renamed/` Project), and a proptest checks that a second run reports nothing, `binder.json` and `index.json` bytes stay equal, and everything else under `.lazuli/` is untouched.
+
+Decisions: a missing Item has no kind, so step 3 matches by path alone and step 5 infers a Folder from another missing Item's parent; a Folder "had text" when `index.json` holds a hash under its id; reconcile refreshes the hash of edited files and reports them in `edited`, so a second run is empty; unknown binder keys ride into `missing` and back on return; Biome skips `fixtures/`. 170 workspace tests pass; fmt, clippy and the local `bun run ci` are clean. Report: [006 report](../assets/006-core-reconcile-report.md).
+
+Timing: wall 14m, active 14m, user 0s, wait 0s, blocked 0s | implement 11m, audit 1m (2 rounds) | tools 66 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $2.83 sonnet-5-5 + $0.01 haiku-5-5

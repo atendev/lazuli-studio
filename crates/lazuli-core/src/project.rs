@@ -6,6 +6,7 @@
 use crate::app_state::ProjectRestore;
 use crate::binder::Binder;
 use crate::index::Index;
+use crate::reconcile::ReconcileReport;
 use crate::{atomic, names, CoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -165,8 +166,10 @@ impl Registry {
             binder: Binder::default(),
             index: Index::default(),
             document: None,
+            report: ReconcileReport::default(),
         };
         project.load(current_format, migrations)?;
+        project.report = project.reconcile()?;
         Ok(OpenOutcome::Opened(Box::new(project)))
     }
 
@@ -187,6 +190,7 @@ pub struct Project {
     pub(crate) binder: Binder,
     pub(crate) index: Index,
     pub(crate) document: Option<crate::document::OpenDocument>,
+    pub(crate) report: ReconcileReport,
 }
 
 impl Drop for Project {
