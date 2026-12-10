@@ -203,3 +203,26 @@ test("the card never covers the current match in a short Document that cannot sc
   await userEvent.keyboard("lantern");
   await expect.poll(() => clearOfCardNow()).toBe(true);
 });
+
+test("the card is themed from the tokens, so it differs in light and dark and keeps its text readable", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  await expect.element(card()).toBeVisible();
+  const read = (theme: "light" | "dark") => {
+    document.documentElement.dataset.theme = theme;
+    const wrapper = document.querySelector(".cm-panels-top") as HTMLElement;
+    const style = getComputedStyle(wrapper);
+    return { bg: style.backgroundColor, text: getComputedStyle(findBox().element()).color };
+  };
+  try {
+    const light = read("light");
+    const dark = read("dark");
+    expect(light.bg).not.toBe(dark.bg);
+    expect(light.text).not.toBe(dark.text);
+    expect(light.bg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(dark.bg).not.toBe("rgba(0, 0, 0, 0)");
+  } finally {
+    delete document.documentElement.dataset.theme;
+  }
+});

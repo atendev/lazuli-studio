@@ -78,13 +78,13 @@ test("find a word, replace all, the save holds the replaced text, and one undo r
   await expect(box).toContainText("The lantern swung.");
   await box.click();
 
-  await page.keyboard.press("Control+f");
+  await page.keyboard.press("ControlOrMeta+f");
   const card = page.getByRole("search", { name: "Find and replace" });
   await expect(card).toBeVisible();
   await page.keyboard.type("lantern");
   await expect(card.getByText("1 of 3")).toBeVisible();
 
-  await page.keyboard.press("Control+h");
+  await page.keyboard.press("ControlOrMeta+h");
   await page.keyboard.type("beacon");
   await card.getByRole("button", { name: "Replace all" }).click();
   await expect(box).toContainText("The beacon swung.");
@@ -98,7 +98,7 @@ test("find a word, replace all, the save holds the replaced text, and one undo r
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await expect(box).toBeFocused();
-  await page.keyboard.press("Control+z");
+  await page.keyboard.press("ControlOrMeta+z");
   await expect(box).toContainText("The lantern swung.");
   await expect(box).not.toContainText("beacon");
 

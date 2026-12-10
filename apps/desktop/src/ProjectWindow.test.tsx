@@ -189,3 +189,17 @@ test("the breadcrumb shows the Binder path and the status bar the word placehold
   await expect.element(page.getByText(/\d+ words/)).toBeVisible();
   await expect.element(page.getByText("Saved")).toBeVisible();
 });
+
+test("the Edit menu's find and replace events open the find card on the right field", async () => {
+  render(<ProjectWindow view={project(tree([doc("a", "Opening")]))} binderHidden={false} />);
+  await row("Opening").click();
+  await expect.element(editor()).toBeVisible();
+  const card = page.getByRole("search", { name: "Find and replace" });
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBeGreaterThan(0));
+  await fake.emit("menu-chosen", { action: "find" });
+  await expect.element(card).toBeVisible();
+  await expect.element(page.getByRole("textbox", { name: "Find" })).toHaveFocus();
+  await fake.emit("menu-chosen", { action: "replace" });
+  await expect.element(page.getByRole("textbox", { name: "Replace with" })).toHaveFocus();
+  expect(document.querySelector<HTMLElement>(".lz-find-replace-row")?.hidden).toBe(false);
+});
