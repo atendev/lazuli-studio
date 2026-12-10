@@ -18,6 +18,7 @@ Build `merge`, `snapshots`, `document_resolve`, `snapshot_write` and `document_r
 - Test-first. Three-way line merge table: edits in different places merge; same-line edits conflict; a frontmatter change by Obsidian never overlaps a body edit; identical edits on both sides merge once.
 - proptest: merge(base, a, base) returns a and merge(base, base, b) returns b; merging never loses a line that only one side changed.
 - Snapshots: file names with the UTC time and ` 2` suffixes, `snapshots.json` entries, the 20-newest retention that never deletes a file Lazuli did not write, and the `rescue/` fallback when the Project is read-only (the test makes the folder read-only).
+- CLI: `lazuli snapshot <project> <item> <reason>` writes stdin as a snapshot with that reason (assert_cmd checks the file, the `snapshots.json` entry and the exit code for an unknown item); the hidden `merge <base> <mine> <theirs>` runs the three-way merge on three files.
 - `document_resolve` writes nothing and returns `Conflict` when the disk hash changed since the dialog's last one. The losing side is saved as a snapshot with reason `outside-conflict`.
 - `document_recreate` writes the base text at the old path and a following reconcile gives the Item its id and place back.
 

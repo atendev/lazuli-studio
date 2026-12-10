@@ -29,3 +29,5 @@ Put the code in a private GitHub repo and run the CI workflows from the testing 
 ## Notes
 
 Needs the user's GitHub login: use `request_secret` or `gh auth status`, never ask in chat.
+
+The testing and release decision says the first build ticket creates the repo. Ticket 001 only scaffolds the workspace on disk and needs no remote, so this is the first ticket that does. Planning and build commits stay local until now.

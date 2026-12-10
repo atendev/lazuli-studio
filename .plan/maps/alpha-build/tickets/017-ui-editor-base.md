@@ -24,6 +24,7 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 - Vitest browser with real CodeMirror layout: 1 s after the last edit one `document_save` is sent; continuous typing saves at least every 10 s; Ctrl+S saves at once; at most one save in flight with a newer request replacing a waiting one.
 - Switching Documents saves first and the cached `EditorState` keeps undo history; if the save fails the switch is refused. Returning to a cached Document whose hash differs reloads the disk text out of history.
+- Binder actions: the editor registers itself as the shell's `beforeBinderAction()` hook from ticket 016. Rename, move and Trash first save the open Document and are cancelled, with the Document left as it is, when that save fails (Vitest browser with a failing IPC mock).
 - Saving states: `Saved`, `Edited`, `Saving…` only after 300 ms (a fast save never shows it), `Not saved`, `Changed outside Lazuli`; undoing back to the saved text makes the Document clean and sends no save.
 - Empty states: nothing selected, a Folder, a file the editor can't show, and `NotText`. The missing-Document state is built in ticket 023.
 - Playwright (mocked IPC): open a Document, type, see the save sent, the status bar word count and the breadcrumb path update.
@@ -31,6 +32,7 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 ## Done when
 
 - [ ] The editor opens, edits and saves a Document through `document_open` and `document_save`, with the save state in the status bar and the Binder path in the breadcrumb.
+- [ ] The editor's flush is registered as the `beforeBinderAction()` hook, so a failed save stops a rename, move or Trash.
 - [ ] Every Binder selection shows an editor or an empty state from the approved designs.
 - [ ] Plain CodeMirror text styling with the design-system fonts; live preview marks come in ticket 018.
 - [ ] **Done test:** in the built app, type a sentence, wait 1 s, and the file on disk contains it byte for byte with no other change; an unedited open and close leaves the file's modified time unchanged.

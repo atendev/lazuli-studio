@@ -18,7 +18,8 @@ Build the UI side of outside changes: silent reloads, merged results, the File c
 These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. Design them first, light row on top and dark row below. If a visual choice is the user's, build a small HTML mock of the options, publish it as a private artifact and return QUESTIONS with the link, the options and a recommendation. When approved, set the row's status to `done` with its canvas file, then build.
 
 - File changed outside Lazuli
-- Editor empty states (the missing-Document Recreate action)
+
+The missing-Document empty state with its Recreate file action is part of the Editor empty states row that ticket 017 designs (017 includes that state in its design). This ticket builds it.
 
 ## Tests
 

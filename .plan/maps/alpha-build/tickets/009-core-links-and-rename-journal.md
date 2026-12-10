@@ -19,7 +19,7 @@ Build `links` and `journal`: find and rewrite links on rename, move and Trash cl
 - Resolution order: full path, then unique file name, then unique path ending, then shortest path with the ambiguity flag. The `[[A/B]]` versus `[[X/A/B]]` example from the dialect passes.
 - Rewrite: wikilink and embed targets keep `#Heading`, `#^id` and `|text`; Markdown links get `%20` paths; lines with no link are byte-identical; a clash rename rewrites the other Document's links to their shortest unique endings.
 - Journal: kill the process between steps 3 and 4 (the CLI in a child process) and on the next open the journal finishes, reconcile runs after, and no link is rewritten twice. A Document that fails to rewrite stays in the journal and is reported while the rest finish.
-- The rename is refused when the open Document's save fails; that path is tested in ticket 016.
+- The core never sees the open editor, so the rule that a rename is refused when the open Document's save fails is the UI's and is tested in ticket 017.
 
 ## Done when
 

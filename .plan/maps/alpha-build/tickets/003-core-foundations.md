@@ -26,4 +26,4 @@ Build the core's small shared parts: `error`, `events`, `names`, `atomic` and th
 - [ ] `CoreError` is the serde-tagged enum with `NotAProject`, `FormatTooNew`, `Damaged`, `NameBlocked`, `NameTaken`, `NotFound`, `NotText`, `Io { message }`.
 - [ ] `EventSink` trait with the six events as a typed enum; a test sink records events.
 - [ ] `names`, `atomic` and `frontmatter` behave as the decision says; `frontmatter` never writes.
-- [ ] **Done test:** `cargo nextest run -p lazuli-core` passes on Linux with the tests above, and `names` and `atomic` pass on the 3-OS CI job once ticket 002 exists.
+- [ ] **Done test:** `cargo nextest run -p lazuli-core` passes on Linux with the tests above. The Windows and macOS run of these tests is ticket 002's Done test.

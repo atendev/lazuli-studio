@@ -18,7 +18,7 @@ Build the native menu bar and the Rust-handled menu items.
 
 - Menu model as data: a Rust unit test checks every item, its accelerator and the action it emits against the table in `docs/v010-scope.md`, and that menu items that need an open Project are disabled on the start screen.
 - Theme and Zoom choices write prefs, emit `prefs_changed` to every window, and survive a restart (a command-level test with a temp app-data folder).
-- Empty Trash shows a native confirmation (the wording is designed in ticket 016) and only then calls the core; Cancel changes nothing.
+- Empty Trash shows a native confirmation and only then calls the core; Cancel changes nothing. The wording is a placeholder string here; ticket 016 designs the final wording and replaces it.
 - Open Recent lists the recent Projects and a missing one shows the open failed result.
 
 ## Done when
