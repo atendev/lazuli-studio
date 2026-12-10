@@ -33,3 +33,7 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 - [ ] Every row of the dialect's Feature table and the second table has its v0.1.0 behaviour in the editor.
 - [ ] **Done test:** the whole fixture set renders as the approved mock shows in light and dark, no kept form loses a character on save, and the Rust and TS link resolvers agree on every fixture.
+
+## Notes
+
+From ticket 018: the missing-Document link style needs the document list; `<mark>` is kept as source rather than a highlight and the highlight emoji stays visible; the image block and the fixture rows for highlight, comment and footnote belong here (018 left them out). From ticket 022: matches inside hidden markers (`.lp-hide`) must keep revealing their source when a selection touches them.
