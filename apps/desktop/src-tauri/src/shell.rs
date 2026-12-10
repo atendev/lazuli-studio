@@ -114,6 +114,15 @@ impl FlushBoard {
     }
 }
 
+/// What the event loop does with an exit request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExitDecision {
+    /// Let the exit go ahead.
+    Proceed,
+    /// Stop the exit. Windows are saving first, and the app exits itself when they are done.
+    Deferred,
+}
+
 /// How one window answered a flush.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Flushed {
@@ -588,6 +597,23 @@ impl Shell {
     /// A window answered `flush_request`.
     pub fn flush_done(&self, token: u64, ok: bool) {
         self.board.answer(token, ok);
+    }
+
+    /// The event loop asked to exit. `code` is `None` when the system asked (a logout or shutdown, macOS Quit
+    /// from the Dock) or the last window went, and `Some` when the shell or the app already chose to exit.
+    /// A system request with windows still open is held back and runs the same flush as Quit; the app exits
+    /// once every window has saved. If a save fails or times out the app stays up with its Save failed
+    /// dialog, and the next request tries again.
+    pub fn exit_request(self: &Arc<Shell>, code: Option<i32>, windows_open: bool) -> ExitDecision {
+        if code.is_some() || !windows_open {
+            self.exit_requested();
+            return ExitDecision::Proceed;
+        }
+        let shell = Arc::clone(self);
+        std::thread::spawn(move || {
+            shell.quit();
+        });
+        ExitDecision::Deferred
     }
 
     /// The app is about to exit by any route (menu, signal, last window). Windows that

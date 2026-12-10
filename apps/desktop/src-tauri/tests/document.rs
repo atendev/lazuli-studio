@@ -13,7 +13,7 @@ use lazuli_desktop_lib::dto::{
 use lazuli_desktop_lib::host::{ProjectChanged, ProjectFileInvalid};
 use lazuli_desktop_lib::menu::MenuState;
 use lazuli_desktop_lib::shell::{
-    FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost, FLUSH_TIMEOUT,
+    ExitDecision, FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost, FLUSH_TIMEOUT,
 };
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -503,6 +503,101 @@ fn quit_frees_every_project_before_the_app_exits() {
         Some(true),
         "the watcher is joined before exit, not on a detached thread"
     );
+}
+
+fn flush_requests(r: &Rig) -> usize {
+    r.fake
+        .events()
+        .iter()
+        .filter(|e| matches!(e, Event::FlushRequest { .. }))
+        .count()
+}
+
+#[test]
+fn an_exit_the_shell_started_goes_ahead_without_a_second_flush() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    assert_eq!(r.shell.exit_request(Some(0), true), ExitDecision::Proceed);
+    assert_eq!(flush_requests(&r), 0);
+}
+
+#[test]
+fn an_exit_with_no_window_left_goes_ahead() {
+    let r = rig();
+    assert_eq!(r.shell.exit_request(None, false), ExitDecision::Proceed);
+    assert_eq!(flush_requests(&r), 0);
+}
+
+#[test]
+fn an_os_exit_request_flushes_every_window_and_then_exits() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    assert_eq!(r.shell.exit_request(None, true), ExitDecision::Deferred);
+    wait_until("the app to exit after the flush", || r.fake.exits() == 1);
+    assert_eq!(flush_requests(&r), 1);
+}
+
+#[test]
+fn an_os_exit_request_waits_for_a_window_that_answers_late() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    assert_eq!(r.shell.exit_request(None, true), ExitDecision::Deferred);
+    wait_until("the flush request", || flush_requests(&r) == 1);
+    assert_eq!(r.fake.exits(), 0, "no answer yet, so the app is still up");
+    let token = r
+        .fake
+        .events()
+        .into_iter()
+        .find_map(|e| match e {
+            Event::FlushRequest { token } => Some(token),
+            _ => None,
+        })
+        .unwrap();
+    r.shell.flush_done(token, true);
+    wait_until("the app to exit", || r.fake.exits() == 1);
+}
+
+#[test]
+fn an_os_exit_request_nobody_answers_keeps_the_app_up_and_starts_the_save_failed_path() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    assert_eq!(r.shell.exit_request(None, true), ExitDecision::Deferred);
+    let timed_out =
+        || {
+            r.fake.shell_events.lock().unwrap().iter().any(|(t, e)| {
+                *t == Target::Window(WINDOW.into()) && *e == ShellEvent::FlushTimedOut
+            })
+        };
+    wait_until("the timeout event", timed_out);
+    assert_eq!(r.fake.exits(), 0);
+    // The writer fixes the problem and the next request goes through.
+    r.fake.answer_with(Some(true));
+    assert_eq!(r.shell.exit_request(None, true), ExitDecision::Deferred);
+    wait_until("the app to exit", || r.fake.exits() == 1);
+}
+
+#[test]
+fn an_os_exit_request_whose_flush_fails_keeps_the_app_up() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(Some(false));
+    assert_eq!(r.shell.exit_request(None, true), ExitDecision::Deferred);
+    wait_until("the flush request", || flush_requests(&r) == 1);
+    settle();
+    assert_eq!(r.fake.exits(), 0, "a failed save leaves the app up");
+}
+
+#[cfg(unix)]
+#[test]
+fn sigterm_runs_the_quit_flush_and_then_exits() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    lazuli_desktop_lib::signals::install(Arc::clone(&r.shell)).unwrap();
+    signal_hook::low_level::raise(signal_hook::consts::SIGTERM).unwrap();
+    wait_until("SIGTERM to end in a clean exit", || r.fake.exits() == 1);
+    assert_eq!(flush_requests(&r), 1, "the Document was flushed first");
 }
 
 /// The project.json of the Project open in `project-1`.
