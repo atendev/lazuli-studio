@@ -48,13 +48,11 @@ test("moving the cursor to any line never changes the top of any other line", ()
       extensions: [livePreview()],
     }),
   });
-  view.measure();
   const baseline = tops(view);
   expect(baseline.length).toBeGreaterThan(20);
   for (let n = 1; n <= view.state.doc.lines; n++) {
     const line = view.state.doc.line(n);
     view.dispatch({ selection: { anchor: line.from + Math.min(2, line.length) } });
-    view.measure();
     expect({ line: n, tops: tops(view) }).toEqual({ line: n, tops: baseline });
   }
   expect(view.state.doc.toString()).toBe(DOC);
