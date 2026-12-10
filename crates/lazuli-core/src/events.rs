@@ -1,6 +1,8 @@
 //! What the core reports. The desktop app forwards events to windows and the CLI prints them.
 
 use crate::binder::Binder;
+use crate::project::{Label, Status};
+use crate::CoreError;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 
@@ -21,7 +23,7 @@ pub enum MenuAction {
     HideBinder,
 }
 
-/// The six events from `docs/core-architecture.md`, core or shell to window.
+/// The events from `docs/core-architecture.md`, core or shell to window, and the two for `project.json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
@@ -41,6 +43,14 @@ pub enum Event {
     Menu { action: MenuAction },
     /// Before a close or quit; the UI saves and answers `flush_done(token, ok)`.
     FlushRequest { token: u64 },
+    /// `project.json` was changed from outside and reloaded; the Project's whole label and status lists.
+    ProjectChanged {
+        labels: Vec<Label>,
+        statuses: Vec<Status>,
+    },
+    /// `project.json` was changed from outside to something Lazuli can't use (a newer `format`, or a
+    /// damaged file). The open Project is untouched. The same bad file is reported once.
+    ProjectFileInvalid { error: CoreError },
 }
 
 /// Where the core sends events.

@@ -4,14 +4,14 @@
 //!
 //! The debouncer (200 ms, which joins an atomic replace's delete and create) feeds a channel. The worker
 //! drains it, merges everything queued into one piece of work, then takes the Project's lock, the same one
-//! commands take, and runs it: reload `binder.json` if it changed, reconcile, and re-check the open
+//! commands take, and runs it: reload `project.json` and `binder.json` if they changed, reconcile, and re-check the open
 //! Document. Events are queued, never dropped. The watcher never tells Lazuli's own writes apart by
 //! timing: a change counts only when a hash differs from the one Lazuli last read or wrote.
 
 use crate::atomic::is_temp_name;
 use crate::binder::Binder;
 use crate::events::{Event, EventSink};
-use crate::project::{Project, BINDER_FILE, LAZULI_DIR};
+use crate::project::{Project, ProjectFileChange, BINDER_FILE, LAZULI_DIR, PROJECT_FILE};
 use crate::reconcile::{ReconcileReport, RenameHint};
 use crate::snapshots::SnapshotReason;
 use crate::CoreError;
@@ -218,6 +218,7 @@ fn start_debouncer(
 struct Work {
     reconcile: bool,
     binder: bool,
+    project_file: bool,
     recheck: bool,
     hints: Vec<RenameHint>,
     stop: bool,
@@ -259,6 +260,7 @@ impl Worker {
                 }
                 work.reconcile = true;
                 work.binder = true;
+                work.project_file = true;
                 work.recheck = true;
             }
             Msg::Batch(Ok(events)) => {
@@ -300,6 +302,7 @@ impl Worker {
                     work.binder = true;
                     work.reconcile = true;
                 }
+                Relevant::ProjectFile => work.project_file = true,
                 Relevant::Entry(rel) => {
                     if !content_only || is_markdown(&rel) {
                         work.reconcile = true;
@@ -320,6 +323,21 @@ impl Worker {
             let mut project = lock(&self.project);
             if self.options.share_index {
                 project.index_reload();
+            }
+            if work.project_file {
+                match project.project_outside_reload() {
+                    Ok(ProjectFileChange::None) => {}
+                    Ok(ProjectFileChange::Reloaded) => {
+                        let (labels, statuses) = project.lists();
+                        events.push(Event::ProjectChanged { labels, statuses });
+                    }
+                    Ok(ProjectFileChange::Rejected(error)) => {
+                        events.push(Event::ProjectFileInvalid { error });
+                    }
+                    Err(err) => (self.options.log)(&format!(
+                        "project.json could not be read ({err:?}), so the Project in memory is kept"
+                    )),
+                }
             }
             let mut binder_changed = false;
             if work.binder {
@@ -440,12 +458,14 @@ fn missing_events(
 enum Relevant {
     /// `.lazuli/binder.json`.
     Binder,
+    /// `.lazuli/project.json`.
+    ProjectFile,
     /// A path inside the Project that a reconcile may care about, `/`-separated and Project-relative.
     Entry(String),
 }
 
 /// What a changed path means to the watcher, or `None` when it is ignored: temp files, everything under
-/// `.lazuli/` except `binder.json` (so sync-conflict copies are left alone), `.git`, and paths outside
+/// `.lazuli/` except `binder.json` and `project.json` (so sync-conflict copies are left alone), `.git`, and paths outside
 /// the Project.
 fn classify(root: &Path, path: &Path) -> Option<Relevant> {
     let rel = relative(root, path)?;
@@ -455,7 +475,15 @@ fn classify(root: &Path, path: &Path) -> Option<Relevant> {
     }
     match parts.first().copied() {
         Some(LAZULI_DIR) => {
-            (parts.len() == 2 && parts[1] == BINDER_FILE).then_some(Relevant::Binder)
+            if parts.len() != 2 {
+                None
+            } else if parts[1] == BINDER_FILE {
+                Some(Relevant::Binder)
+            } else if parts[1] == PROJECT_FILE {
+                Some(Relevant::ProjectFile)
+            } else {
+                None
+            }
         }
         Some(".git") | None => None,
         Some(_) => Some(Relevant::Entry(rel)),

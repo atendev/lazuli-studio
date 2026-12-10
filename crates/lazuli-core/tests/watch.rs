@@ -4,10 +4,10 @@
 use lazuli_core::binder::{ItemKind, Parent, Section};
 use lazuli_core::document::SaveOutcome;
 use lazuli_core::events::RecordingSink;
-use lazuli_core::project::{Project, Registry};
+use lazuli_core::project::{Migration, OpenOutcome, Project, Registry};
 use lazuli_core::snapshots;
 use lazuli_core::watch::{watch, WatchHandle, WatchMode, WatchOptions};
-use lazuli_core::Event;
+use lazuli_core::{CoreError, Event};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -377,4 +377,204 @@ fn dropping_the_handle_stops_the_worker() {
     fs::write(&file, "after the stop\n").unwrap();
     std::thread::sleep(QUIET);
     assert!(sink.events().is_empty());
+}
+
+// ---- `project.json` changed from outside ----
+
+impl Rig {
+    fn project_events(&self) -> Vec<Event> {
+        self.sink
+            .events()
+            .into_iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    Event::ProjectChanged { .. } | Event::ProjectFileInvalid { .. }
+                )
+            })
+            .collect()
+    }
+
+    fn project_file(&self) -> PathBuf {
+        self.root.join(".lazuli/project.json")
+    }
+
+    /// Writes `.lazuli/project.json` the way another program does, a temp file and then a rename.
+    fn replace_project_file(&self, text: &str) {
+        let temp = self.root.join(".lazuli/project.json.incoming");
+        fs::write(&temp, text).unwrap();
+        fs::rename(&temp, self.project_file()).unwrap();
+    }
+
+    fn project_json(&self) -> serde_json::Value {
+        serde_json::from_slice(&fs::read(self.project_file()).unwrap()).unwrap()
+    }
+}
+
+#[test]
+fn an_outside_edit_to_labels_and_statuses_is_reloaded_and_reported_once() {
+    let r = rig("one\n");
+    let mut json = r.project_json();
+    json["labels"] = serde_json::json!([{ "name": "Scene", "color": "blue" }]);
+    json["statuses"] = serde_json::json!([{ "name": "Draft" }, { "name": "Final" }]);
+    r.replace_project_file(&serde_json::to_string_pretty(&json).unwrap());
+    wait_until("the reloaded lists", || {
+        r.project.lock().unwrap().view(None).labels.len() == 1
+    });
+    wait_until("project_changed", || !r.project_events().is_empty());
+    std::thread::sleep(QUIET);
+    let events = r.project_events();
+    assert_eq!(events.len(), 1, "{events:?}");
+    let Event::ProjectChanged { labels, statuses } = &events[0] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(labels[0].name, "Scene");
+    assert_eq!(labels[0].color.as_deref(), Some("blue"));
+    assert_eq!(
+        statuses.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+        ["Draft", "Final"]
+    );
+    assert_eq!(r.project.lock().unwrap().view(None).statuses.len(), 2);
+}
+
+#[test]
+fn a_plain_write_in_place_is_reloaded_too() {
+    let r = rig("one\n");
+    let mut json = r.project_json();
+    json["statuses"] = serde_json::json!([{ "name": "Draft" }]);
+    fs::write(
+        r.project_file(),
+        serde_json::to_string_pretty(&json).unwrap(),
+    )
+    .unwrap();
+    wait_until("project_changed", || !r.project_events().is_empty());
+    std::thread::sleep(QUIET);
+    // A write that truncates first may be read half done, so only the reload is counted.
+    let reloads = r
+        .project_events()
+        .iter()
+        .filter(|e| matches!(e, Event::ProjectChanged { .. }))
+        .count();
+    assert_eq!(reloads, 1, "{:?}", r.project_events());
+}
+
+#[test]
+fn a_rewrite_with_the_same_content_is_not_reported() {
+    let r = rig("one\n");
+    let json = r.project_json();
+    // The same data in another layout: compact, no final newline.
+    r.replace_project_file(&serde_json::to_string(&json).unwrap());
+    std::thread::sleep(QUIET);
+    assert!(r.project_events().is_empty(), "{:?}", r.project_events());
+}
+
+#[test]
+fn a_project_json_that_is_newer_or_damaged_leaves_the_open_project_untouched() {
+    let r = rig("one\n");
+    let before = r.project.lock().unwrap().view(None);
+
+    let mut newer = r.project_json();
+    newer["format"] = serde_json::json!(99);
+    newer["labels"] = serde_json::json!([{ "name": "Scene" }]);
+    r.replace_project_file(&serde_json::to_string_pretty(&newer).unwrap());
+    wait_until("the too-new error", || {
+        r.project_events().iter().any(|e| {
+            matches!(e, Event::ProjectFileInvalid { error } if *error == CoreError::FormatTooNew)
+        })
+    });
+
+    r.replace_project_file("{ not json");
+    wait_until("the damaged error", || {
+        r.project_events().iter().any(
+            |e| matches!(e, Event::ProjectFileInvalid { error } if *error == CoreError::Damaged),
+        )
+    });
+
+    let mut bad_list = newer.clone();
+    bad_list["format"] = serde_json::json!(1);
+    bad_list["labels"] = serde_json::json!("not a list");
+    r.replace_project_file(&serde_json::to_string_pretty(&bad_list).unwrap());
+    std::thread::sleep(QUIET);
+
+    assert_eq!(r.project.lock().unwrap().view(None), before);
+    assert!(r
+        .project_events()
+        .iter()
+        .all(|e| matches!(e, Event::ProjectFileInvalid { .. })));
+}
+
+#[test]
+fn the_same_bad_file_is_reported_once_and_a_good_file_clears_it() {
+    let r = rig("one\n");
+    r.replace_project_file("{ not json");
+    wait_until("the error", || !r.project_events().is_empty());
+    // The file is touched again with the same bytes.
+    fs::write(r.project_file(), "{ not json").unwrap();
+    std::thread::sleep(QUIET);
+    assert_eq!(r.project_events().len(), 1, "{:?}", r.project_events());
+
+    // Once repaired the file is read again, and breaking it the same way is a new report.
+    r.replace_project_file(
+        "{ \"format\": 1, \"labels\": [], \"statuses\": [{ \"name\": \"Draft\" }] }",
+    );
+    wait_until("the repair", || {
+        r.project.lock().unwrap().view(None).statuses.len() == 1
+    });
+    r.replace_project_file("{ not json");
+    wait_until("the second error", || {
+        r.project_events()
+            .iter()
+            .filter(|e| matches!(e, Event::ProjectFileInvalid { .. }))
+            .count()
+            == 2
+    });
+}
+
+#[test]
+fn a_binder_write_raises_no_project_event() {
+    let r = rig("one\n");
+    r.project
+        .lock()
+        .unwrap()
+        .item_create(&MS, None, ItemKind::Document, Some("Second"))
+        .unwrap();
+    std::thread::sleep(QUIET);
+    assert!(r.project_events().is_empty(), "{:?}", r.project_events());
+}
+
+#[test]
+fn the_format_upgrade_at_open_is_not_reported_as_an_outside_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = Registry::default()
+        .create(dir.path(), "Novel")
+        .unwrap()
+        .root()
+        .to_path_buf();
+    // The format-1 Project is closed again, then opened by a build whose format is 2.
+    let migrations = [Migration::new(1, |_| Ok(()))];
+    let OpenOutcome::Opened(project) = Registry::default()
+        .open_with(&path, 2, &migrations)
+        .unwrap()
+    else {
+        panic!("not opened");
+    };
+    assert_eq!(project.view(None).format, 2);
+    let project = Arc::new(Mutex::new(*project));
+    let sink = Arc::new(RecordingSink::default());
+    let _handle = watch(project, sink.clone(), WatchOptions::default()).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+
+    // A watcher that starts after the upgrade write finds the memory equal to the disk.
+    let flush = path.join(".lazuli/project.json");
+    let text = fs::read_to_string(&flush).unwrap();
+    fs::write(&flush, text).unwrap();
+    std::thread::sleep(QUIET);
+    assert!(
+        sink.events().iter().all(|e| !matches!(
+            e,
+            Event::ProjectChanged { .. } | Event::ProjectFileInvalid { .. }
+        )),
+        "{:?}",
+        sink.events()
+    );
 }

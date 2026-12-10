@@ -118,6 +118,7 @@ A journal left by a crash or a failure is finished on the next open, before reco
 - **One window per Project.** The core keeps open Projects in a registry by canonical path, with symlinks resolved.
 - **No lock file.** Lock files sync between machines and go stale. Across machines, the base-hash save check and the watcher guard Documents.
 - **`binder.json` changed from outside** (a sync tool or another machine) is detected by hash like a Document. The core reloads it and runs reconcile. If it can't be parsed, the core keeps the binder it has in memory and writes it on the next binder change.
+- **`project.json` changed from outside** is compared as data with the one in memory, so a reformat or Lazuli's own write is not a change. Different data is reloaded with its unknown keys, and the core sends `project_changed` once. A file with a newer `format`, a lower one, or one that can't be parsed leaves the open Project as it is and sends `project_file_invalid { error }` once per distinct bad file.
 - **Sync tools' conflicted copies** (for example `binder.sync-conflict-*.json`) are unknown files under `.lazuli/`: kept and ignored.
 
 ### Concurrency inside the core
@@ -193,6 +194,8 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | `prefs_changed { theme, zoom }` | to every window, after any window changes them |
 | `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder |
 | `flush_request { token }` | before a close or quit; the UI saves and answers `flush_done(token, ok)` |
+| `project_changed { labels, statuses }` | `project.json` was changed from outside and reloaded; the whole lists |
+| `project_file_invalid { error }` | `project.json` was changed from outside to a newer `format` (`FormatTooNew`) or something unusable (`Damaged`); the open Project is untouched |
 
 The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project picked a folder; the UI asks for the name, then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
 
