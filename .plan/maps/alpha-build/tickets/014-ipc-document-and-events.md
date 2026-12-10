@@ -32,22 +32,22 @@ From 010: wire `watch` and `Project::document_recheck` (through `WatchHandle::re
 
 ## Handoff
 
-Branch `t3/ipc-document-and-events`. Attempt 1 hit the 150k context limit before any audit. Audit round count so far: 0 (council not run yet; Claude seat only, single-mode, the Gemini and GPT seats are out of quota).
+Branch `t3/ipc-document-and-events-2` (second attempt; the first branch `t3/ipc-document-and-events` was at `7681334`). Audit rounds used: 2 (council single-mode, Claude seat only, Gemini and GPT are out of quota). Round 3 is next, up to round 5.
 
-**Done (in the wip commit, local gates: clippy clean, 13 new tests + 43 desktop tests pass):**
-- `dto.rs`: `OpenedDto`, `SaveOutcomeDto`, `ResolveChoiceDto`, `ResolveOutcomeDto`, `SnapshotReasonDto`.
-- `shell.rs`: per-window `WatchHandle` started in `place_in_window` (events go through `WindowSink` to `Outbox`), rescue dir set to `<state_dir>/rescue`, `window_focused` calls `WatchHandle::recheck`, document methods, `FlushBoard` (token to answer channel), `close_requested`, `quit` (flushes every Project window, returns bool), `flush`, `flush_done`, `ShellEvent::FlushTimedOut`, builders `with_flush_timeout` and `with_watch_options`. ok:false stops the close silently; a 10 s timeout stops it and sends `flush_timed_out`.
-- `commands.rs` and `lib.rs`: `document_open/save/resolve/recreate/close`, `snapshot_write`, `save_copy`, `flush_done`, new events registered, `CloseRequested` is intercepted (prevent_close, then `close_requested` on a thread). `project_close` stays a forced close (the UI calls it after Close anyway).
-- `host.rs`: `DocumentChanged`, `DocumentMissing`, `FlushRequest`, `FlushTimedOut` Tauri events; `LAZULI_LOG_EVENTS=1` logs `lazuli-event ...` lines to stderr.
-- Tests: new `apps/desktop/src-tauri/tests/document.rs`; `tests/shell.rs` and `tests/menu.rs` fakes now auto-answer `flush_request`.
+**Done (committed):** everything from attempt 1 (document commands, per-window watcher, flush board, `flush_done`, `flush_timed_out`, `close_requested`, `quit`), plus: `docs/core-architecture.md` has `flush_done`, `flush_timed_out` and the `project_close` note; `lib.rs` runs the `Destroyed` handler's `window_closed` on a spawned thread (the watcher join can wait up to 30 s on a shared index write; `project_close` stays synchronous because a re-open of the same Project needs the old one freed). Local gates are green: fmt, clippy `-D warnings`, 370 nextest tests. `.tools/bin/cargo-nextest` is copied in.
+
+**Council round 1 and 2 (Claude seat, DISAPPROVE 6 both times):**
+1. blocking, Done test: no built-app proof of the positive case (one `document_changed` for an open Document, none for the app's own save). A built-app launch on an isolated KWin stayed alive and logged nothing with no Document open. No UI calls `document_open` yet and there is no tauri-driver. I tried a page served on `localhost:1420` (the debug build's devUrl) that calls `document_open` and `document_save` through `window.__TAURI_INTERNALS__.invoke`. The webview loaded it once, but returned `undefined` and then stopped loading it on later runs. Scratch files are gone with the scratchpad.
+2. blocking, `project_close` has no flush. Rebuttal: it is the UI's forced close needed by Close anyway (architecture line 72), and the close button, Close Window menu and Quit all flush. The seat wants this narrowed in writing or shown in the diff.
+3. minor (round 2), detached `window_closed` thread has no join, so on quit the app may exit before the watcher is freed. Not tested.
+Declined: u32 token narrowing (counter would need 4 billion flushes). Rebutted: `recheck` under the `inner` lock (non-blocking send). Accepted gap: SIGTERM and OS exit do not flush (surface as a follow-up ticket).
 
 **Left, in order:**
-1. `docs/core-architecture.md`: add `flush_done` command, the `flush_timed_out` shell event, and a note that `project_close` does not flush.
-2. Done test: built app on a virtual display (KWin per global rules) with `LAZULI_LOG_EVENTS=1`. No UI calls `document_open` yet, so check whether tauri-driver or WebDriver `execute` can invoke the commands. If not, state the gap: the Rust integration tests in `tests/document.rs` cover the same path with the real watcher.
-3. Run `cargo fmt --check; cargo clippy --workspace --all-targets -- -D warnings; cargo nextest run --workspace --no-fail-fast`, plus `LAZULI_BROWSER=chromium bun run ci` if time allows (bindings check).
-4. Council audit (single-mode Claude seat), up to five rounds, against the Done-when list.
-5. Decision report to `.plan/maps/alpha-build/assets/014-ipc-document-and-events-report.md`, commit, push (no force), PR against `wayfinder/alpha-build-master`, link it. Then `## Answer` in this ticket (delete this Handoff section), run the Timing close, return DONE.
+1. Close problem 1. Best route: a debug-only (`cfg(debug_assertions)`) env hook such as `LAZULI_OPEN_DOCUMENT=<item path>` that makes the shell call `document_open` for the first window at launch, then run the built app on an isolated KWin (see global rules) with `LAZULI_LOG_EVENTS=1`, make an outside edit, and show exactly one `document_changed` line. For the own-save half, add a second debug env that saves once after open, or cite `tests/document.rs`. If a hook is unwanted, ask the master to move the Done test into ticket 028 and narrow the Done-when line in writing.
+2. For problem 2, point at the exact code: `lib.rs` CloseRequested, `shell.rs` `Handler::CloseWindow`, `quit`, and the architecture table note.
+3. For problem 3, add a test or make `quit` join pending watcher drops (for example keep the drop `JoinHandle`s in the shell and join them before `host.exit()`).
+4. Re-run the gates, then audit round 3 (and onward to 5), write the report to `.plan/maps/alpha-build/assets/014-ipc-document-and-events-report.md`, push, open the PR against `wayfinder/alpha-build-master`, link it, add `## Answer`, delete this section, run the Timing close, and return DONE.
 
-**Known risks to weigh in audit:** the watcher handle is dropped (joined) inside `window_closed`, which can run on the main thread from `WindowEvent::Destroyed`. SIGTERM and OS exit requests do not flush. No separate window-focus command was added; the native focus event drives the re-check.
+**Surface on DONE:** follow-up ticket for SIGTERM and OS-exit flush; built-app Done test in ticket 028 if the hook is not used.
 
-**Read first:** `apps/desktop/src-tauri/src/shell.rs`, `tests/document.rs`.
+**Read first:** `apps/desktop/src-tauri/src/shell.rs`, `lib.rs`, `tests/document.rs`.
