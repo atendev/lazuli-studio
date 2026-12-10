@@ -4,6 +4,8 @@ import { afterEach, expect, test } from "vitest";
 import "../../../../design-system/tokens.css";
 import mockHtml from "../../../../.plan/maps/alpha-planning/assets/014-live-preview-mock.html?raw";
 import { livePreview } from "./index";
+import { projectLinks } from "./projectLinks";
+import { linksOf } from "./testing";
 
 /**
  * The approved live preview mock (ticket 014) is the reference. The test loads it in an iframe and reads the
@@ -25,8 +27,16 @@ const DOC = [
   "",
   "Mara left before the tide turned^[check tide tables]. A [link](https://x.org) and ==🔵lit== end",
   "",
+  "A [[Chapter 2]] and a [[Gone]] link",
+  "",
+  "![[map.png|200]]",
+  "",
   "last line",
 ].join("\n");
+
+const PROJECT = ["Manuscript/Chapter 2.md", "Research/map.png"];
+const PIXEL =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='120'><rect width='200' height='120' fill='%23336'/></svg>";
 
 interface Look {
   color: string;
@@ -87,13 +97,20 @@ function mockLook(doc: Document, pane: "lzl" | "lzd") {
   const ext = root.querySelector("a.xlink, .xlink");
   const hl = root.querySelector(".hl");
   const pill = root.querySelector(".pill");
-  if (!keptMark || !keptWords || !hl || !pill) throw new Error("the mock lost an element");
+  const docLink = root.querySelector("a.dlink");
+  const missing = root.querySelector(".missing");
+  const image = root.querySelector(".img");
+  if (!keptMark || !keptWords || !hl || !pill || !docLink || !missing || !image)
+    throw new Error("the mock lost an element");
   return {
     keptMark: look(keptMark, win),
     keptWords: look(keptWords, win),
     ext: ext ? look(ext, win) : null,
     highlight: look(hl, win),
     pill: look(pill, win),
+    docLink: look(docLink, win),
+    missing: look(missing, win),
+    image: look(image, win),
   };
 }
 
@@ -108,7 +125,10 @@ function editorLook(theme: "light" | "dark") {
     state: EditorState.create({
       doc: DOC,
       selection: { anchor: DOC.length },
-      extensions: [livePreview()],
+      extensions: [
+        livePreview(),
+        projectLinks(Object.assign(linksOf(PROJECT), { imageUrl: () => PIXEL })),
+      ],
     }),
   });
   const q = (sel: string) => {
@@ -122,6 +142,9 @@ function editorLook(theme: "light" | "dark") {
     ext: look(q(".lp-link-ext"), window),
     highlight: look(q(".lp-highlight"), window),
     pill: look(q(".lp-pill"), window),
+    docLink: look(q(".lp-wiki:not(.lp-missing)"), window),
+    missing: look(q(".lp-wiki.lp-missing"), window),
+    image: look(q(".lp-image img"), window),
   };
   parent.remove();
   return out;
@@ -158,6 +181,11 @@ for (const [theme, pane] of [
       "fontSize",
       "paddingLeft",
     ]);
+    // Document links (ticket 019): blue with no underline; a missing link is tertiary and dashed; the image
+    // block has the mock's 4px radius.
+    expectClose(ours.docLink, mock.docLink, ["color", "textDecorationLine"]);
+    expectClose(ours.missing, mock.missing, ["color", "textDecorationLine"]);
+    expect(ours.image.borderRadius).toBe(mock.image.borderRadius);
     expect(ours.ext.textDecorationLine).toBe("underline");
     if (mock.ext) {
       expectClose(ours.ext, mock.ext, ["color", "textDecorationLine"]);

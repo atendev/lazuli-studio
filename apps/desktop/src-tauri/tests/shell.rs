@@ -20,6 +20,7 @@ enum Call {
     Close(String),
     Exit,
     Position(String, (i32, i32)),
+    Assets(PathBuf),
 }
 
 #[derive(Default)]
@@ -81,6 +82,9 @@ impl WindowHost for Fake {
         false
     }
     fn refresh_menu(&self, _: &MenuState) {}
+    fn allow_project_assets(&self, root: &Path) {
+        self.calls.lock().unwrap().push(Call::Assets(root.into()));
+    }
     fn restore_position(&self, label: &str, position: (i32, i32), _size: (u32, u32)) {
         self.calls
             .lock()
@@ -177,6 +181,27 @@ fn opening_a_project_twice_brings_the_first_window_forward() {
         r.fake.calls().last(),
         Some(&Call::Focus("main".to_string()))
     );
+}
+
+#[test]
+fn every_opened_project_is_added_to_the_asset_scope_once() {
+    let r = rig();
+    let book = make_project(r.work.path(), "Book");
+    let other = make_project(r.work.path(), "Other");
+    r.shell.launch(None);
+    r.shell.project_open("main", &book).unwrap();
+    r.shell.project_open("main", &book).unwrap();
+    r.shell.project_open("project-1", &other).unwrap();
+    let assets: Vec<String> = r
+        .fake
+        .calls()
+        .into_iter()
+        .filter_map(|c| match c {
+            Call::Assets(p) => p.file_name().map(|n| n.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(assets, vec!["Book", "Other"]);
 }
 
 #[test]

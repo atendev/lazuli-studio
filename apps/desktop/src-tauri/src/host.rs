@@ -185,6 +185,12 @@ impl WindowHost for TauriHost {
             .blocking_show()
     }
 
+    fn allow_project_assets(&self, root: &std::path::Path) {
+        if let Err(err) = self.app.asset_protocol_scope().allow_directory(root, true) {
+            eprintln!("could not allow the Project's files for images: {err}");
+        }
+    }
+
     fn restore_position(&self, label: &str, position: (i32, i32), size: (u32, u32)) {
         let Some(window) = self.app.get_webview_window(label) else {
             return;

@@ -206,3 +206,46 @@
   font-size: 0;
   letter-spacing: 0;
 }
+
+/* Document links, embeds and images (ticket 019). */
+.lp-wiki {
+  cursor: pointer;
+}
+.lp-wiki.lp-missing {
+  color: var(--lz-text-tertiary);
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.lp-embed-src {
+  font-family: var(--lz-font-mono);
+  font-size: 0.84em;
+  line-height: 0;
+  color: var(--lz-text-tertiary);
+}
+.lp-embed-src.lp-missing {
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.lp-hl-emoji {
+  font-family: var(--lz-font-mono);
+  color: var(--lz-text-tertiary);
+}
+.lp-image {
+  display: block;
+  margin-top: 0.5em;
+  cursor: default;
+}
+.lp-image img {
+  display: block;
+  max-width: 100%;
+  border-radius: 4px;
+}
+.lp-image-broken {
+  padding: 8px 12px;
+  font-size: 0.84em;
+  color: var(--lz-text-tertiary);
+  border: 1px dashed var(--lz-border-default);
+  border-radius: 4px;
+}
