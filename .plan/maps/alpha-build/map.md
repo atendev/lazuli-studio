@@ -28,6 +28,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
   - Formatting commands are keyboard shortcuts only (no toolbar and no Format menu in the scope).
   - The About dialog is a small window that loads a React route, so its design can be built. Empty Trash is a native confirmation with designed wording.
   - The UI resolves wikilinks from the Binder tree it holds, with the same rules as the core and a shared `fixtures/links/` parity test. Project images load through the Tauri asset protocol scoped to the open Project.
+- [Workspace scaffold](./tickets/001-workspace-scaffold.md) — Cargo workspace, Tauri 2 + React app and a nine-gate `bun run ci` are in place. The WebKit gates and smoke suite are unrun locally and first run on Ubuntu CI (ticket 002).
 
 ## Not yet specified
 

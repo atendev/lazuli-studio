@@ -21,6 +21,7 @@ Put the code in a private GitHub repo and run the CI workflows from the testing 
 
 - [ ] **Ask the user before** `gh repo create --private`. The repo has no remote today, and planning commits stay local until then. Push `main`, never force.
 - [ ] `.github/workflows/ci.yml`: every push runs `bun run ci` on `ubuntu-22.04` with `oven-sh/setup-bun` pinned and Xvfb plus WebKitWebDriver installed.
+- [ ] Surfaced by 001: the Linux job installs Playwright WebKit system libs (`bunx playwright install-deps webkit`), `xvfb`, `webkit2gtk-driver`, `tauri-driver` and cargo-nextest (`taiki-e/install-action`). First check whether Playwright WebKit runs on `ubuntu-22.04` (001 saw libicu74 missing, which is the 24.04 set); if not, move the job to `ubuntu-24.04`. The WebKit gates and the tauri-driver smoke suite have never run, so a red first run there is expected work for this ticket, not a surprise.
 - [ ] On pushes to `main` only, `cargo nextest run -p lazuli-core -p lazuli-cli` runs on `windows-latest` and `macos-latest`.
 - [ ] macOS minutes count 10x on a private repo. After two main pushes, read the minutes used and tell the user whether main pushes alone stay inside the free quota. If not, stop and raise it.
 - [ ] No coverage gate and no pre-commit hook.
