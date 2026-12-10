@@ -1,0 +1,64 @@
+<title>Find Replace Bar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f7f8fa;--fg:#1b1d22;--mute:#585e69;--line:#e3e6eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e8ec;--mute:#a3a9b4;--line:#24272d;color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 2px}
+.sub{color:var(--mute);margin:0 0 10px;max-width:72ch}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin:8px 0}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 0}
+.win{position:relative;border:1px solid var(--bs);border-radius:6px;overflow:hidden;height:250px;background:var(--p);color:var(--t);display:flex;flex-direction:column}
+.l{--p:#fff;--r:#fff;--t:#1b1d22;--t2:#585e69;--t3:#646a75;--bs:#e3e6eb;--bd:#c9ced6;--sb:#f0f2f5;--ac:#2450b8;--acs:#dbe5fb;--act:#1c3f94;--hv:rgba(27,29,34,.05);--hit:rgba(229,180,84,.45);--cur:rgba(229,180,84,.9);--dg:#b42318;--sh:0 4px 12px rgba(16,20,28,.08),0 1px 3px rgba(16,20,28,.06)}
+.d{--p:#1b1e23;--r:#23262c;--t:#e6e8ec;--t2:#a3a9b4;--t3:#8a909b;--bs:#24272d;--bd:#3a3e46;--sb:#121418;--ac:#7f9bea;--acs:#1e2f66;--act:#a9bcf2;--hv:rgba(230,232,236,.06);--hit:rgba(229,180,84,.35);--cur:rgba(229,180,84,.75);--dg:#f28b82;--sh:0 4px 12px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3)}
+.bar{background:var(--r);border-bottom:1px solid var(--bs);padding:6px 10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.card{position:absolute;top:8px;right:10px;width:300px;background:var(--r);border:1px solid var(--bd);border-radius:6px;box-shadow:var(--sh);padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.r{display:flex;align-items:center;gap:4px}
+.f{flex:1;min-width:0;display:flex;align-items:center;height:26px;border:1px solid var(--bd);border-radius:4px;background:var(--p);padding:0 8px;color:var(--t)}
+.f.foc{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.f.bad{border-color:var(--dg)}
+.f i{margin-left:auto;font-style:normal;color:var(--t3);font-size:11px;padding-left:6px;white-space:nowrap}
+.f.bad i{color:var(--dg)}
+.ph{color:var(--t3)}
+.ib,.bt{height:26px;min-width:26px;border:1px solid transparent;border-radius:4px;background:none;color:var(--t2);font:500 12px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.ib.on{background:var(--acs);color:var(--act);border-color:var(--ac)}
+.bt{border-color:var(--bd);color:var(--t)}
+.bt.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.d .bt.pri{color:#16181c}
+.sp{flex:1}
+.txt{padding:12px 16px;font:15px/1.7 "Iowan Old Style",Georgia,serif;flex:1;overflow:hidden}
+.txt p{margin:0 0 8px}
+mark{background:var(--hit);color:inherit;border-radius:2px}
+mark.c{background:var(--cur);outline:1px solid var(--ac)}
+.st{height:22px;border-top:1px solid var(--bs);background:var(--sb);font-size:11px;color:var(--t2);display:flex;align-items:center;padding:0 10px;justify-content:space-between}
+.tg{color:var(--t3);margin-right:2px}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<main>
+<h1>Find and replace bar</h1>
+<p class="sub">Ctrl+F opens it on the find row. Ctrl+H opens it with the replace row focused. Light on top, dark below. Pick A, B or C (see the end).</p>
+<div id="o"></div>
+</main>
+<script>
+const I={up:'<path d="M3 9l4-4 4 4"/>',dn:'<path d="M3 5l4 4 4-4"/>',x:'<path d="M3 3l8 8M11 3l-8 8"/>',ch:'<path d="M5 3l4 4-4 4"/>'};
+const ic=n=>`<svg viewBox="0 0 14 14">${I[n]}</svg>`;
+const text=(q,cur)=>`<div class="txt"><p>The harbour woke slowly. A <mark class="${cur?'c':''}">lantern</mark> swung from the mast, and the old keeper counted each <mark>lantern</mark> twice.</p><p>She wrote the word <b>lantern</b>, then struck it out and wrote it again.</p></div>`;
+const st=`<div class="st"><span>Edited</span><span>34 words</span></div>`;
+const find=(n,ph)=>`<div class="f foc"><span>lantern</span><i>${n}</i></div>`;
+const tog=`<button class="ib on" title="Match case" style="font-weight:600">Aa</button>`;
+const nav=`<button class="ib">${ic('up')}</button><button class="ib">${ic('dn')}</button>`;
+const A=`<div class="bar"><div class="r">${find('2 of 3')}${tog}${nav}<button class="ib">${ic('x')}</button></div><div class="r"><div class="f"><span class="ph">Replace with</span></div><button class="bt">Replace</button><button class="bt">Replace all</button></div></div>`;
+const Bc=`<div class="card"><div class="r"><button class="ib">${ic('ch')}</button>${find('2 of 3')}${tog}${nav}<button class="ib">${ic('x')}</button></div><div class="r" style="padding-left:30px"><div class="f"><span>beacon</span></div><button class="bt">Replace</button><button class="bt pri">All</button></div></div>`;
+const C=`<div class="bar" style="border-bottom:0;border-top:1px solid var(--bs);order:2"><div class="r">${find('2 of 3')}<div class="f"><span>beacon</span></div>${tog}${nav}<button class="bt">Replace</button><button class="bt">All</button><button class="ib">${ic('x')}</button></div></div>`;
+const opts=[
+ ['A. Docked bar, two rows (recommended)','Sits above the text like the native CodeMirror panel, never covers a line. Find row on top with match count, Aa, previous, next, close. Replace row below with Replace and Replace all. Ctrl+F focuses the first row, Ctrl+H the second.',w=>A+text()+st],
+ ['B. Floating card, top right','Overlays the page corner, replace row folds under a chevron. Smaller footprint but can cover the match it found.',w=>text()+Bc+st],
+ ['C. Single row above the status bar','One compact row: find, replace, Aa, arrows, Replace, All. Least height, but the fields are narrow in a small window and it sits far from the text.',w=>text()+C+st+'']
+];
+let h='';
+for(const [t,d,f] of opts){h+=`<h2>${t}</h2><p class="sub">${d}</p>`;
+ for(const m of ['l','d']){h+=`<div class="lab">${m=='l'?'Light':'Dark'}</div><div class="row"><div class="win ${m}">${f()}</div><div class="win ${m}">${t[0]=='A'?A.replace('lantern</span><i>2 of 3','lanter</span><i>No matches').replace('f foc','f foc bad')+text():t[0]=='B'?text()+Bc.replace('lantern</span><i>2 of 3','lanter</span><i>No matches').replace('f foc','f foc bad')+st:text()+C.replace('2 of 3','No matches')+st}</div></div>`}}
+h+=`<h2>States shown</h2><p class="sub">Left: a match found, current match outlined, all matches highlighted with the search highlight token. Right: no match, the field takes the danger border and says "No matches". Match case is on in every frame. Buttons are 26 px tall, fields 26 px, 12 px UI text, 4 px radius, tokens from the design system.</p>`;
+o.innerHTML=h;
+</script>
