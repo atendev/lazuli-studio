@@ -173,7 +173,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | | `item_move(id, parent, index)` | |
 | | `item_trash(id)` | |
 | | `item_put_back(id)` | |
-| | `trash_empty()` | |
+| | `trash_empty()` | count emptied (the Rust core takes the trasher: the system trash, or a folder in tests and `--trash-dir`) |
 | Document | `document_open(id)` | `{ text, hash }` or NotText; sets the base from disk, also when returning to a cached Document |
 | | `document_save(id, base_hash, text)` | Saved `{hash}` / Unchanged / Merged `{text, hash}` / Conflict `{disk_text, disk_hash}` / Missing |
 | | `document_resolve(id, disk_hash, mine_text, choice: KeepMine \| UseDisk)` | Resolved `{ text, hash }` / Conflict `{disk_text, disk_hash}` when the disk changed after `disk_hash` |
@@ -226,7 +226,7 @@ The Rust side handles New Project, Open Project and Open Recent (native dialogs,
 |---|---|
 | `new <dir> <name>` | creates a Project |
 | `tree <project>` | opens it, reconciles, prints the binder |
-| `add <project> <parent> <name> [--folder] [--index N]` | new Document or Folder |
+| `add <project> <parent> [name] [--folder] [--index N]` | new Document or Folder (`Untitled` without a name) |
 | `rename <project> <item> <name>` | rename with link rewrites |
 | `move <project> <item> <parent> [--index N]` | move with link rewrites |
 | `trash <project> <item>` / `put-back <project> <item>` / `empty-trash <project>` | Trash |
