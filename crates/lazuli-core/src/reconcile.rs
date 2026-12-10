@@ -534,11 +534,7 @@ impl<'a> Run<'a> {
                 path: old.path.clone(),
                 parent: old.parent.clone(),
                 index: old.index,
-                extra: if old.live {
-                    Map::new()
-                } else {
-                    old.extra.clone()
-                },
+                extra: old.extra.clone(),
             });
         }
         let (kept, fresh): (Vec<_>, Vec<_>) = {

@@ -818,3 +818,34 @@ fn keys_lazuli_does_not_know_survive_a_reconcile_that_writes() {
     project.close();
     assert_eq!(binder_of(&env).extra["futureKey"]["keep"], true);
 }
+
+#[test]
+fn unknown_keys_on_an_item_survive_going_missing_and_coming_back() {
+    let env = env();
+    let mut project = env.open();
+    let doc = add_doc(&mut project, &manuscript(), "One", "first\n");
+    project.close();
+    let mut tree = binder_of(&env);
+    tree.manuscript[0]
+        .extra
+        .insert("futureKey".into(), serde_json::json!(7));
+    fs::write(
+        env.root.join(".lazuli/binder.json"),
+        serde_json::to_string_pretty(&tree).unwrap(),
+    )
+    .unwrap();
+
+    let saved = fs::read(env.root.join("Manuscript/One.md")).unwrap();
+    fs::remove_file(env.root.join("Manuscript/One.md")).unwrap();
+    let project = env.open();
+    assert_eq!(project.open_report().missing.len(), 1);
+    project.close();
+    assert_eq!(binder_of(&env).missing[0].extra["futureKey"], 7);
+
+    fs::write(env.root.join("Manuscript/One.md"), saved).unwrap();
+    let project = env.open();
+    project.close();
+    let back = binder_of(&env);
+    assert_eq!(back.manuscript[0].id, doc.id);
+    assert_eq!(back.manuscript[0].extra["futureKey"], 7);
+}
