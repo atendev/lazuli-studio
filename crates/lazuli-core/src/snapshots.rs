@@ -66,10 +66,22 @@ pub struct SnapshotEntry {
 }
 
 impl SnapshotEntry {
-    /// Made by the core, with no title: the only kind retention may delete.
+    /// Made by the core, with no title and a plain file name: the only kind retention may delete. A
+    /// name with a path in it never counts, so a damaged or hand-edited list cannot point retention
+    /// outside the Item's snapshot folder.
     fn is_automatic(&self) -> bool {
-        self.reason.parse::<SnapshotReason>().is_ok() && !self.extra.contains_key("title")
+        self.reason.parse::<SnapshotReason>().is_ok()
+            && !self.extra.contains_key("title")
+            && is_plain_name(&self.file)
     }
+}
+
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && !name.contains(['/', '\\', '\0'])
+        && Path::new(name).components().count() == 1
 }
 
 /// Where a snapshot went.
@@ -148,6 +160,16 @@ fn read_list(dir: &Path) -> Vec<SnapshotEntry> {
         .unwrap_or_default()
 }
 
+/// A `snapshots.json` that cannot be read is renamed to `snapshots.json.damaged`, so a fresh list never
+/// overwrites what it held.
+fn set_damaged_list_aside(dir: &Path) {
+    let path = dir.join(LIST_FILE);
+    let Ok(bytes) = fs::read(&path) else { return };
+    if serde_json::from_slice::<Vec<SnapshotEntry>>(&bytes).is_err() {
+        let _ = fs::rename(&path, dir.join(format!("{LIST_FILE}.damaged")));
+    }
+}
+
 fn write_in_project(
     lazuli_dir: &Path,
     id: &str,
@@ -163,6 +185,7 @@ fn write_in_project(
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    set_damaged_list_aside(&dir);
     let mut entries = read_list(&dir);
     entries.push(SnapshotEntry {
         file: file.clone(),
@@ -170,7 +193,7 @@ fn write_in_project(
         created: created.to_string(),
         extra: Map::new(),
     });
-    retain_newest(&dir, &mut entries);
+    retain_newest(&dir, &mut entries, &file);
     if let Ok(mut text) = serde_json::to_string_pretty(&entries) {
         text.push('\n');
         let _ = atomic::write(&dir.join(LIST_FILE), text.as_bytes());
@@ -196,9 +219,9 @@ fn write_numbered(dir: &Path, base: &str, bytes: &[u8]) -> Result<PathBuf, CoreE
     }
 }
 
-/// Deletes the oldest automatic snapshots beyond [`KEEP`]. An entry whose file cannot be deleted stays
-/// listed; one whose file is already gone is dropped.
-fn retain_newest(dir: &Path, entries: &mut Vec<SnapshotEntry>) {
+/// Deletes the oldest automatic snapshots beyond [`KEEP`], never the one just written (`fresh`). An entry
+/// whose file cannot be deleted stays listed; one whose file is already gone is dropped.
+fn retain_newest(dir: &Path, entries: &mut Vec<SnapshotEntry>, fresh: &str) {
     let mut automatic: Vec<usize> = (0..entries.len())
         .filter(|&i| entries[i].is_automatic())
         .collect();
@@ -207,7 +230,10 @@ fn retain_newest(dir: &Path, entries: &mut Vec<SnapshotEntry>) {
     }
     automatic.sort_by(|&a, &b| entries[a].created.cmp(&entries[b].created).then(a.cmp(&b)));
     let mut drop = Vec::new();
-    for &i in &automatic[..automatic.len() - KEEP] {
+    for &i in automatic[..automatic.len() - KEEP]
+        .iter()
+        .filter(|&&i| entries[i].file != fresh)
+    {
         match fs::remove_file(dir.join(&entries[i].file)) {
             Ok(()) => drop.push(i),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => drop.push(i),

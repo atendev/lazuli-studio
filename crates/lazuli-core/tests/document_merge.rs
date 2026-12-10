@@ -190,3 +190,19 @@ fn recreate_writes_the_base_text_and_reconcile_brings_the_item_back() {
     assert_eq!(p.item_path(&id).unwrap(), "Manuscript/Chapter.md");
     assert_eq!(p.document_base_hash(), Some(opened.hash.as_str()));
 }
+
+#[test]
+fn snapshot_base_stores_the_open_documents_text_and_needs_an_open_document() {
+    let (_d, mut p, id, _) = with_file(b"\xEF\xBB\xBFlast\r\n");
+    assert!(p.snapshot_base(&id, SnapshotReason::Deleted).is_err());
+    p.document_open(&id).unwrap();
+    p.snapshot_base(&id, SnapshotReason::Deleted).unwrap();
+    let list = snapshots::list(&p.root().join(".lazuli"), &id);
+    assert_eq!(list[0].reason, "deleted");
+    let snap = p
+        .root()
+        .join(".lazuli/snapshots")
+        .join(&id)
+        .join(&list[0].file);
+    assert_eq!(fs::read(snap).unwrap(), b"\xEF\xBB\xBFlast\r\n");
+}

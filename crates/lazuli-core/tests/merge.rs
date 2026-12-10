@@ -146,7 +146,7 @@ fn obsidian_adding_a_block_to_a_file_without_one_merges_with_a_body_edit() {
 }
 
 #[test]
-fn crlf_free_text_with_a_lone_carriage_return_still_merges() {
+fn edits_on_the_first_and_last_line_merge() {
     let base = "a\nb\nc\n";
     assert_eq!(clean(base, "a\nB\nc\n", "a\nb\nC\n"), "a\nB\nC\n");
 }

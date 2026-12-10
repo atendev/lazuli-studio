@@ -194,6 +194,42 @@ fn a_damaged_snapshots_json_is_replaced_and_files_are_kept() {
     fs::write(dir.join("snapshots.json"), "{ not json").unwrap();
     write(&s, "ID1", b"1", SnapshotReason::Deleted, 1796871000);
     assert_eq!(entries(&s, "ID1").len(), 1);
+    assert_eq!(
+        fs::read_to_string(dir.join("snapshots.json.damaged")).unwrap(),
+        "{ not json"
+    );
+}
+
+#[test]
+fn a_list_entry_naming_a_path_is_never_deleted() {
+    let s = setup();
+    let dir = s.lazuli.join("snapshots/ID1");
+    fs::create_dir_all(&dir).unwrap();
+    let outside = s.lazuli.parent().unwrap().join("Chapter.md");
+    fs::write(&outside, "user text").unwrap();
+    let evil = serde_json::json!([{
+        "file": "../../Chapter.md",
+        "reason": "deleted",
+        "created": "2000-01-01T00:00:00Z"
+    }]);
+    fs::write(dir.join("snapshots.json"), evil.to_string()).unwrap();
+    for n in 0..30u64 {
+        write(&s, "ID1", b"x", SnapshotReason::Deleted, 1796871000 + n);
+    }
+    assert_eq!(fs::read(&outside).unwrap(), b"user text");
+}
+
+#[test]
+fn the_snapshot_just_written_survives_a_clock_set_back() {
+    let s = setup();
+    for n in 0..20u64 {
+        write(&s, "ID1", b"new", SnapshotReason::Deleted, 1796871000 + n);
+    }
+    let stored = write(&s, "ID1", b"old", SnapshotReason::Deleted, 1000);
+    let Stored::Project { file } = stored else {
+        panic!("stored in the project")
+    };
+    assert!(s.lazuli.join("snapshots/ID1").join(file).exists());
 }
 
 #[cfg(unix)]
