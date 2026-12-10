@@ -52,6 +52,7 @@ fn add_doc(project: &mut Project, parent: &Parent, title: &str, text: &str) -> N
         .unwrap();
     let path = project.root().join(project.item_path(&node.id).unwrap());
     fs::write(path, text).unwrap();
+    project.reconcile().unwrap();
     node
 }
 

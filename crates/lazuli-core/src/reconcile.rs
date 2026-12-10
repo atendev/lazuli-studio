@@ -129,8 +129,6 @@ struct DiskEntry {
     name: String,
     path: String,
     is_dir: bool,
-    parent: Option<usize>,
-    section: Section,
     children: Vec<usize>,
 }
 
@@ -398,8 +396,6 @@ impl<'a> Run<'a> {
                 name: last_name(&path).to_string(),
                 path: path.clone(),
                 is_dir: true,
-                parent: parent_disk,
-                section: self.old[oi].section,
                 children: Vec::new(),
             });
             self.disk_old.push(None);
@@ -719,7 +715,6 @@ fn scan(
         project: &Project,
         dir_path: &str,
         parent: Option<usize>,
-        section: Section,
         bound: &HashSet<&str>,
         disk: &mut Vec<DiskEntry>,
     ) -> Result<Vec<usize>, CoreError> {
@@ -750,12 +745,10 @@ fn scan(
                 name,
                 path: path.clone(),
                 is_dir,
-                parent,
-                section,
                 children: Vec::new(),
             });
             if is_dir {
-                let children = read(project, &path, Some(di), section, bound, disk)?;
+                let children = read(project, &path, Some(di), bound, disk)?;
                 disk[di].children = children;
             }
             indexes.push(di);
@@ -767,14 +760,7 @@ fn scan(
     let mut roots = Vec::new();
     for section in Section::ALL {
         fs::create_dir_all(project.root.join(section.dir_name()))?;
-        roots.push(read(
-            project,
-            section.dir_name(),
-            None,
-            section,
-            bound,
-            &mut disk,
-        )?);
+        roots.push(read(project, section.dir_name(), None, bound, &mut disk)?);
     }
     Ok((disk, roots))
 }
