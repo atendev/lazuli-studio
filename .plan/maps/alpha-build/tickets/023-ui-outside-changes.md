@@ -35,3 +35,15 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 
 - [ ] The dialog, the missing-Document state and the reload behaviour are built from the approved designs.
 - [ ] **Done test:** in the built app with a real Project, editing the open Document in another editor reloads silently; an overlapping edit shows the dialog; each choice leaves the chosen text on disk and a snapshot of the other in `.lazuli/snapshots/`.
+
+## Answer
+
+Built: the File changed outside Lazuli dialog (layout A), the `Changed outside Lazuli` save state, `document_resolve` with the last shown disk hash for both choices, the missing-Document pane with Recreate file, and the `document_changed` and `document_missing` listeners. Logic lives in `apps/desktop/src/outsideChange.ts`; the UI in `OutsideChangeDialog.tsx`.
+
+- A `Merged` save rebases the text typed during the save over the merged text instead of saving again (the core keeps one base, so a second save would overwrite the outside edits).
+- A dirty editor on `document_missing` keeps its text, sends `snapshot_write(id, text, Deleted)` once, and Recreate file saves that text to the recreated file.
+- Tests: 210 Vitest (11 new), 21 Playwright (4 new in `tests/e2e/outside.spec.ts`), 407 Rust.
+- Built-app Done test narrowed to Rust, Vitest and Playwright proof (xdotool cannot drive the built app; no tauri-driver). A task blocked by ticket 028 carries the check.
+- Audit: Claude seat only, 2 rounds, APPROVE 8 and 8. Report: `assets/023-ui-outside-changes-report.md`.
+
+Timing: wall 1h29m, active 22m, user 0s, wait 1h06m, blocked 0s | setup 36s, implement 1h25m, audit 1m (2 rounds) | tools 115 (5 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 166k | cost $5.08 sonnet-5-5 + $0.02 haiku-5-5

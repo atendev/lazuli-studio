@@ -15,6 +15,9 @@ function setup(text = TEXT, size = { width: 420, height: 300 }) {
     open: vi.fn(async () => ({ text, hash: "h0" })),
     save: vi.fn(async () => ({ result: "Saved" as const, hash: "h1" })),
     close: vi.fn(async () => null),
+    resolve: vi.fn(async () => ({ result: "Missing" as const })),
+    recreate: vi.fn(async () => ({ text: "", hash: "h-r" })),
+    snapshot: vi.fn(async () => null),
   };
   const controller = new EditorController(api);
   return { api, controller, size };

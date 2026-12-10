@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>File Changed Outside</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1b1d22;--mute:#585e69}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e8ec;--mute:#a3a9b4;color-scheme:dark}}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:1180px;margin:auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 2px}
+.sub{color:var(--mute);margin:0 0 10px;max-width:74ch}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin:8px 0}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 0}
+.win{position:relative;border:1px solid var(--bs);border-radius:6px;overflow:hidden;height:330px;background:var(--p);color:var(--t);display:flex;flex-direction:column}
+.l{--p:#fff;--r:#fff;--t:#1b1d22;--t2:#585e69;--t3:#646a75;--bs:#e3e6eb;--bd:#c9ced6;--sb:#f0f2f5;--ac:#2450b8;--act:#fff;--dg:#b42318;--wn:#8a5a00;--wns:#fdf3dc;--sc:rgba(10,12,16,.42);--sh:0 8px 24px rgba(16,20,28,.18);--hv:rgba(27,29,34,.05)}
+.d{--p:#1b1e23;--r:#23262c;--t:#e6e8ec;--t2:#a3a9b4;--t3:#8a909b;--bs:#24272d;--bd:#3a3e46;--sb:#121418;--ac:#7f9bea;--act:#16181c;--dg:#f28b82;--wn:#e5b454;--wns:#3a2f14;--sc:rgba(0,0,0,.55);--sh:0 8px 24px rgba(0,0,0,.5);--hv:rgba(230,232,236,.06)}
+.crumb{height:26px;border-bottom:1px solid var(--bs);font-size:12px;color:var(--t2);display:flex;align-items:center;padding:0 12px}
+.txt{padding:14px 20px;font:15px/1.7 "Iowan Old Style",Georgia,serif;flex:1;overflow:hidden}.txt p{margin:0 0 8px}
+.st{height:22px;border-top:1px solid var(--bs);background:var(--sb);font-size:11px;color:var(--t2);display:flex;align-items:center;padding:0 10px;justify-content:space-between}
+.st b{font-weight:500;color:var(--wn)}
+.scrim{position:absolute;inset:0;background:var(--sc);display:flex;align-items:center;justify-content:center}
+.dlg{width:min(400px,calc(100% - 24px));background:var(--r);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--sh);padding:18px 20px;box-sizing:border-box}
+.dlg h3{margin:0;font:600 15px Inter,sans-serif}.dlg p{margin:8px 0 0;font-size:13px;line-height:1.5}
+.dlg .fine{color:var(--t2);font-size:12px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cmp div{border:1px solid var(--bs);border-radius:5px;padding:6px 8px;font:12px/1.45 "Iowan Old Style",Georgia,serif;background:var(--p)}
+.cmp span{display:block;font:600 10px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--t2);margin-bottom:2px}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.bt{height:28px;padding:0 12px;border:1px solid var(--bd);border-radius:5px;background:none;color:var(--t);font:500 12px Inter,sans-serif;display:inline-flex;align-items:center}
+.bt.pri{background:var(--ac);border-color:var(--ac);color:var(--act)}
+.bt.foc{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+<main>
+<h1>File changed outside Lazuli</h1>
+<p class="sub">Shown only when Lazuli and another program edited the same lines of the open Document. Clean merges and clean reloads happen without asking. Auto-save pauses while it is open, and the status bar reads “Changed outside Lazuli”. Whichever side you don’t pick is kept as a snapshot. Light on top, dark below. Pick A or B (see the end).</p>
+<h2>Option A</h2><div class="lab">Light</div><div class="row"><div class="win l"><div class="crumb">Part One › Chapter 3</div><div class="txt"><p>The lantern swung once and went out.</p><p>Maren felt for the rail with her left hand and found only cold iron.</p><p>“Count the steps,” her brother said from somewhere below.</p></div><div class="st"><span>412 words</span><b>Changed outside Lazuli</b></div><div class="scrim"><div class="dlg" role="dialog"><h3>File changed outside Lazuli</h3><p>“Chapter 3” was edited in another program while you were writing, and both edits touch the same lines.</p><p class="fine">Pick the version to keep. The other is saved as a snapshot, so nothing is lost.</p><div class="btns"><span class="bt">Use the outside version</span><span class="bt pri foc">Keep mine</span></div></div></div></div></div><div class="lab">Dark</div><div class="row"><div class="win d"><div class="crumb">Part One › Chapter 3</div><div class="txt"><p>The lantern swung once and went out.</p><p>Maren felt for the rail with her left hand and found only cold iron.</p><p>“Count the steps,” her brother said from somewhere below.</p></div><div class="st"><span>412 words</span><b>Changed outside Lazuli</b></div><div class="scrim"><div class="dlg" role="dialog"><h3>File changed outside Lazuli</h3><p>“Chapter 3” was edited in another program while you were writing, and both edits touch the same lines.</p><p class="fine">Pick the version to keep. The other is saved as a snapshot, so nothing is lost.</p><div class="btns"><span class="bt">Use the outside version</span><span class="bt pri foc">Keep mine</span></div></div></div></div></div><h2>Option B</h2><div class="lab">Light</div><div class="row"><div class="win l"><div class="crumb">Part One › Chapter 3</div><div class="txt"><p>The lantern swung once and went out.</p><p>Maren felt for the rail with her left hand and found only cold iron.</p><p>“Count the steps,” her brother said from somewhere below.</p></div><div class="st"><span>412 words</span><b>Changed outside Lazuli</b></div><div class="scrim"><div class="dlg" role="dialog"><h3>File changed outside Lazuli</h3><p>“Chapter 3” was edited in another program, and both edits touch the same lines. The other version is saved as a snapshot.</p><div class="cmp"><div><span>Yours</span>Maren felt for the rail with her left hand.</div><div><span>Outside</span>Maren groped for the rail and found only cold iron.</div></div><div class="btns"><span class="bt">Use the outside version</span><span class="bt pri foc">Keep mine</span></div></div></div></div></div><div class="lab">Dark</div><div class="row"><div class="win d"><div class="crumb">Part One › Chapter 3</div><div class="txt"><p>The lantern swung once and went out.</p><p>Maren felt for the rail with her left hand and found only cold iron.</p><p>“Count the steps,” her brother said from somewhere below.</p></div><div class="st"><span>412 words</span><b>Changed outside Lazuli</b></div><div class="scrim"><div class="dlg" role="dialog"><h3>File changed outside Lazuli</h3><p>“Chapter 3” was edited in another program, and both edits touch the same lines. The other version is saved as a snapshot.</p><div class="cmp"><div><span>Yours</span>Maren felt for the rail with her left hand.</div><div><span>Outside</span>Maren groped for the rail and found only cold iron.</div></div><div class="btns"><span class="bt">Use the outside version</span><span class="bt pri foc">Keep mine</span></div></div></div></div></div>
+<h2>Which one?</h2>
+<p class="sub"><b>A</b> asks the question in words and gives two buttons. <b>B</b> adds one short excerpt of each side beside the question, so you can often tell which to keep. A compare view is later, and B drifts toward it. <b>Recommendation: A.</b> “Keep mine” is the main button in both; <i>Use the outside version</i> is the second button. Escape closes nothing (the dialog needs an answer), and focus starts on Keep mine.</p>
+</main>
+</html>

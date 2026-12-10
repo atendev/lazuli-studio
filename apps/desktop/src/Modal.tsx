@@ -13,7 +13,10 @@ export function Modal({ title, narrow, onCancel, children }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>("input, button:not([disabled])");
+    const root = ref.current;
+    const first =
+      root?.querySelector<HTMLElement>("[data-autofocus]") ??
+      root?.querySelector<HTMLElement>("input, button:not([disabled])");
     first?.focus();
   }, []);
 

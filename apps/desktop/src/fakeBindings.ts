@@ -38,11 +38,16 @@ export const commands = {
   documentOpen: vi.fn(),
   documentSave: vi.fn(),
   documentClose: vi.fn(),
+  documentResolve: vi.fn(),
+  documentRecreate: vi.fn(),
+  snapshotWrite: vi.fn(),
 };
 
 export const events = {
   actionFailed: fakeEvent("action-failed"),
   binderChanged: fakeEvent("binder-changed"),
+  documentChanged: fakeEvent("document-changed"),
+  documentMissing: fakeEvent("document-missing"),
   flushRequest: fakeEvent("flush-request"),
   menuChosen: fakeEvent("menu-chosen"),
   newProjectRequested: fakeEvent("new-project-requested"),
@@ -99,5 +104,8 @@ export function resetFakes() {
   commands.documentOpen.mockReset();
   commands.documentSave.mockReset();
   commands.documentClose.mockReset().mockResolvedValue(null);
+  commands.documentResolve.mockReset();
+  commands.documentRecreate.mockReset();
+  commands.snapshotWrite.mockReset().mockResolvedValue(null);
   chooseFolder.mockReset().mockResolvedValue(null);
 }
