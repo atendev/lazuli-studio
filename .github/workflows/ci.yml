@@ -83,4 +83,4 @@ jobs:
         with:
           tool: cargo-nextest
 
-      - run: cargo nextest run -p lazuli-core -p lazuli-cli
+      - run: cargo nextest run --no-fail-fast -p lazuli-core -p lazuli-cli

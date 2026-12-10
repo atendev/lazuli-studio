@@ -97,7 +97,7 @@ fn disk_paths(base: &Path, dir: &Path, out: &mut BTreeSet<String>) {
             .strip_prefix(base)
             .unwrap()
             .to_string_lossy()
-            .into_owned();
+            .replace('\\', "/");
         out.insert(rel);
         if entry.file_type().unwrap().is_dir() {
             disk_paths(base, &entry.path(), out);

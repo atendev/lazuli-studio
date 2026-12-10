@@ -42,7 +42,7 @@ fn disk(root: &Path) -> Vec<(String, Option<Vec<u8>>)> {
                 .strip_prefix(base)
                 .unwrap()
                 .to_string_lossy()
-                .into_owned();
+                .replace('\\', "/");
             if entry.file_type().unwrap().is_dir() {
                 out.push((rel, None));
                 walk(base, &entry.path(), out);

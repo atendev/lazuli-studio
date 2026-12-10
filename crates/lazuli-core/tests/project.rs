@@ -13,7 +13,7 @@ fn snapshot(root: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
                 .strip_prefix(base)
                 .unwrap()
                 .to_string_lossy()
-                .into_owned();
+                .replace('\\', "/");
             if entry.file_type().unwrap().is_dir() {
                 out.insert(format!("{rel}/"), None);
                 walk(base, &path, out);
