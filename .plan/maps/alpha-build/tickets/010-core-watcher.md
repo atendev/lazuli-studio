@@ -28,3 +28,23 @@ Build `watch`: the debounced watcher, hash filter, poll fallback and the per-Pro
 
 - [ ] `watch` module and the worker exist, and the focus-regain hash re-check is a core function the shell can call.
 - [ ] **Done test:** `lazuli watch` running in one shell prints JSON lines for a file edited, renamed and deleted from another shell, and prints nothing for a `lazuli save` of its own.
+
+## Handoff
+
+Branch `t3/core-file-watcher`. Context hit the limit before the audit. Council audit round count so far: 0.
+
+Done (committed, tests pass, `LAZULI_BROWSER=chromium bun run ci` passes locally):
+- `crates/lazuli-core/src/watch.rs`: `watch(project: Arc<Mutex<Project>>, sink, WatchOptions) -> WatchHandle` (`mode()`, `recheck()`, drop stops). `notify-debouncer-full` 0.8, 200 ms; poll fallback (`force_poll`, `poll_interval`) with log; worker coalesces queue, takes the Project lock, reloads `binder.json` if content differs (unparsable/missing keeps memory), `reconcile_with(rename hints)`, emits `binder_changed`, `document_missing` (plus `deleted` snapshot from base) and `document_changed` (deduped per base+disk hash). Ignores temp files, `.lazuli/*` except `binder.json`, `.git`. `share_index` reloads the on-disk hash cache (used by the CLI so another process's save prints nothing).
+- `document.rs`: `document_id()` and `document_recheck()` (the focus-regain core function; base does not move).
+- CLI `lazuli watch <project> [--document X]`: JSON lines (`outside_change` with the reconcile report, plus the events); readiness line on stderr.
+- Tests: `crates/lazuli-core/tests/watch.rs` (17), `crates/lazuli-cli/tests/watch.rs` (4).
+
+Left, in order:
+1. Run `council-audit` on the ticket's Done-when, map Notes and the diff against `wayfinder/alpha-build-master` (round 1). Fix and repeat up to 5 rounds.
+2. Check portability by reading: tests use only `std::fs`; no unix-only code. The `relative()` helper in `watch.rs` handles `\\?\` prefixes untested on Windows.
+3. Write `.plan/maps/alpha-build/assets/010-core-watcher-report.md` (decisions: content comparison for `binder.json` instead of a stored hash; `document_recheck` leaves the base so a dirty editor still merges; `share_index` flag for cross-process CLI; dedupe key base+disk hash; project.json changes ignored; `.git` ignored; CLI prints the reconcile report as `outside_change`). No unslop.
+4. Run the Timing close, delete this Handoff section, add `## Answer` to the ticket, commit, push the branch (no force, no PR), return DONE with the Decisions line.
+
+Possible surfaced tickets: desktop shell wires `watch` into `open_project` and a focus-regain command (ticket 014 or the UI shell); project.json outside changes are ignored.
+
+Files to read first: `crates/lazuli-core/src/watch.rs`, `crates/lazuli-core/tests/watch.rs`, `crates/lazuli-cli/tests/watch.rs`.
