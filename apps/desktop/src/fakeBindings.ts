@@ -28,6 +28,7 @@ export const commands = {
   projectOpen: vi.fn(),
   projectCreate: vi.fn(),
   restoreStateSet: vi.fn(),
+  flushDone: vi.fn(),
   itemCreate: vi.fn(),
   itemRename: vi.fn(),
   itemMove: vi.fn(),
@@ -42,6 +43,7 @@ export const commands = {
 export const events = {
   actionFailed: fakeEvent("action-failed"),
   binderChanged: fakeEvent("binder-changed"),
+  flushRequest: fakeEvent("flush-request"),
   menuChosen: fakeEvent("menu-chosen"),
   newProjectRequested: fakeEvent("new-project-requested"),
   openFailed: fakeEvent("open-failed"),
@@ -87,6 +89,7 @@ export function resetFakes() {
   commands.projectOpen.mockReset();
   commands.projectCreate.mockReset();
   commands.restoreStateSet.mockReset().mockResolvedValue(null);
+  commands.flushDone.mockReset().mockResolvedValue(null);
   commands.itemCreate.mockReset();
   commands.itemRename.mockReset().mockResolvedValue(null);
   commands.itemMove.mockReset().mockResolvedValue(null);

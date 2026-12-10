@@ -82,7 +82,10 @@ export class EditorController {
   private snap: Snapshot = { id: null, saveState: "saved", words: 0, error: null };
   private readonly extensions: Extension[];
 
-  constructor(private readonly api: DocumentApi) {
+  constructor(
+    private readonly api: DocumentApi,
+    extra: Extension[] = [],
+  ) {
     this.extensions = [
       history(),
       EditorView.lineWrapping,
@@ -107,6 +110,7 @@ export class EditorController {
         },
       }),
       EditorView.contentAttributes.of({ "aria-label": "Document text", spellcheck: "true" }),
+      ...extra,
     ];
   }
 
@@ -140,6 +144,11 @@ export class EditorController {
   };
 
   getSnapshot = () => this.snap;
+
+  /** The one view while the pane is mounted. */
+  getView(): EditorView | null {
+    return this.view;
+  }
 
   focus() {
     this.view?.focus();
