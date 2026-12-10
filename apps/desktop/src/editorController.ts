@@ -1,9 +1,10 @@
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
-import { EditorState, type Extension, Transaction } from "@codemirror/state";
+import { ChangeSet, EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { OpenedDto, SaveOutcomeDto } from "./bindings";
 import { findExtensions, openFind } from "./findPanel";
 import { livePreview } from "./livePreview";
+import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -43,24 +44,6 @@ export function countWords(text: string): number {
   return found ? found.length : 0;
 }
 
-/** The smallest single change that turns `from` into `to`. */
-function diffChange(from: string, to: string) {
-  let start = 0;
-  const max = Math.min(from.length, to.length);
-  while (start < max && from.charCodeAt(start) === to.charCodeAt(start)) start++;
-  let endFrom = from.length;
-  let endTo = to.length;
-  while (
-    endFrom > start &&
-    endTo > start &&
-    from.charCodeAt(endFrom - 1) === to.charCodeAt(endTo - 1)
-  ) {
-    endFrom--;
-    endTo--;
-  }
-  return { from: start, to: endFrom, insert: to.slice(start, endTo) };
-}
-
 /**
  * Holds one `EditorState` per Document, saves the open one and reports the save state.
  * It owns the single `EditorView`; `show` swaps the state into it.
@@ -80,6 +63,9 @@ export class EditorController {
   private maxWait: ReturnType<typeof setTimeout> | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private savingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The changes since the save in flight was sent, or null when none is. */
+  private sent: { text: string; changes: ChangeSet } | null = null;
+  readonly outside: OutsideChange;
   private listeners = new Set<() => void>();
   private snap: Snapshot = { id: null, saveState: "saved", words: 0, error: null };
   private readonly extensions: Extension[];
@@ -88,8 +74,17 @@ export class EditorController {
     private readonly api: DocumentApi,
     extra: Extension[] = [],
   ) {
+    this.outside = new OutsideChange({
+      currentId: () => this.current?.id ?? null,
+      baseHash: () => this.current?.entry.hash ?? "",
+      isDirty: () => this.dirty(),
+      isSaving: () => this.inFlight !== null,
+      applyDisk: (text, hash) => this.applyDiskText(text, hash),
+      save: () => this.saveNow(),
+    });
     this.extensions = [
       history(),
+      this.outside.busy.extension(),
       ...livePreview(),
       EditorView.lineWrapping,
       ...findExtensions(),
@@ -106,7 +101,7 @@ export class EditorController {
         ...historyKeymap,
       ]),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) this.onDocChanged();
+        if (update.docChanged) this.onDocChanged(update.changes);
       }),
       EditorView.domEventHandlers({
         blur: () => {
@@ -137,6 +132,7 @@ export class EditorController {
   /** Stops the timers when the window goes away. Unsaved text is the flush's job, not this one's. */
   dispose() {
     this.clearTimers();
+    this.outside.dispose();
     if (this.savingTimer) clearTimeout(this.savingTimer);
   }
 
@@ -260,18 +256,25 @@ export class EditorController {
     if (!cur) return;
     cur.entry.savedText = text;
     cur.entry.hash = hash;
-    this.view?.dispatch({
-      changes: diffChange(this.docText(), text),
-      annotations: [Transaction.addToHistory.of(false)],
-    });
+    this.edit(diffChange(this.docText(), text));
     this.cacheCurrent();
     this.publish();
+  }
+
+  /** Changes the text out of undo history, with or without a mounted view. */
+  private edit(changes: ChangeSet | ReturnType<typeof diffChange>) {
+    const cur = this.current;
+    if (!cur) return;
+    const spec = { changes, annotations: [Transaction.addToHistory.of(false)] };
+    if (this.view) this.view.dispatch(spec);
+    else cur.entry.state = cur.entry.state.update(spec).state;
   }
 
   private detach() {
     if (this.current) this.cacheCurrent();
     this.clearTimers();
     this.current = null;
+    this.outside.reset();
     this.inFlight = null;
     this.showSaving = false;
     this.failed = false;
@@ -309,9 +312,10 @@ export class EditorController {
     return doc.length !== cur.entry.savedText.length || doc.toString() !== cur.entry.savedText;
   }
 
-  private onDocChanged() {
+  private onDocChanged(changes: ChangeSet) {
     const cur = this.current;
     if (!cur) return;
+    if (this.sent) this.sent.changes = this.sent.changes.compose(changes);
     this.cacheCurrent();
     if (this.dirty()) this.schedule();
     else this.clearTimers();
@@ -355,6 +359,8 @@ export class EditorController {
       this.inFlight = run;
       const ok = await run;
       if (this.inFlight === run) this.inFlight = null;
+      // A reload that came while the save ran can go ahead now.
+      queueMicrotask(() => this.outside.settleWaiting());
       if (!ok) throw this.error ?? new Error("save failed");
     }
   }
@@ -363,6 +369,7 @@ export class EditorController {
     const cur = this.current;
     if (!cur) return true;
     const text = this.docText();
+    this.sent = { text, changes: ChangeSet.empty(text.length) };
     this.showSaving = false;
     if (this.savingTimer) clearTimeout(this.savingTimer);
     this.savingTimer = setTimeout(() => {
@@ -379,6 +386,8 @@ export class EditorController {
       this.savingTimer = null;
       this.showSaving = false;
     }
+    const sent = this.sent;
+    this.sent = null;
     if (this.current?.id !== cur.id) return true;
     switch (outcome.result) {
       case "Saved":
@@ -387,12 +396,7 @@ export class EditorController {
         cur.entry.hash = outcome.hash;
         break;
       case "Merged":
-        if (this.docText() === text) {
-          this.applyDiskText(outcome.text, outcome.hash);
-        } else {
-          // Typed during the save: the merge result cannot be applied safely. Ticket 023 decides.
-          this.conflict = true;
-        }
+        this.rebase(cur, sent, outcome.text, outcome.hash);
         break;
       case "Conflict":
         this.conflict = true;
@@ -405,6 +409,25 @@ export class EditorController {
     if (this.dirty() && !this.conflict) this.schedule();
     this.publish();
     return !this.conflict;
+  }
+
+  /**
+   * The core merged an outside edit into the save and moved its base to the merged text.
+   * What was typed during the save is mapped over that merge, so the next save keeps both.
+   */
+  private rebase(
+    cur: { id: string; entry: Entry },
+    sent: { text: string; changes: ChangeSet } | null,
+    merged: string,
+    hash: string,
+  ) {
+    cur.entry.savedText = merged;
+    cur.entry.hash = hash;
+    const changes = sent
+      ? rebaseMerged(sent.text, sent.changes, merged)
+      : diffChange(this.docText(), merged);
+    this.edit(changes);
+    this.cacheCurrent();
   }
 
   private fail(id: string, error: unknown): boolean {
