@@ -43,3 +43,7 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 From 012: the UI must call `window_project` and `launch_report` on load. Ticket 032 adds the open-failed message for a failed second launch.
 
 From 013: listen for `menu`, `new_project_requested`, `open_failed`, `project_attached` and `action_failed`, and build About and the New Project name dialog.
+
+## Design status
+
+Screens mock built (light row, dark row) and published as a private artifact for approval: https://claude.ai/artifact/5oEGGRUdyW1mwmYLqKUhbS (source `.plan/maps/alpha-build/assets/015-screens-mock.html`). Open choice: start screen option A (split, recommended) or B (centred). Build starts after approval; then set the five rows in `docs/needed-screens.md` to `done`.
