@@ -113,7 +113,10 @@ fn renaming_chapter_1_keeps_every_link_pointing_at_the_same_document() {
     let before = resolutions(&root, &project);
     let before_text = texts(&root, &project);
     let chapter = id_of(&project, "Manuscript/Chapter 1.md");
-    assert!(before.values().flatten().any(|r| r.as_deref() == Some(&chapter)));
+    assert!(before
+        .values()
+        .flatten()
+        .any(|r| r.as_deref() == Some(&chapter)));
 
     project.item_rename(&chapter, "Opening").unwrap();
 
@@ -221,7 +224,10 @@ fn a_document_that_fails_to_rewrite_stays_in_the_journal_and_the_rest_finish() {
     result.unwrap();
 
     assert!(!failed.is_empty());
-    assert!(failed.iter().all(|p| p.starts_with("Research/Sources/")), "{failed:?}");
+    assert!(
+        failed.iter().all(|p| p.starts_with("Research/Sources/")),
+        "{failed:?}"
+    );
     assert!(rewritten > 0, "the rest finished");
     assert!(journal_exists(&root), "failures stay in the journal");
 
