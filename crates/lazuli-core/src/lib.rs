@@ -3,6 +3,7 @@
 pub mod app_state;
 pub mod atomic;
 pub mod binder;
+pub mod document;
 pub mod error;
 pub mod events;
 pub mod frontmatter;

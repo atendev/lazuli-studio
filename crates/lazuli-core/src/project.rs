@@ -164,6 +164,7 @@ impl Registry {
             statuses: Vec::new(),
             binder: Binder::default(),
             index: Index::default(),
+            document: None,
         };
         project.load(current_format, migrations)?;
         Ok(OpenOutcome::Opened(Box::new(project)))
@@ -185,6 +186,7 @@ pub struct Project {
     statuses: Vec<Status>,
     pub(crate) binder: Binder,
     pub(crate) index: Index,
+    pub(crate) document: Option<crate::document::OpenDocument>,
 }
 
 impl Drop for Project {
