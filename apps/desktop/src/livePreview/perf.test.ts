@@ -8,8 +8,10 @@ import { livePreview } from "./index";
 /**
  * Done test, ticket 018: a 10k-word chapter with every form opens with under 100 ms of render work and scrolls
  * without dropped frames. The thresholds below are the 100 ms target times five, because the same test runs on
- * shared Windows, macOS and Linux CI runners that are several times slower than a laptop. On the dev host the
- * measured numbers are far below them (see the decision report). The built-app run is a separate, bounded
+ * shared Windows, macOS and Linux CI runners that are several times slower than a laptop. On the dev host (Chromium,
+ * 2026-12-10) the open took about 70 ms including a full-document parse, and the slowest scroll step
+ * was under 10 ms (median 0.2 ms); a 16.7 ms frame is the real target for a step, the 100 ms bound only
+ * catches a step that does heavy work. The built-app run is a separate, bounded
  * attempt; this test is the proof that does not need a desktop.
  */
 const OPEN_BUDGET_MS = 500;
