@@ -35,16 +35,15 @@ Create the Cargo workspace, the Tauri 2 desktop shell and the React app so that 
 
 The `.gitignore` already exists. The prototype in `.plan/maps/alpha-planning/assets/002-editor-prototype/` is a reference for the Tauri and bun wiring, not code to copy wholesale.
 
-## Handoff
+## Answer
 
-Branch `t3/alpha-build-workspace-scaffold`; the `wip:` commit holds all work (SHA via `git log -1`). Last audit round: 0 (council not run yet).
+The workspace is scaffolded and `bun run ci` runs every gate on the skeleton. Done when: all items met, with one honest gap on the done test.
 
-**Done:** Cargo workspace (`lazuli-core`, `lazuli-cli`, `apps/desktop/src-tauri`), `rust-toolchain.toml` 1.98.0, tauri-specta pinned `=2.0.0-rc.30` (specta `=2.0.0-rc.29`, specta-typescript `=0.0.16`), typed `app_version` command with generated `apps/desktop/src/bindings.ts`, React/Vite app, icons from `design-system/logo/app-icon`, `scripts/ci.ts` (all gates in order), `scripts/bump-version` with bun test, `wizard.sh`, `fixtures/README.md`, `CHANGELOG.md`, README pointer, biome.json. Placeholder tests: core unit, assert_cmd, Vitest browser, Playwright with real `mockIPC` via `addInitScript`, wdio smoke.
-**Verified here:** `LAZULI_BROWSER=chromium bun run ci` passes (smoke skipped with notice, no Xvfb/WebKitWebDriver/tauri-driver). `tauri dev` opened the window on an isolated virtual KWin and showed "Version 0.0.0" over typed IPC.
-**Known gap:** Playwright WebKit cannot run on this Arch host (needs Ubuntu libicu74, libxml2.so.2, libjxl 0.8, libbacktrace). Plain `bun run ci` stops at the Vitest WebKit gate here. Smoke suite is unrun (wdio 9.33.1 pinned; tauri-driver not installed). Say both in the report; the master's CI on Ubuntu runs them.
-**Left, in order:**
-1. Run `council-audit` (round 1) on the diff against Done when. Check: wdio config `tauri:options` and `tauri-driver` use are right, `scripts/ci.ts` stays on `.tools/bin` PATH for nextest (`.tools/` is gitignored; download nextest from get.nexte.st), Cargo bundle config.
-2. Fix problems, loop to APPROVE (max 5 rounds).
-3. Write decision report to `.plan/maps/alpha-build/assets/001-workspace-scaffold-report.md` (skip unslop).
-4. Run the Timing close, write `## Answer`, delete this Handoff section, commit. No push (no remote).
-**Read first:** `scripts/ci.ts`, `apps/desktop/wdio.conf.ts`, `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/vitest.config.ts`.
+- Cargo workspace (`lazuli-core` with no Tauri dependency, `lazuli-cli`, `apps/desktop/src-tauri`), Rust 1.98.0 pinned, tauri-specta `=2.0.0-rc.30` (specta `=2.0.0-rc.29`, specta-typescript `=0.0.16`), one typed `app_version` command with generated `bindings.ts`, React + Vite + TS app on bun, icons from `design-system/logo/app-icon/`, decorations on.
+- `wizard.sh`, `fixtures/README.md` with the rules, `CHANGELOG.md` plus a README pointer, `scripts/bump-version` (also keeps `Cargo.lock` members in step) with a test that a disagreeing fixture exits non-zero.
+- `scripts/ci.ts` runs fmt, clippy `-D warnings`, nextest, script tests, tsc, Biome, Vitest browser, mocked Playwright, then the tauri-driver smoke suite (skip with notice, fail when `CI=true`; builds the front end first so the embedded page has a title).
+- **Done test, honestly:** on this Arch host `LAZULI_BROWSER=chromium bun run ci` exits 0 (nextest 5 passed, smoke skipped with notice). Plain `bun run ci` needs Playwright WebKit, which cannot run here (Ubuntu libs), so the WebKit gates and the smoke suite are unrun locally and first run on Ubuntu CI. The built app was launched on an isolated virtual KWin and showed "Lazuli / Version 0.0.0" over typed IPC.
+- Council: approved round 3 (claude 9, gpt 9; gemini skipped, quota). Report: `assets/001-workspace-scaffold-report.md`.
+- Left for ticket 002: install WebKit system libs, `xvfb`, `webkit2gtk-driver`, `tauri-driver` and nextest in CI; check the `ubuntu-22.04` runner against the Playwright WebKit libs.
+
+Timing: wall 23m, active 23m, user 0s, wait 0s, blocked 0s | implement 18m, audit 3m (3 rounds), fix 56s | tools 95 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 148k | cost $3.32 sonnet-5-5 + $0.03 haiku-5-5

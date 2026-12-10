@@ -23,4 +23,26 @@ Branch `t3/alpha-build-001-scaffold-r2` (from `ca29570`). Council: two seats (cl
 
 ## Audit
 
-See the ticket's resolution for the verdict, round and scores. Minor problems declined are listed there.
+COUNCIL APPROVE, round 3 of 5, two seats (gemini skipped: weekly quota used up). Final: claude 9, gpt 9.
+
+| Round | claude | gpt | What changed |
+| --- | --- | --- | --- |
+| 1 | DISAPPROVE 7 (1 blocking, 3 minor) | APPROVE 9 | Blocking: tauri-driver started with no readiness wait. |
+| 2 | DISAPPROVE 7 (3 minor) | APPROVE 9 | Fixed: readiness wait on port 4444, `browserName: "wry"` dropped to match the Tauri 2 WebdriverIO example, Cargo.lock bump. |
+| 3 | APPROVE 9 | APPROVE 9 | Fixed: lock rewrite limited to source-less `lazuli-*` members with a lookalike test; refuse to start if 4444 is already taken. |
+
+Decisions from the audit:
+
+11. **tauri-driver readiness** (claude, blocking): `onPrepare` polls 127.0.0.1:4444 for 20 s, exits on driver error or early exit, refuses to start if something already listens. Fixed. By: council claude, implemented by implementer.
+12. **`browserName`**: dropped to match Tauri's own wdio example, which only sets `tauri:options.application`. Checked against tauri-docs `webdriverio.mdx`. By: implementer.
+13. **Cargo.lock after bump** (claude, minor): `bump-version` now moves the workspace members' lock versions (entries named `lazuli-*` with no `source` line); test covers a registry lookalike. A no-op bump on the real repo leaves the lock unchanged. Fixed.
+14. **Bindings test writes `src/bindings.ts`** (claude, minor): rebutted. The output is deterministic, `git status` stayed clean after full runs, and a real command change shows in `git diff` as intended drift detection.
+15. **Literal done test needs the chromium override on Arch** (claude, minor): rebutted as the disclosed environmental gap. WebKit stays the default gate; Ubuntu CI is the first real run.
+16. **Smoke wiring unexecuted** (claude, minor): rebutted as the same gap. Wiring follows the Tauri example, the app binary was launched on a virtual display, and tauri-driver itself cannot run here (no WebKitWebDriver).
+
+Minor problems declined: 0. Minor problems rebutted: 3 (14, 15, 16).
+
+## For ticket 002 (CI)
+
+- The ci.yml must install what this host lacks: Playwright WebKit system libs (`bunx playwright install-deps webkit`), `xvfb`, `webkit2gtk-driver`, `tauri-driver` (`cargo install --locked`), and nextest (`taiki-e/install-action`). `scripts/ci.ts` only puts `.tools/bin` on PATH for local nextest; it does not install it.
+- Ticket 002 names `ubuntu-22.04`. The Playwright WebKit libraries that failed here are the Ubuntu 24.04 set (libicu74). Check that Playwright 1.65.2 WebKit runs on 22.04 or move the runner to `ubuntu-24.04`. Tauri 2 needs `libwebkit2gtk-4.1-dev` and friends to build.
