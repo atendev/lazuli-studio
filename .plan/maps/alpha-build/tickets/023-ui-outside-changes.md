@@ -38,17 +38,15 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 
 ## Handoff
 
-Branch `t3/ui-outside-changes`, council rounds used: 0, no code written yet. The user approved dialog layout A and the `docs/needed-screens.md` row is `done`.
+Branch `t3/ui-outside-changes-1` (new, from `ce7ef4a`), council rounds used: 0. Layout A approved, screens row `done`.
 
-Read first: `.plan/maps/alpha-build/assets/023-design-notes.md` (full design, edit list, tests) and `apps/desktop/src/editorController.ts`.
+Done and pushed (slice 1, commit `7a37bc0` and the next wiring commit): `apps/desktop/src/outsideChange.ts` (`OutsideChange`, `rebaseMerged`, `BusyTracker`, `diffChange` moved here), `outsideChange.test.tsx` (8 tests), small edits to `editorController.ts` (`outside` instance, `sent` changes, Merged now rebases instead of raising a conflict, `edit()` works with no view), `OutsideChangeDialog.tsx` (only `useOutsideEvents` so far), `fakeBindings.ts` events. All 198 Vitest tests, tsc and biome pass (`LAZULI_BROWSER=chromium`).
 
-Left, in order:
-1. `outsideChange.ts` (`OutsideChange`, `rebaseMerged`, `busyTracker`) with its Vitest tests.
-2. Small edits to `editorController.ts`, `Modal.tsx`, `fakeBindings.ts`, `styles.css`; new `OutsideChangeDialog.tsx`; small edits to `ProjectWindow.tsx`.
-3. Playwright `outside.spec.ts`, then `LAZULI_BROWSER=chromium bun run ci`.
-4. One bounded built-app attempt on an isolated KWin session (never kill a parent PID, never `pkill kwin`), else narrow the Done test and surface a task blocked by ticket 028.
-5. Council audit (single-mode), decision report `assets/023-ui-outside-changes-report.md`, PR to `wayfinder/alpha-build-master`, `## Answer`, Timing close.
+Left, in order (design in `assets/023-design-notes.md`):
+1. Slice 2, conflict dialog: `DocumentApi` gains `resolve`, `recreate`, `snapshot`; `OutsideChange` gets `conflict`, `openConflict`, `resolve(choice)`, `outsideError`; replace `setConflict` and the `conflict` boolean in the controller (a `Conflict` save result and `Conflict` resolve answer call it); `Modal.tsx` `[data-autofocus]`; the dialog component (layout A text in the mock, Keep mine primary and focused, Escape closes nothing); `fakeBindings` `documentResolve`, `documentRecreate`, `snapshotWrite`; Vitest.
+2. Slice 3, missing Document: `markMissing`, `recreate`, the `MissingDocument` pane with Recreate file, `isEditing` false when missing, `useOutsideEvents` also listens to `documentMissing`; Vitest.
+3. Playwright `tests/e2e/outside.spec.ts`, then `LAZULI_BROWSER=chromium bun run ci`.
+4. One bounded built-app attempt, else narrow the Done test and surface a task blocked by ticket 028.
+5. Council audit (single-mode), report `assets/023-ui-outside-changes-report.md`, `## Answer`, Timing close.
 
-Slices that could become their own ticket: (a) the missing-Document state with Recreate file, (b) the conflict dialog and `resolve`, (c) the clean-reload and Merged-rebase behaviour. Order (c), (b), (a) is the natural build order.
-
-Open audit problems: none yet.
+Slices 2 and 3 could each be their own ticket. Open audit problems: none.

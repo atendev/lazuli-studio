@@ -43,6 +43,8 @@ export const commands = {
 export const events = {
   actionFailed: fakeEvent("action-failed"),
   binderChanged: fakeEvent("binder-changed"),
+  documentChanged: fakeEvent("document-changed"),
+  documentMissing: fakeEvent("document-missing"),
   flushRequest: fakeEvent("flush-request"),
   menuChosen: fakeEvent("menu-chosen"),
   newProjectRequested: fakeEvent("new-project-requested"),

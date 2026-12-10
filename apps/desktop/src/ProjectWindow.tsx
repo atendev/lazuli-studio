@@ -13,6 +13,7 @@ import { type BinderDto, commands, events, type ProjectViewDto } from "./binding
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
+import { useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 
 type Props = {
@@ -55,6 +56,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   const selection = useRef(0);
 
   useEffect(() => () => controller.dispose(), [controller]);
+  useOutsideEvents(controller);
 
   useEffect(() => {
     setTree(view.tree);
