@@ -11,6 +11,8 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
+import { isImageName } from "./linkIndex";
+import { documentTarget, projectLinksFacet } from "./projectLinks";
 
 /**
  * Live preview decorations. They are drawn from the Lezer tree and never touch the document, so the
@@ -23,12 +25,20 @@ import type { SyntaxNodeRef } from "@lezer/common";
 export interface Piece {
   from: number;
   to: number;
-  /** `line` is a line class, `mark` a styled span, `hide` a removed marker, `widget` a replacement. */
-  kind: "line" | "mark" | "hide" | "widget";
+  /** `line` is a line class, `mark` a styled span, `hide` a removed marker, `widget` a replacement, `block` a block under a line. */
+  kind: "line" | "mark" | "hide" | "widget" | "block";
   cls: string;
   /** Extra line attributes such as the list depth. */
   style?: string;
-  widget?: "bullet" | "scene";
+  widget?: "bullet" | "scene" | "image";
+  /** The image a `block` piece draws. */
+  image?: ImageSpec;
+}
+
+export interface ImageSpec {
+  src: string;
+  width?: number;
+  alt: string;
 }
 
 class BulletWidget extends WidgetType {
@@ -55,6 +65,49 @@ class SceneBreakWidget extends WidgetType {
   }
 }
 
+/** A Project image under its line. It is a block widget, so it keeps its place and height whatever the cursor shows. */
+class ImageWidget extends WidgetType {
+  constructor(private readonly spec: ImageSpec) {
+    super();
+  }
+  override eq(other: WidgetType): boolean {
+    return (
+      other instanceof ImageWidget &&
+      other.spec.src === this.spec.src &&
+      other.spec.width === this.spec.width &&
+      other.spec.alt === this.spec.alt
+    );
+  }
+  override get estimatedHeight(): number {
+    return 140;
+  }
+  override toDOM(view: EditorView): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "lp-image";
+    const img = document.createElement("img");
+    img.src = this.spec.src;
+    img.alt = this.spec.alt;
+    img.draggable = false;
+    if (this.spec.width) img.style.width = `${this.spec.width}px`;
+    img.addEventListener("load", () => view.requestMeasure());
+    img.addEventListener("error", () => {
+      wrap.classList.add("lp-image-broken");
+      wrap.textContent = this.spec.alt;
+      view.requestMeasure();
+    });
+    wrap.append(img);
+    wrap.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) } });
+      view.focus();
+    });
+    return wrap;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 const bulletWidget = new BulletWidget();
 const sceneWidget = new SceneBreakWidget();
 
@@ -71,6 +124,10 @@ export const KEPT = new Set([
   "LinkReference",
   "Annotation",
   "Footnote",
+  "FootnoteRef",
+  "AnnotationBlock",
+  "MathBlock",
+  "Embed",
   "TaskMarker",
 ]);
 
@@ -84,7 +141,30 @@ const KEPT_ALL_SOURCE = new Set([
   "ProcessingInstruction",
   "LinkReference",
   "TaskMarker",
+  "FootnoteRef",
+  "MathBlock",
+  "Embed",
 ]);
+
+/** The six Palette emoji of a coloured highlight. They stay visible as characters in v0.1.0. */
+const PALETTE = new Set(["🔴", "🟠", "🟡", "🟢", "🔵", "🟣"]);
+
+/** The width in `|400` or `|400x300`, or undefined. */
+function widthOf(text: string): number | undefined {
+  const m = /^(\d+)(?:x\d+)?$/.exec(text.trim());
+  return m?.[1] ? Number(m[1]) : undefined;
+}
+
+/** A Markdown image path made into a Project path ending: decoded, with `./`, `../` and a leading `/` dropped. */
+function localTarget(raw: string): string {
+  let path = raw;
+  try {
+    path = decodeURIComponent(raw);
+  } catch {
+    // keep the path as written
+  }
+  return path.replace(/^(?:\.{1,2}\/|\/)+/, "").replace(/(?:\/\.\.?)?\/\.\.\//g, "/");
+}
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -165,11 +245,22 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
         out.push({ from: close.from, to: close.to, kind: "mark", cls: "lp-kept-mark" });
         out.push({ from: open.to, to: close.from, kind: "mark", cls: "lp-kept-words" });
       }
+    } else if (name === "AnnotationBlock") {
+      const close = doc.sliceString(from + 2, to).indexOf("%%");
+      out.push({ from, to: from + 2, kind: "mark", cls: "lp-kept-mark" });
+      out.push({ from: from + 2, to, kind: "mark", cls: "lp-kept-words" });
+      if (close >= 0)
+        out.push({ from: from + 2 + close, to: from + 4 + close, kind: "mark", cls: "lp-kept-mark" });
     } else if (KEPT_ALL_SOURCE.has(name)) {
       out.push({ from, to, kind: "mark", cls: "lp-kept-mark" });
     }
-    if (name === "Table" || (multiLine && name === "Annotation")) {
-      const mono = name === "Table" ? " lp-source-mono" : "";
+    if (
+      name === "Table" ||
+      name === "MathBlock" ||
+      name === "AnnotationBlock" ||
+      (multiLine && name === "Annotation")
+    ) {
+      const mono = name === "Table" || name === "MathBlock" ? " lp-source-mono" : "";
       eachLine(from, to, (n, first, last) => {
         const line = doc.line(n);
         const cls = `lp-source-block${mono}${first ? " lp-source-first" : ""}${last ? " lp-source-last" : ""}`;
@@ -178,9 +269,86 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     }
   };
 
+  const links = state.facet(projectLinksFacet);
+
+  /** `![[file.png|400]]` and `![alt|400](path)`: a Project image under its line, or the source. */
+  const embed = (node: SyntaxNodeRef): void => {
+    const { name, from, to } = node;
+    let target: string;
+    let width: number | undefined;
+    let alt: string;
+    if (name === "Embed") {
+      const inner = doc.sliceString(from + 3, to - 2);
+      const bar = inner.indexOf("|");
+      target = (bar < 0 ? inner : inner.slice(0, bar)).trim();
+      width = bar < 0 ? undefined : widthOf(inner.slice(bar + 1));
+      alt = target;
+    } else {
+      const url = node.node.getChild("URL");
+      const marks = node.node.getChildren("LinkMark");
+      const raw = url ? doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") : "";
+      const close = marks[1];
+      if (!url || !close || SCHEME.test(raw)) return kept(node);
+      target = localTarget(raw);
+      const label = doc.sliceString(from + 2, close.from);
+      const bar = label.lastIndexOf("|");
+      const size = bar < 0 ? undefined : widthOf(label.slice(bar + 1));
+      width = size;
+      alt = size === undefined ? label : label.slice(0, bar);
+    }
+    if (!isImageName(target)) return kept(node);
+    const found = links?.resolveImage(target);
+    if (!(links && found)) {
+      out.push({ from, to, kind: "mark", cls: "lp-embed-src lp-missing" });
+      return;
+    }
+    const line = doc.lineAt(to);
+    if (touchesRange(sel, doc.lineAt(from).from, line.to))
+      out.push({ from, to, kind: "mark", cls: "lp-embed-src" });
+    else out.push({ from, to, kind: "hide", cls: "" });
+    const image: ImageSpec = { src: links.imageUrl(found.path), alt };
+    if (width !== undefined) image.width = width;
+    out.push({
+      from: line.to,
+      to: line.to,
+      kind: "block",
+      cls: "lp-image",
+      widget: "image",
+      image,
+    });
+  };
+
+  /** `[[Name]]`, `[[Name|text]]`, `[[Name#Heading]]`: the shown text is the link, the rest hides off the cursor. */
+  const wiki = (node: SyntaxNodeRef): void => {
+    const { from, to } = node;
+    const inner = doc.sliceString(from + 2, to - 2);
+    const bar = inner.indexOf("|");
+    const target = documentTarget(inner);
+    const missing = links !== null && target !== "" && !links.resolveDocument(target);
+    const shownFrom = bar < 0 ? from + 2 : from + 3 + bar;
+    out.push({
+      from: shownFrom,
+      to: to - 2,
+      kind: "mark",
+      cls: missing ? "lp-link lp-wiki lp-missing" : "lp-link lp-wiki",
+    });
+    if (!touchesRange(sel, from, to)) {
+      out.push({ from, to: shownFrom, kind: "hide", cls: "" });
+      out.push({ from: to - 2, to, kind: "hide", cls: "" });
+    }
+  };
+
   const enter = (node: SyntaxNodeRef): boolean | undefined => {
     const name = node.name;
     if (name === "Frontmatter") return false;
+    if (name === "Image" || name === "Embed") {
+      embed(node);
+      return false;
+    }
+    if (name === "WikiLink") {
+      wiki(node);
+      return false;
+    }
     if (KEPT.has(name)) {
       kept(node);
       return false;
@@ -302,6 +470,11 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     const inline = INLINE[name];
     if (inline && node.to > node.from) {
       out.push({ from: node.from, to: node.to, kind: "mark", cls: inline.cls });
+      if (name === "Highlight") {
+        const open = node.node.getChild("HighlightMark");
+        if (open && PALETTE.has(doc.sliceString(open.to, open.to + 2)))
+          out.push({ from: open.to, to: open.to + 2, kind: "mark", cls: "lp-hl-emoji" });
+      }
       if (!touchesRange(sel, node.from, node.to)) {
         for (const m of node.node.getChildren(inline.mark)) hideMark(m.from, m.to, false);
       }
@@ -410,6 +583,11 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
       const attributes: Record<string, string> = {};
       if (p.style) attributes.style = p.style;
       out.push(Decoration.line({ class: p.cls, attributes }).range(p.from));
+    } else if (p.kind === "block") {
+      if (p.image)
+        out.push(
+          Decoration.widget({ widget: new ImageWidget(p.image), side: 1, block: true }).range(p.from),
+        );
     } else if (p.to > p.from) {
       if (p.kind === "mark") out.push(Decoration.mark({ class: p.cls }).range(p.from, p.to));
       else if (p.kind === "hide")

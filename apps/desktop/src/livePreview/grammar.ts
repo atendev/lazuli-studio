@@ -14,7 +14,8 @@ import {
  * Obsidian adds. Later tickets extend this file with more node types, never a second grammar.
  *
  * Node names this file adds: `Frontmatter`, `Underline`, `Highlight`, `Annotation` and `Footnote`, each
- * with its `…Mark` children for the delimiters.
+ * with its `…Mark` children for the delimiters; `WikiLink`, `Embed` (with `WikiMark`), `FootnoteRef`,
+ * `AnnotationBlock` and `MathBlock`.
  */
 
 const MAX_FRONTMATTER_SCAN = 64 * 1024;
@@ -175,10 +176,119 @@ const Footnote: MarkdownConfig = {
   ],
 };
 
+/**
+ * `[[Name]]`, `[[Name|text]]`, `[[Name#Heading]]` and the embed `![[file]]`, all on one line. The embed is
+ * its own construct, never a link with a `!` (partial rule 7). A target may not hold `[` or `]`.
+ */
+const WikiLinks: MarkdownConfig = {
+  defineNodes: ["WikiLink", "Embed", "WikiMark"],
+  parseInline: [
+    {
+      name: "WikiLink",
+      before: "Link",
+      parse(cx, next, pos) {
+        const embed = next === 33;
+        if (embed ? cx.char(pos + 1) !== 91 || cx.char(pos + 2) !== 91 : next !== 91 || cx.char(pos + 1) !== 91)
+          return -1;
+        const open = pos + (embed ? 3 : 2);
+        for (let i = open; i < cx.end; i++) {
+          const ch = cx.char(i);
+          if (ch === 10 || ch === 13 || ch === 91) return -1;
+          if (ch === 93) {
+            if (i === open || cx.char(i + 1) !== 93) return -1;
+            return cx.addElement(
+              cx.elt(embed ? "Embed" : "WikiLink", pos, i + 2, [
+                cx.elt("WikiMark", pos, open),
+                cx.elt("WikiMark", i, i + 2),
+              ]),
+            );
+          }
+        }
+        return -1;
+      },
+    },
+  ],
+};
+
+/** `[^id]`: the marker of a reference footnote. Its `[^id]: text` line is a link reference definition. */
+const FootnoteRef: MarkdownConfig = {
+  defineNodes: ["FootnoteRef"],
+  parseInline: [
+    {
+      name: "FootnoteRef",
+      before: "Link",
+      parse(cx, next, pos) {
+        if (next !== 91 || cx.char(pos + 1) !== 94) return -1;
+        for (let i = pos + 2; i < cx.end; i++) {
+          const ch = cx.char(i);
+          if (ch === 93) return i === pos + 2 ? -1 : cx.addElement(cx.elt("FootnoteRef", pos, i + 1));
+          if (ch === 91 || ch === 32 || ch === 9 || ch === 10 || ch === 13) return -1;
+        }
+        return -1;
+      },
+    },
+  ],
+};
+
+/**
+ * A multi-line `%%…%%` or `$$…$$` block: a line that opens the marker without closing it, and the first
+ * later marker. Blank lines inside stay inside. An opener with no closer is plain text, so typing `%%` never
+ * turns the rest of the Document into source (partial rule 1).
+ */
+function sourceBlock(name: "AnnotationBlock" | "MathBlock", marker: string): MarkdownConfig {
+  const closeOf = (cx: BlockContext, line: { text: string; pos: number }): number => {
+    if (cx.depth > 1 || line.pos > 3) return -1;
+    const rest = line.text.slice(line.pos);
+    if (!rest.startsWith(marker) || rest.indexOf(marker, marker.length) >= 0) return -1;
+    const input = (cx as unknown as { input: Input }).input;
+    const after = cx.lineStart + line.text.length;
+    const tail = input.read(after, Math.min(input.length, after + MAX_BLOCK_SCAN));
+    const at = tail.indexOf(marker);
+    if (at < 0) return -1;
+    const nl = tail.indexOf("\n", at);
+    return nl < 0 ? Math.min(input.length, after + tail.length) : after + nl;
+  };
+  return {
+    defineNodes: [name],
+    parseBlock: [
+      {
+        name,
+        before: "HorizontalRule",
+        parse(cx: BlockContext, line) {
+          const end = closeOf(cx, line);
+          if (end < 0) return false;
+          const from = cx.lineStart;
+          const current = (cx as unknown as { line: { text: string } }).line;
+          while (cx.lineStart + current.text.length < end) {
+            if (!cx.nextLine()) break;
+          }
+          cx.nextLine();
+          cx.addElement(cx.elt(name, from, end));
+          return true;
+        },
+        endLeaf: (cx, line) => closeOf(cx, line) >= 0,
+      },
+    ],
+  };
+}
+
+const MAX_BLOCK_SCAN = 256 * 1024;
+
 /** The Lezer language every live preview extension reads. */
 export const lazuliLanguage = new Language(
   defineLanguageFacet(),
-  baseParser.configure([GFM, Frontmatter, Highlight, Underline, Annotation, Footnote]),
+  baseParser.configure([
+    GFM,
+    Frontmatter,
+    sourceBlock("AnnotationBlock", "%%"),
+    sourceBlock("MathBlock", "$$"),
+    Highlight,
+    Underline,
+    Annotation,
+    Footnote,
+    FootnoteRef,
+    WikiLinks,
+  ]),
   [],
   "lazuli-markdown",
 );

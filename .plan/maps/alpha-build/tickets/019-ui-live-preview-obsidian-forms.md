@@ -39,3 +39,27 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 ## Notes
 
 From ticket 018: the missing-Document link style needs the document list; `<mark>` is kept as source rather than a highlight and the highlight emoji stays visible; the image block and the fixture rows for highlight, comment and footnote belong here (018 left them out). From ticket 022: matches inside hidden markers (`.lp-hide`) must keep revealing their source when a selection touches them.
+
+## Handoff
+
+Branch `t3/live-preview-obsidian-forms`, tag `wfm-alpha-build-019-1796914844`. Council round count so far: 0 (no audit run). Seats: Claude only (`single-mode`). Screens row is already `done` (mock approved 2026-12-10), so no mock is needed.
+
+**Done (in `apps/desktop/src/livePreview/`, committed):**
+- `linkIndex.ts` + test: TS port of core `LinkIndex`, passes `fixtures/links/resolution.json`; `targetsOf(tree)` builds Project paths (`Manuscript/…`, `Research/…`, Trash left out; names carry `.md`).
+- `noteEncoding.ts` + test: exhaustive round trip to length 7 (stands in for the proptest; no Rust encoder exists or is needed).
+- `grammar.ts`: nodes `WikiLink`, `Embed` (with `WikiMark`), `FootnoteRef`, `AnnotationBlock`, `MathBlock` (block parser with lookahead, unclosed opener stays text). Checked by a scratch parse; no unit test yet.
+- `projectLinks.ts`: `ProjectLinks` holder (setTree, resolveDocument, resolveImage, open, notify, imageUrl), `projectLinksFacet`, `linksChanged` effect, `projectLinks(links)` extension with the click handler.
+- `decorations.ts`: wikilink marks (missing style class `lp-missing`), image block widget (`kind: "block"`), embed and Markdown image handling, highlight emoji mark `lp-hl-emoji`, kept source blocks for `AnnotationBlock` and `MathBlock`. Uncommitted at the time of this note: the edits after `dfbcd27`; the wip commit holds them. `tsc` and the 78 existing livePreview tests pass.
+
+**Left, in order:**
+1. `livePreview.css`: `.lp-wiki`, `.lp-missing` (tertiary text, dashed underline, as the mock's `.missing`), `.lp-embed-src`, `.lp-hl-emoji` (mono, tertiary), `.lp-image` (block, margin-top .5em, `max-width:100%`, radius 4px), `.lp-image-broken`.
+2. Wire `ProjectWindow.tsx` (small edit): create `ProjectLinks(path => convertFileSrc(joinPath(view.path, path)))`, call `setTree` on every tree change, set `open` to `requestSelect` plus expand parent Folders, set `notify` to a transient status-bar message; pass `projectLinks(links)` in the controller's `extra` array.
+3. Fixture rows in `fixtures/dialect/live-preview.json` (plus a `project` field for the tests, via `testing.ts` accepting the facet): highlight and `<mark>`, coloured highlight, `[[Name]]`, `[[Name|text]]`, `[[Name#Heading]]`, block link, missing link, Comment, Annotation, coloured Annotation, callout, task, footnote forms (`^[ ]`, `[^1]`, `[^1]: x`), table, `$$` block, tags, HTML, image with and without `|400`, Markdown image, missing image, remote image, other embed. `fixtures.test.ts` needs the context.
+4. Tests: layout test (image keeps its height when the cursor shows its source; use a data-URI `imageUrl`), hidden-marker reveal when a selection touches a wikilink or embed, click test, Playwright mocked IPC (a link click sends `document_open`; `useRestoreState` stays the only `flush_request` handler).
+5. Rust: `WindowHost::allow_project_assets(&Path)` (default no-op) called from `place_in_window` in `apps/desktop/src-tauri/src/shell.rs`; `TauriHost` impl uses `app.asset_protocol_scope().allow_directory(root, true)`; add the `protocol-asset` feature to `tauri` in `Cargo.toml` and `assetProtocol` in `tauri.conf.json`; a shell test with a recording host.
+6. One bounded built-app attempt (about 25 calls, see ticket 014's report); else narrow the Done test and surface a task blocked by ticket 028.
+7. Council audit, decision report to `.plan/maps/alpha-build/assets/019-ui-live-preview-obsidian-forms-report.md`, commit, push, PR against `wayfinder/alpha-build-master`, link it, resolve the ticket (`## Answer`, Timing close, delete this section).
+
+**Could become their own ticket:** the Rust asset-protocol scope (item 5), and the image block with its layout test (items 1 and 4, image part).
+
+**Read first:** `livePreview/decorations.ts` (the `embed` and `wiki` helpers), `projectLinks.ts`, `testing.ts`, `fixtures/dialect/live-preview.json`.

@@ -131,6 +131,6 @@ export function planOf(text: string, cursor = text.length): string[] {
   const withSel = state.update({ selection: { anchor: cursor } }).state;
   return planDecorations(withSel, [{ from: 0, to: withSel.doc.length }]).map(
     (p) =>
-      `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}`,
+      `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}${p.image ? ` ${p.image.src}${p.image.width ? ` w${p.image.width}` : ""}` : ""}`,
   );
 }
