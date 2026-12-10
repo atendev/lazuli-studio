@@ -1,0 +1,384 @@
+import { useState } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import "../../../design-system/tokens.css";
+import "./styles.css";
+import { Binder, type BinderApi } from "./Binder";
+import type { BinderDto, NodeDto } from "./bindings";
+import * as fake from "./fakeBindings";
+
+vi.mock("./bindings", async () => {
+  const m = await import("./fakeBindings");
+  return { commands: m.commands, events: m.events };
+});
+
+import { ProjectWindow } from "./ProjectWindow";
+
+const doc = (id: string, name: string): NodeDto => ({ id, name });
+const folder = (id: string, name: string, children: NodeDto[] = []): NodeDto => ({
+  id,
+  name,
+  children,
+});
+const tree = (
+  manuscript: NodeDto[],
+  research: NodeDto[] = [],
+  trash: NodeDto[] = [],
+): BinderDto => ({ manuscript, research, trash, missing: [] });
+
+function fakeApi(over: Partial<BinderApi> = {}) {
+  const api = {
+    create: vi.fn(async () => "new-id"),
+    rename: vi.fn(async () => {}),
+    move: vi.fn(async () => {}),
+    trash: vi.fn(async () => {}),
+    putBack: vi.fn(async () => {}),
+    emptyTrash: vi.fn(async () => {}),
+    before: vi.fn(async () => {}),
+    onFailure: vi.fn(),
+    ...over,
+  };
+  return api satisfies BinderApi;
+}
+
+function Harness(props: { tree: BinderDto; api: BinderApi; open?: string[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(props.open ?? []));
+  return (
+    <div style={{ width: 260 }}>
+      <Binder
+        tree={props.tree}
+        selectedId={selected}
+        onSelect={setSelected}
+        expanded={expanded}
+        onExpanded={setExpanded}
+        api={props.api}
+      />
+    </div>
+  );
+}
+
+const row = (name: string) => page.getByRole("treeitem", { name, exact: true });
+const el = (name: string) => row(name).element() as HTMLElement;
+
+/** A drag from one row to another, with the pointer `fraction` of the way down the target row. */
+async function drag(from: HTMLElement, to: HTMLElement, fraction: number) {
+  const data = new DataTransfer();
+  const fire = (target: HTMLElement, type: string, clientY = 0) =>
+    target.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientY }),
+    );
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const box = to.getBoundingClientRect();
+  const y = box.top + box.height * fraction;
+  fire(from, "dragstart");
+  await settle();
+  fire(to, "dragover", y);
+  await settle();
+  fire(to, "drop", y);
+  fire(from, "dragend");
+  await settle();
+}
+
+beforeEach(() => {
+  fake.resetFakes();
+});
+
+test("the tree renders every item type with its icon, in a labelled ARIA tree", async () => {
+  const t = tree(
+    [folder("f", "Part 1", [doc("c", "Chapter 1")]), doc("d", "Scene"), doc("i", "map.png")],
+    [doc("p", "paper.pdf"), doc("o", "data.csv")],
+    [doc("t", "Old")],
+  );
+  await render(<Harness tree={t} api={fakeApi()} open={["f"]} />);
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toBeVisible();
+  for (const section of ["Manuscript", "Research", "Trash"]) {
+    await expect.element(row(section)).toBeVisible();
+  }
+  const kinds = Object.fromEntries(
+    [...document.querySelectorAll<HTMLElement>("[data-kind]")].map((n) => [
+      n.textContent,
+      n.dataset.kind,
+    ]),
+  );
+  expect(kinds).toEqual({
+    "Part 1": "folder",
+    "Chapter 1": "document",
+    Scene: "document",
+    "map.png": "image",
+    "paper.pdf": "pdf",
+    "data.csv": "other",
+    Old: "document",
+  });
+  for (const n of document.querySelectorAll("[data-kind]")) {
+    expect(n.querySelector(".ic svg")).not.toBeNull();
+  }
+  expect(el("Part 1").getAttribute("aria-expanded")).toBe("true");
+});
+
+test("inline rename shows the hint for each blocked character and for a case-only clash", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "Chapter 1"), doc("b", "Chapter 2")])} api={api} />);
+  await row("Chapter 2").dblClick();
+  const field = page.getByRole("textbox", { name: "Name" });
+  for (const ch of ["\\", "/", ":", "*", "?", '"', "<", ">", "|", "[", "]", "#", "^"]) {
+    await field.fill(`a${ch}b`);
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(`A name can't contain ${ch} so choose another.`);
+  }
+  await field.fill("chapter 1");
+  await expect.element(page.getByRole("alert")).toHaveTextContent("Name is already used here.");
+  await userEvent.keyboard("{Enter}");
+  expect(api.rename).not.toHaveBeenCalled();
+  await expect.element(field).toBeVisible();
+  await field.fill("Chapter Two");
+  await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(api.rename).toHaveBeenCalledWith("b", "Chapter Two"));
+});
+
+test("escape leaves the name alone", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "Chapter 1")])} api={api} />);
+  await row("Chapter 1").dblClick();
+  await page.getByRole("textbox", { name: "Name" }).fill("Other");
+  await userEvent.keyboard("{Escape}");
+  expect(api.rename).not.toHaveBeenCalled();
+  await expect.element(row("Chapter 1")).toBeVisible();
+});
+
+test("drag reorder emits item_move with the final index, across Folders and into the Trash", async () => {
+  const api = fakeApi();
+  const t = tree(
+    [doc("a", "A"), doc("b", "B"), folder("f", "F", [doc("x", "X")])],
+    [doc("r", "R")],
+  );
+  await render(<Harness tree={t} api={api} />);
+
+  await drag(el("A"), el("B"), 0.9);
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("a", { section: "manuscript" }, 1),
+  );
+  await drag(el("B"), el("A"), 0.1);
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("b", { section: "manuscript" }, 0),
+  );
+  await drag(el("A"), el("F"), 0.5);
+  await vi.waitFor(() => expect(api.move).toHaveBeenLastCalledWith("a", { item: "f" }, 1));
+  await drag(el("A"), el("R"), 0.1);
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("a", { section: "research" }, 0),
+  );
+  expect(api.move).toHaveBeenCalledTimes(4);
+
+  await drag(el("B"), el("Trash"), 0.5);
+  await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("b"));
+  expect(api.move).toHaveBeenCalledTimes(4);
+});
+
+test("a Folder cannot be dropped into itself", async () => {
+  const api = fakeApi();
+  await render(
+    <Harness tree={tree([folder("f", "F", [folder("g", "G")])])} api={api} open={["f"]} />,
+  );
+  await drag(el("F"), el("G"), 0.5);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(api.move).not.toHaveBeenCalled();
+});
+
+async function menuLabels(target: string) {
+  await row(target).click({ button: "right" });
+  const items = page.getByRole("menuitem");
+  await expect.element(items.first()).toBeVisible();
+  const labels = items.elements().map((n) => (n.textContent ?? "").replace(/(F2|Delete)$/, ""));
+  await userEvent.keyboard("{Escape}");
+  return labels;
+}
+
+test("the context menu shows the right entries per item", async () => {
+  const t = tree(
+    [folder("f", "F"), doc("d", "D")],
+    [],
+    [doc("t", "Gone"), folder("tf", "TF", [doc("tc", "Inner")])],
+  );
+  await render(<Harness tree={t} api={fakeApi()} open={["tf"]} />);
+  expect(await menuLabels("D")).toEqual(["Rename", "Move to Trash"]);
+  expect(await menuLabels("F")).toEqual(["New Document", "New Folder", "Rename", "Move to Trash"]);
+  expect(await menuLabels("Gone")).toEqual(["Put Back"]);
+  expect(await menuLabels("Trash")).toEqual(["Empty Trash…"]);
+  expect(await menuLabels("Manuscript")).toEqual(["New Document", "New Folder"]);
+  await row("Inner").click({ button: "right" });
+  expect(page.getByRole("menuitem").elements()).toHaveLength(0);
+});
+
+test("the plus menu on a section header makes a Document or a Folder at the top", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([])} api={api} />);
+  await page.getByRole("button", { name: "New in Manuscript" }).click();
+  await page.getByRole("menuitem", { name: "New Folder" }).click();
+  await vi.waitFor(() =>
+    expect(api.create).toHaveBeenCalledWith({ section: "manuscript" }, 0, "folder"),
+  );
+  await page.getByRole("button", { name: "New in Research" }).click();
+  await page.getByRole("menuitem", { name: "New Document" }).click();
+  await vi.waitFor(() =>
+    expect(api.create).toHaveBeenLastCalledWith({ section: "research" }, 0, "document"),
+  );
+  expect(page.getByRole("button", { name: "New in Trash" }).elements()).toHaveLength(0);
+});
+
+test("keyboard: arrows move, Enter renames and Delete moves to Trash", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  const treeEl = page.getByRole("tree", { name: "Binder" });
+  (treeEl.element() as HTMLElement).focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(row("B")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveValue("A");
+  await userEvent.keyboard("{Escape}");
+  (treeEl.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("a"));
+});
+
+test("an action is cancelled when the flush hook rejects, and the failure is reported", async () => {
+  const boom = new Error("save failed");
+  const api = fakeApi({ before: vi.fn(async () => Promise.reject(boom)) });
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  await row("A").click();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledWith(boom));
+  await drag(el("A"), el("B"), 0.9);
+  await vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledTimes(2));
+  await row("A").dblClick();
+  await page.getByRole("textbox", { name: "Name" }).fill("Z");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledTimes(3));
+  expect(api.trash).not.toHaveBeenCalled();
+  expect(api.move).not.toHaveBeenCalled();
+  expect(api.rename).not.toHaveBeenCalled();
+});
+
+// ---- the window around the Binder ---------------------------------------------------------------
+
+const project = (t: BinderDto, restore: Record<string, unknown> | null = null) => ({
+  ...fake.aProject(),
+  tree: t,
+  restore: restore as never,
+});
+
+test("rename, move and trash through the window call the hook first and the commands after", async () => {
+  const order: string[] = [];
+  const before = vi.fn(async () => {
+    order.push("before");
+  });
+  fake.commands.itemRename.mockImplementation(async () => {
+    order.push("rename");
+    return null;
+  });
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A")]))}
+      binderHidden={false}
+      beforeBinderAction={before}
+    />,
+  );
+  await row("A").dblClick();
+  await page.getByRole("textbox", { name: "Name" }).fill("B");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(order).toEqual(["before", "rename"]));
+  expect(fake.commands.itemRename).toHaveBeenCalledWith("a", "B");
+});
+
+test("a failing hook stops the command and reaches onFailure", async () => {
+  const onFailure = vi.fn();
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A")]))}
+      binderHidden={false}
+      beforeBinderAction={() => Promise.reject(new Error("no save"))}
+      onFailure={onFailure}
+    />,
+  );
+  await row("A").click();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
+  expect(fake.commands.itemTrash).not.toHaveBeenCalled();
+});
+
+test("a binder_changed event replaces the whole tree and keeps the selection and open Folders", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([folder("f", "F", [doc("x", "X")]), doc("a", "A")]), { expanded: ["f"] })}
+      binderHidden={false}
+    />,
+  );
+  await expect.element(row("X")).toBeVisible();
+  await row("A").click();
+  await vi.waitFor(() => expect(fake.listenerCount("binder-changed")).toBe(1));
+  await fake.emit("binder-changed", {
+    tree: tree([folder("f", "F", [doc("x", "X"), doc("y", "Y")]), doc("a", "A"), doc("n", "N")]),
+  });
+  await expect.element(row("Y")).toBeVisible();
+  await expect.element(row("N")).toBeVisible();
+  await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
+  await expect.element(row("F")).toHaveAttribute("aria-expanded", "true");
+  await fake.emit("binder-changed", { tree: tree([doc("n", "N")]) });
+  await expect.element(row("N")).toBeVisible();
+  await vi.waitFor(() => expect(row("A").elements()).toHaveLength(0));
+});
+
+test("Empty Trash from the Trash header asks the native confirmation command", async () => {
+  await render(
+    <ProjectWindow view={project(tree([], [], [doc("t", "Gone")]))} binderHidden={false} />,
+  );
+  await row("Trash").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  await vi.waitFor(() => expect(fake.commands.trashEmptyAsk).toHaveBeenCalledTimes(1));
+});
+
+test("the Binder width drag is clamped and reported for the restore state", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A")]), { expanded: [], binderWidth: 9999 })}
+      binderHidden={false}
+    />,
+  );
+  const grip = page.getByRole("separator", { name: "Resize Binder" });
+  await expect.element(grip).toHaveAttribute("aria-valuenow", "480");
+  const g = grip.element() as HTMLElement;
+  g.dispatchEvent(
+    new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 260 }),
+  );
+  window.dispatchEvent(new PointerEvent("pointermove", { clientX: -500 }));
+  await expect.element(grip).toHaveAttribute("aria-valuenow", "180");
+  window.dispatchEvent(new PointerEvent("pointermove", { clientX: 5000 }));
+  await expect.element(grip).toHaveAttribute("aria-valuenow", "480");
+  window.dispatchEvent(new PointerEvent("pointermove", { clientX: 300 }));
+  window.dispatchEvent(new PointerEvent("pointerup", { clientX: 300 }));
+  await vi.waitFor(() =>
+    expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 300 }),
+  );
+  const left = (g.parentElement as HTMLElement).getBoundingClientRect().left;
+  expect(left).toBeGreaterThanOrEqual(0);
+
+  g.focus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.element(grip).toHaveAttribute("aria-valuenow", String(300 - 16));
+  expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 284 });
+});
+
+test("hiding the Binder removes the column and showing it brings it back", async () => {
+  const view = project(tree([doc("a", "A")]));
+  const { rerender } = await render(<ProjectWindow view={view} binderHidden={true} />);
+  expect(page.getByRole("tree", { name: "Binder" }).elements()).toHaveLength(0);
+  await rerender(<ProjectWindow view={view} binderHidden={false} />);
+  await expect.element(row("A")).toBeVisible();
+});

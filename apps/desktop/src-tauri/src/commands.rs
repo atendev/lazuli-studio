@@ -148,6 +148,12 @@ pub async fn trash_empty(window: WebviewWindow, shell: Shared<'_>) -> Res<u32> {
     Ok(shell.trash_empty(window.label())?)
 }
 
+/// Asks the native Empty Trash confirmation, then empties the Trash. `None` means the writer cancelled.
+#[tauri::command]
+pub async fn trash_empty_ask(window: WebviewWindow, shell: Shared<'_>) -> Res<Option<u32>> {
+    Ok(shell.trash_empty_ask(window.label())?)
+}
+
 /// Reads Document `id`, sets the base from disk and returns its text and hash.
 #[tauri::command]
 pub async fn document_open(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<OpenedDto> {

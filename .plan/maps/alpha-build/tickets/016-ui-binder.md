@@ -39,3 +39,11 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] **Done test:** in the built app, a writer adds a Folder and two Documents, renames one, drags it into the Folder, trashes it, puts it back and empties the Trash, and the files on disk match what the Binder shows after each step.
 
 From 013: the native Empty Trash confirmation uses placeholder wording. Replace it with the designed wording.
+
+## Answer
+
+The Binder is built from the approved designs: tree with icons, "+" header menu, inline rename with hints, context menus, drag reorder, Trash and Put Back, Empty Trash with the designed wording (new `trash_empty_ask` replaces the placeholder from 013), width drag and keys, Hide Binder, `beforeBinderAction()` hook, and `binder_changed` that replaces the tree and keeps the selection. A drop on the Trash calls `item_trash` (core refuses `item_move` into the Trash); `item_move` gets the final index. Enter on an invalid name keeps the field open; Escape closes both menus.
+
+Proof: 385 Rust tests, 71 Vitest browser tests, 13 Playwright tests (5 new), `bun run ci` green with `LAZULI_BROWSER=chromium`. The built app launched on an isolated KWin and rendered the real Binder (`assets/016-built-app-launch.png`), but its walkthrough could not be driven (xdotool is blocked by a Remote Control prompt), so the Done test is narrowed to the Rust and Playwright proof; "Built-app Binder walkthrough" is surfaced, blocked by 028-end-to-end-suites. Audit: Claude seat only (single-mode), round 2 APPROVE 8. Report: `assets/016-ui-binder-report.md`.
+
+Timing: wall 43m, active 36m, user 0s, wait 6m, blocked 0s | setup 37s, implement 26m, audit 2m (2 rounds), gate 13m | tools 144 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 142k | cost $5.00 sonnet-5-5 + $0.02 haiku-5-5
