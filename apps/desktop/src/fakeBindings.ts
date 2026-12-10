@@ -34,6 +34,9 @@ export const commands = {
   itemTrash: vi.fn(),
   itemPutBack: vi.fn(),
   trashEmptyAsk: vi.fn(),
+  documentOpen: vi.fn(),
+  documentSave: vi.fn(),
+  documentClose: vi.fn(),
 };
 
 export const events = {
@@ -90,5 +93,8 @@ export function resetFakes() {
   commands.itemTrash.mockReset().mockResolvedValue(null);
   commands.itemPutBack.mockReset().mockResolvedValue(null);
   commands.trashEmptyAsk.mockReset().mockResolvedValue(0);
+  commands.documentOpen.mockReset();
+  commands.documentSave.mockReset();
+  commands.documentClose.mockReset().mockResolvedValue(null);
   chooseFolder.mockReset().mockResolvedValue(null);
 }

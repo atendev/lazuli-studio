@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Binder, type BinderApi } from "./Binder";
-import { BINDER_MAX, BINDER_MIN, clampBinderWidth, findNode, folderIds } from "./binderModel";
+import {
+  BINDER_MAX,
+  BINDER_MIN,
+  clampBinderWidth,
+  findNode,
+  folderIds,
+  kindOf,
+  pathOf,
+} from "./binderModel";
 import { type BinderDto, commands, events, type ProjectViewDto } from "./bindings";
+import { EditorController } from "./editorController";
+import { EditorPane, EmptyState, type EmptyKind, SAVE_LABEL } from "./EditorPane";
 import { useEvent } from "./hooks";
 
 type Props = {
@@ -24,6 +34,20 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   const [width, setWidth] = useState(() => clampBinderWidth(view.restore?.binderWidth));
   const hold = useRef({ beforeBinderAction, onFailure });
   hold.current = { beforeBinderAction, onFailure };
+  const [controller] = useState(
+    () =>
+      new EditorController({
+        open: (id) => commands.documentOpen(id),
+        save: (id, base, text) => commands.documentSave(id, base, text),
+        close: () => commands.documentClose(),
+      }),
+  );
+  const editor = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  /** The Document whose file the editor refused to show as text. */
+  const [notText, setNotText] = useState<string | null>(null);
+  const selection = useRef(0);
+
+  useEffect(() => () => controller.dispose(), [controller]);
 
   useEffect(() => {
     setTree(view.tree);
@@ -37,6 +61,57 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       const kept = [...current].filter((id) => live.has(id));
       return kept.length === current.size ? current : new Set(kept);
     });
+  });
+
+  const selected = selectedId ? findNode(tree, selectedId) : null;
+  const selectedKind = selected ? kindOf(selected) : null;
+
+  /** Saves the open Document first. The selection moves only when that save worked. */
+  const requestSelect = useCallback(
+    async (id: string | null) => {
+      const ticket = ++selection.current;
+      try {
+        await controller.flush();
+      } catch (error) {
+        if (ticket === selection.current) hold.current.onFailure?.(error);
+        return;
+      }
+      if (ticket === selection.current) setSelectedId(id);
+    },
+    [controller],
+  );
+
+  useEffect(() => {
+    let live = true;
+    if (selectedId && selectedKind === "document") {
+      controller
+        .show(selectedId)
+        .then((result) => {
+          if (!live) return;
+          if (result.ok) {
+            setNotText(null);
+            controller.focus();
+          } else if ((result.error as { kind?: string } | null)?.kind === "NotText") {
+            setNotText(selectedId);
+          } else {
+            setNotText(null);
+            hold.current.onFailure?.(result.error);
+          }
+        })
+        .catch((error) => live && hold.current.onFailure?.(error));
+    } else {
+      setNotText(null);
+      controller.close().catch((error) => hold.current.onFailure?.(error));
+    }
+    return () => {
+      live = false;
+    };
+  }, [controller, selectedId, selectedKind]);
+
+  useEvent(events.menuChosen, ({ action }) => {
+    if (action === "save") controller.saveNow().catch(() => {});
+    else if (action === "undo") controller.undo();
+    else if (action === "redo") controller.redo();
   });
 
   const saveState = useCallback((patch: Parameters<typeof commands.restoreStateSet>[0]) => {
@@ -62,10 +137,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       emptyTrash: async () => {
         await commands.trashEmptyAsk();
       },
-      before: () => hold.current.beforeBinderAction(),
+      before: async () => {
+        await controller.flush();
+        await hold.current.beforeBinderAction();
+      },
       onFailure: (error) => hold.current.onFailure?.(error),
     }),
-    [],
+    [controller],
   );
 
   function resizeBy(next: number, save: boolean) {
@@ -91,6 +169,16 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     window.addEventListener("pointerup", stop);
   }
 
+  const isEditing = selectedKind === "document" && notText !== selectedId;
+  const emptyKind: EmptyKind =
+    selectedKind === null
+      ? "nothing"
+      : selectedKind === "folder"
+        ? "folder"
+        : selectedKind === "document"
+          ? "not-text"
+          : "cannot-show";
+
   return (
     <div className="window" data-project={view.name}>
       <div className="shell">
@@ -103,7 +191,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
             <Binder
               tree={tree}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={(id) => void requestSelect(id)}
               expanded={expanded}
               onExpanded={(next) => {
                 setExpanded(next);
@@ -132,17 +220,26 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           </aside>
         )}
         <main className="editor">
-          <div className="crumb">
-            <span className="ph-note">No Document open</span>
-          </div>
+          <nav className="crumb" aria-label="Path">
+            {(selectedId ? pathOf(tree, selectedId) : null)?.map((part, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat along a path
+              <span key={at} className="crumb-part">
+                {part}
+              </span>
+            ))}
+          </nav>
           <div className="pane">
-            <p className="empty">Select a Document in the Binder to start writing.</p>
+            {isEditing ? (
+              <EditorPane controller={controller} />
+            ) : (
+              <EmptyState kind={emptyKind} name={selected?.name ?? ""} />
+            )}
           </div>
         </main>
       </div>
-      <footer className="status">
-        <span>0 words</span>
-        <span>Saved</span>
+      <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
+        <span>{isEditing ? `${editor.words} words` : null}</span>
+        <span role="status">{isEditing ? SAVE_LABEL[editor.saveState] : null}</span>
       </footer>
     </div>
   );

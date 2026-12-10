@@ -147,3 +147,24 @@ export function clampBinderWidth(width: number | null | undefined): number {
   if (width == null || !Number.isFinite(width)) return BINDER_DEFAULT;
   return Math.min(BINDER_MAX, Math.max(BINDER_MIN, Math.round(width)));
 }
+
+/**
+ * The Binder path of an Item for the breadcrumb, such as `["Part one", "02 Grinding"]`.
+ * Manuscript is the default place and is left out; Research and Trash start with their section name.
+ */
+export function pathOf(tree: BinderDto, id: string): string[] | null {
+  const walk = (nodes: NodeDto[], trail: string[]): string[] | null => {
+    for (const node of nodes) {
+      const here = [...trail, node.name];
+      if (node.id === id) return here;
+      const inner = walk(node.children ?? [], here);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return (
+    walk(tree.manuscript, []) ??
+    walk(tree.research, ["Research"]) ??
+    walk(tree.trash, ["Trash"])
+  );
+}

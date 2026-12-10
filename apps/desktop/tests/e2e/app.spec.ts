@@ -54,7 +54,7 @@ test("start screen to New project to the empty app window shell", async ({ page 
   await expect(page).toHaveTitle("My Novel");
   await expect(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
   await expect(page.getByText("No Document open")).toBeVisible();
-  await expect(page.getByText("0 words")).toBeVisible();
+  await expect(page.getByText("Pick a Document in the Binder")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

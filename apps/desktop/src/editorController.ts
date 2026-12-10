@@ -1,0 +1,414 @@
+import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
+import { EditorState, type Extension, Transaction } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
+import type { OpenedDto, SaveOutcomeDto } from "./bindings";
+
+/** What the status bar says, from the core architecture's save model. */
+export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
+
+/** The core calls the editor needs. The window passes the generated `commands`. */
+export type DocumentApi = {
+  open: (id: string) => Promise<OpenedDto>;
+  save: (id: string, baseHash: string, text: string) => Promise<SaveOutcomeDto>;
+  close: () => Promise<unknown>;
+};
+
+export const SAVE_DELAY_MS = 1000;
+export const SAVE_MAX_WAIT_MS = 10_000;
+export const SAVING_SHOWN_AFTER_MS = 300;
+export const RETRY_AFTER_FAILURE_MS = 10_000;
+
+export type Snapshot = {
+  /** The open Document, or null when the pane shows an empty state. */
+  id: string | null;
+  saveState: SaveState;
+  words: number;
+  /** The error of the last failed save. */
+  error: unknown;
+};
+
+type Entry = {
+  state: EditorState;
+  /** The text the core last read or wrote. A cached state is always clean against it. */
+  savedText: string;
+  /** The hash of that text's file bytes. */
+  hash: string;
+};
+
+/** Counts words by whitespace. A placeholder: ticket 021 replaces it with the real counter. */
+export function countWords(text: string): number {
+  const found = text.match(/\S+/g);
+  return found ? found.length : 0;
+}
+
+/** The smallest single change that turns `from` into `to`. */
+function diffChange(from: string, to: string) {
+  let start = 0;
+  const max = Math.min(from.length, to.length);
+  while (start < max && from.charCodeAt(start) === to.charCodeAt(start)) start++;
+  let endFrom = from.length;
+  let endTo = to.length;
+  while (endFrom > start && endTo > start && from.charCodeAt(endFrom - 1) === to.charCodeAt(endTo - 1)) {
+    endFrom--;
+    endTo--;
+  }
+  return { from: start, to: endFrom, insert: to.slice(start, endTo) };
+}
+
+/**
+ * Holds one `EditorState` per Document, saves the open one and reports the save state.
+ * It owns the single `EditorView`; `show` swaps the state into it.
+ */
+export class EditorController {
+  private view: EditorView | null = null;
+  private readonly cache = new Map<string, Entry>();
+  private current: { id: string; entry: Entry } | null = null;
+  private want: string | null = null;
+  private chain: Promise<unknown> = Promise.resolve();
+  private inFlight: Promise<boolean> | null = null;
+  private showSaving = false;
+  private failed = false;
+  private conflict = false;
+  private error: unknown = null;
+  private debounce: ReturnType<typeof setTimeout> | null = null;
+  private maxWait: ReturnType<typeof setTimeout> | null = null;
+  private retry: ReturnType<typeof setTimeout> | null = null;
+  private savingTimer: ReturnType<typeof setTimeout> | null = null;
+  private listeners = new Set<() => void>();
+  private snap: Snapshot = { id: null, saveState: "saved", words: 0, error: null };
+  private readonly extensions: Extension[];
+
+  constructor(private readonly api: DocumentApi) {
+    this.extensions = [
+      history(),
+      EditorView.lineWrapping,
+      keymap.of([
+        { key: "Mod-s", preventDefault: true, run: () => (void this.saveNow().catch(() => {}), true) },
+        ...defaultKeymap,
+        ...historyKeymap,
+      ]),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) this.onDocChanged();
+      }),
+      EditorView.contentAttributes.of({ "aria-label": "Document text", spellcheck: "true" }),
+    ];
+  }
+
+  /** Mounts the view in `parent` and returns the function that removes it. The Document stays open. */
+  attach(parent: HTMLElement): () => void {
+    const view = new EditorView({
+      parent,
+      state: this.current?.entry.state ?? EditorState.create({ doc: "", extensions: this.extensions }),
+    });
+    this.view = view;
+    return () => {
+      if (this.view !== view) return;
+      this.cacheCurrent();
+      view.destroy();
+      this.view = null;
+    };
+  }
+
+  /** Stops the timers when the window goes away. Unsaved text is the flush's job, not this one's. */
+  dispose() {
+    this.clearTimers();
+    if (this.savingTimer) clearTimeout(this.savingTimer);
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = () => this.snap;
+
+  focus() {
+    this.view?.focus();
+  }
+
+  undo() {
+    if (this.view) undo(this.view);
+  }
+
+  redo() {
+    if (this.view) redo(this.view);
+  }
+
+  /** The Document text as the writer sees it now. */
+  text(): string {
+    return this.current ? this.docText() : "";
+  }
+
+  /** Marks the open Document as one the File changed outside Lazuli dialog (ticket 023) is deciding. */
+  setConflict(on: boolean) {
+    this.conflict = on;
+    this.publish();
+  }
+
+  /**
+   * Saves the open Document first, then opens `id`. Resolves with the open result.
+   * Rejects, leaving the open Document as it is, when its save fails.
+   */
+  show(id: string): Promise<{ ok: true } | { ok: false; error: unknown }> {
+    this.want = id;
+    return this.enqueue(() => this.doShow(id));
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.chain.then(task, task);
+    this.chain = run.catch(() => {});
+    return run;
+  }
+
+  private async doShow(id: string): Promise<{ ok: true } | { ok: false; error: unknown }> {
+    // A newer request replaced this one while it waited.
+    if (this.want !== id || this.current?.id === id) return { ok: true };
+    await this.flush();
+    let opened: OpenedDto;
+    try {
+      opened = await this.api.open(id);
+    } catch (error) {
+      this.detach();
+      return { ok: false, error };
+    }
+    this.detach();
+    const cached = this.cache.get(id);
+    let entry: Entry;
+    if (cached && cached.hash === opened.hash) {
+      entry = cached;
+    } else if (cached) {
+      entry = this.reload(cached, opened);
+    } else {
+      entry = {
+        state: EditorState.create({ doc: opened.text, extensions: this.extensions }),
+        savedText: opened.text,
+        hash: opened.hash,
+      };
+    }
+    this.cache.set(id, entry);
+    this.current = { id, entry };
+    this.failed = false;
+    this.conflict = false;
+    this.error = null;
+    this.view?.setState(entry.state);
+    this.publish();
+    return { ok: true };
+  }
+
+  /** Saves the open Document, then closes it in the core. The pane shows an empty state after. */
+  close(): Promise<void> {
+    this.want = null;
+    return this.enqueue(async () => {
+      if (!this.current || this.want !== null) return;
+      await this.flush();
+      this.detach();
+      await this.api.close().catch(() => {});
+    });
+  }
+
+  /** Writes the open Document now and resolves once it is on disk. Rejects when the save fails. */
+  async saveNow() {
+    this.clearTimers();
+    await this.settle();
+  }
+
+  /** The `beforeBinderAction()` hook and the flush before a switch: resolves clean or rejects. */
+  flush(): Promise<void> {
+    return this.saveNow();
+  }
+
+  /** Applies a change that came from the disk. It never enters the undo history. */
+  applyDiskText(text: string, hash: string) {
+    const cur = this.current;
+    if (!cur) return;
+    cur.entry.savedText = text;
+    cur.entry.hash = hash;
+    this.view?.dispatch({
+      changes: diffChange(this.docText(), text),
+      annotations: [Transaction.addToHistory.of(false)],
+    });
+    this.cacheCurrent();
+    this.publish();
+  }
+
+  private detach() {
+    if (this.current) this.cacheCurrent();
+    this.clearTimers();
+    this.current = null;
+    this.inFlight = null;
+    this.showSaving = false;
+    this.failed = false;
+    this.conflict = false;
+    this.error = null;
+    this.view?.setState(EditorState.create({ doc: "", extensions: this.extensions }));
+    this.publish();
+  }
+
+  private cacheCurrent() {
+    if (this.current && this.view) {
+      this.current.entry.state = this.view.state;
+      this.cache.set(this.current.id, this.current.entry);
+    }
+  }
+
+  /** The disk text replaces the cached text, out of history, with the cursor mapped through. */
+  private reload(cached: Entry, opened: OpenedDto): Entry {
+    const base = cached.state;
+    const next = base.update({
+      changes: diffChange(base.doc.toString(), opened.text),
+      annotations: [Transaction.addToHistory.of(false)],
+    }).state;
+    return { state: next, savedText: opened.text, hash: opened.hash };
+  }
+
+  private docText(): string {
+    return (this.view?.state ?? this.current?.entry.state)?.doc.toString() ?? "";
+  }
+
+  private dirty(): boolean {
+    const cur = this.current;
+    if (!cur) return false;
+    const doc = (this.view?.state ?? cur.entry.state).doc;
+    return doc.length !== cur.entry.savedText.length || doc.toString() !== cur.entry.savedText;
+  }
+
+  private onDocChanged() {
+    const cur = this.current;
+    if (!cur) return;
+    this.cacheCurrent();
+    if (this.dirty()) this.schedule();
+    else this.clearTimers();
+    this.publish();
+  }
+
+  private schedule() {
+    if (this.conflict) return;
+    if (this.debounce) clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => void this.autoSave(), SAVE_DELAY_MS);
+    if (!this.maxWait) this.maxWait = setTimeout(() => void this.autoSave(), SAVE_MAX_WAIT_MS);
+  }
+
+  private clearTimers() {
+    if (this.debounce) clearTimeout(this.debounce);
+    if (this.maxWait) clearTimeout(this.maxWait);
+    if (this.retry) clearTimeout(this.retry);
+    this.debounce = this.maxWait = this.retry = null;
+  }
+
+  private async autoSave() {
+    this.clearTimers();
+    await this.settle().catch(() => {});
+  }
+
+  /** Runs saves until the Document is clean, or one fails. */
+  private async settle() {
+    for (;;) {
+      while (this.inFlight) await this.inFlight;
+      if (!this.current) return;
+      if (this.conflict) throw new Error("conflict");
+      if (!this.dirty()) {
+        if (this.failed) {
+          this.failed = false;
+          this.error = null;
+          this.publish();
+        }
+        return;
+      }
+      const run = this.runSave();
+      this.inFlight = run;
+      const ok = await run;
+      if (this.inFlight === run) this.inFlight = null;
+      if (!ok) throw this.error ?? new Error("save failed");
+    }
+  }
+
+  private async runSave(): Promise<boolean> {
+    const cur = this.current;
+    if (!cur) return true;
+    const text = this.docText();
+    this.showSaving = false;
+    if (this.savingTimer) clearTimeout(this.savingTimer);
+    this.savingTimer = setTimeout(() => {
+      this.showSaving = true;
+      this.publish();
+    }, SAVING_SHOWN_AFTER_MS);
+    let outcome: SaveOutcomeDto;
+    try {
+      outcome = await this.api.save(cur.id, cur.entry.hash, text);
+    } catch (error) {
+      return this.fail(cur.id, error);
+    } finally {
+      if (this.savingTimer) clearTimeout(this.savingTimer);
+      this.savingTimer = null;
+      this.showSaving = false;
+    }
+    if (this.current?.id !== cur.id) return true;
+    switch (outcome.result) {
+      case "Saved":
+      case "Unchanged":
+        cur.entry.savedText = text;
+        cur.entry.hash = outcome.hash;
+        break;
+      case "Merged":
+        if (this.docText() === text) {
+          this.applyDiskText(outcome.text, outcome.hash);
+        } else {
+          // Typed during the save: the merge result cannot be applied safely. Ticket 023 decides.
+          this.conflict = true;
+        }
+        break;
+      case "Conflict":
+        this.conflict = true;
+        break;
+      case "Missing":
+        return this.fail(cur.id, { kind: "NotFound" });
+    }
+    this.failed = false;
+    this.error = null;
+    if (this.dirty() && !this.conflict) this.schedule();
+    this.publish();
+    return !this.conflict;
+  }
+
+  private fail(id: string, error: unknown): boolean {
+    if (this.current?.id !== id) return false;
+    this.failed = true;
+    this.error = error;
+    if (!this.retry) {
+      this.retry = setTimeout(() => {
+        this.retry = null;
+        void this.autoSave();
+      }, RETRY_AFTER_FAILURE_MS);
+    }
+    this.publish();
+    return false;
+  }
+
+  private compute(): Snapshot {
+    const cur = this.current;
+    if (!cur) return { id: null, saveState: "saved", words: 0, error: null };
+    let saveState: SaveState;
+    if (this.conflict) saveState = "conflict";
+    else if (this.failed) saveState = "failed";
+    else if (this.inFlight && this.showSaving) saveState = "saving";
+    else if (this.dirty()) saveState = "edited";
+    else saveState = "saved";
+    return { id: cur.id, saveState, words: countWords(this.docText()), error: this.error };
+  }
+
+  private publish() {
+    const next = this.compute();
+    const prev = this.snap;
+    if (
+      prev.id === next.id &&
+      prev.saveState === next.saveState &&
+      prev.words === next.words &&
+      prev.error === next.error
+    )
+      return;
+    this.snap = next;
+    for (const listener of this.listeners) listener();
+  }
+}

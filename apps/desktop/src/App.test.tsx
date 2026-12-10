@@ -54,7 +54,7 @@ test("a window that already holds a Project shows the shell and its name", async
   render(<App />);
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
   await expect.element(page.getByText("No Document open")).toBeVisible();
-  await expect.element(page.getByText("0 words")).toBeVisible();
+  await expect.element(page.getByText("Pick a Document in the Binder")).toBeVisible();
   await vi.waitFor(() => expect(document.title).toBe("My Novel"));
 });
 
@@ -168,7 +168,7 @@ test("the Hide Binder menu action hides and shows the Binder column", async () =
   fake.commands.windowProject.mockResolvedValue(fake.aProject());
   render(<App />);
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
-  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBe(1));
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBe(2));
   await fake.emit("menu-chosen", { action: "hide_binder" });
   await vi.waitFor(() =>
     expect(page.getByRole("complementary", { name: "Binder" }).elements()).toHaveLength(0),
