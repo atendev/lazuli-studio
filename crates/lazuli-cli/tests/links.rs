@@ -213,7 +213,8 @@ fn a_crash_in_the_middle_of_the_rewrites_finishes_the_rest_and_never_rewrites_tw
     assert!(!journal(&root).exists());
     assert_eq!(resolutions(&root), before);
 
-    // The three Documents rewritten before the crash were skipped, not rewritten again.
+    // Recovery changes only the Documents the crash left alone; the three rewritten before it keep
+    // their bytes. (The hash skip in `rewrite_one` is a second guard: a re-rewrite would find no stale link.)
     let mut recovered = Vec::new();
     raw_snapshot(&root, &root, &mut recovered);
     assert_eq!(crashed.len(), recovered.len());

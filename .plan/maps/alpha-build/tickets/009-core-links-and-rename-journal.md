@@ -25,25 +25,11 @@ Build `links` and `journal`: find and rewrite links on rename, move and Trash cl
 
 ## Done when
 
-- [ ] `links` and `journal` exist and `item_rename`, `item_move` and the Trash clash rename call them under the Project lock.
-- [ ] **Done test:** the CLI renames `Chapter 1` to `Opening` in a fixture Project of 20 Documents, every link in the fixture resolves to the same Document before and after, and a second run of the recovery changes nothing.
+- [x] `links` and `journal` exist and `item_rename`, `item_move` and the Trash clash rename call them under the Project lock.
+- [x] **Done test:** the CLI renames `Chapter 1` to `Opening` in a fixture Project of 20 Documents, every link in the fixture resolves to the same Document before and after, and a second run of the recovery changes nothing.
 
-## Handoff
+## Answer
 
-Branch `t3/core-links-rename-journal`. Work is committed as `wip:` (see `git log -1`). Council round count so far: 0 (no audit yet). Tag `wfm-alpha-build-009-1796871024`.
+`links` and `journal` are in `lazuli-core`. `LinkIndex` resolves a link (full path, unique name, unique path ending, shortest path with the ambiguity flag) over every Document including Trash. `rewrite_links` changes only a link that no longer reaches the same Document, to that Document's shortest unique ending, and leaves every other byte alone. `item_rename`, `item_move`, `item_trash` and `item_put_back` write `.lazuli/rename-journal.json`, do the disk change and `binder.json`, then rewrite each Document atomically with a hash skip. A Document that fails stays in the journal and is reported, and opening a Project finishes the journal before reconcile. The CLI prints the link report. Tests: shared `fixtures/links/` (also the 20-Document `novel/` Project), a crash after the disk rename (exit 86) and a crash after 3 rewrites (exit 87), both finished by `lazuli reconcile` with a no-op second run. Limits: Folder text files are not linked, image links are not rewritten, and a crash between the disk rename and `binder.json` is left to reconcile's hash match. Audit: Claude seat only (Gemini and GPT out of quota), round 2 APPROVE 8. Report: `assets/009-core-links-and-rename-journal-report.md`.
 
-**Done**
-- `crates/lazuli-core/src/links.rs`: `LinkIndex` (resolve, shortest), `find_links`, `rewrite_links`, 8 unit tests pass.
-- `crates/lazuli-core/src/journal.rs`: journal file, `begin_rewrite`, `finish_rewrite`, `abort_rewrite`, `recover_journal`, `LinkReport` (`Project::link_report()`). Test hook: debug builds exit 86 after the disk rename when `LAZULI_TEST_CRASH_AFTER_RENAME` is set.
-- Wired into `binder.rs` `item_rename`, `item_move`, `item_trash`, `item_put_back` (closure + `settle_rewrite`); `project.rs` field `link_report` and `recover_journal()` before reconcile; `lib.rs` modules.
-- CLI `report_item` prints link rewrites; `reconcile` prints recovery on stderr.
-- Fixtures: `fixtures/links/{README.md,resolution.json,rewrite/*,novel/}` (novel = 20 Documents). `crates/lazuli-core/tests/links_fixtures.rs` passes. All 220 earlier tests passed after wiring.
-
-**Left, in order**
-1. Core integration tests `crates/lazuli-core/tests/links.rs` on a temp copy of `fixtures/links/novel`: rename `Chapter 1` to `Opening` (every link resolves to the same Document before and after, keyed by Item id; a link-free Document is byte-identical; journal file gone; reopen changes nothing); Folder rename `Part 1` to `Act One`; Trash clash (trash Part 1/Scene A then Part 2/Scene A, links still resolve); failure case (chmod 555 on `Research/Sources`, report lists 2 failures, journal keeps them, restore perms, reopen finishes it) under `#[cfg(unix)]`.
-2. CLI test `crates/lazuli-cli/tests/links.rs`: `lazuli rename` with the crash env var exits 86, journal exists, links not yet rewritten; `lazuli reconcile` finishes it; second run changes nothing; Done test (20-Document rename, links resolve same, rerun no-op).
-3. Known limits to record in the report: Folder text files are not Documents for linking; image links are not rewritten; a crash between disk rename and `binder.json` write leaves reconcile to match by hash (a moved Document that also had links gets a new hash).
-4. `cargo clippy`, `bun install`, `LAZULI_BROWSER=chromium bun run ci`.
-5. Council audit (5 rounds max), decision report at `.plan/maps/alpha-build/assets/009-core-links-and-rename-journal-report.md`, Answer section, Timing close, commit, push branch (no force), return DONE.
-
-**Read first:** `journal.rs`, `links.rs`, the wiring diff in `binder.rs` (`git diff master-branch -- crates/lazuli-core/src/binder.rs`).
+Timing: wall 15m, active 15m, user 0s, wait 0s, blocked 0s | implement 12m, audit 2m (2 rounds) | tools 79 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $3.17 sonnet-5-5 + $0.02 haiku-5-5
