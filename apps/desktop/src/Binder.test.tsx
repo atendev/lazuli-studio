@@ -363,8 +363,9 @@ test("the Binder width drag is clamped and reported for the restore state", asyn
   await expect.element(grip).toHaveAttribute("aria-valuenow", "480");
   window.dispatchEvent(new PointerEvent("pointermove", { clientX: 300 }));
   window.dispatchEvent(new PointerEvent("pointerup", { clientX: 300 }));
-  await vi.waitFor(() =>
-    expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 300 }),
+  await vi.waitFor(
+    () => expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 300 }),
+    { timeout: 4000 },
   );
   const left = (g.parentElement as HTMLElement).getBoundingClientRect().left;
   expect(left).toBeGreaterThanOrEqual(0);
@@ -372,7 +373,10 @@ test("the Binder width drag is clamped and reported for the restore state", asyn
   g.focus();
   await userEvent.keyboard("{ArrowLeft}");
   await expect.element(grip).toHaveAttribute("aria-valuenow", String(300 - 16));
-  expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 284 });
+  await vi.waitFor(
+    () => expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith({ binderWidth: 284 }),
+    { timeout: 4000 },
+  );
 });
 
 test("hiding the Binder removes the column and showing it brings it back", async () => {

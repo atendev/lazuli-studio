@@ -13,6 +13,7 @@ import { type BinderDto, commands, events, type ProjectViewDto } from "./binding
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
+import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 
 type Props = {
   view: ProjectViewDto;
@@ -27,20 +28,26 @@ const noop = () => Promise.resolve();
 /** The app window: Binder column, breadcrumb strip, editor area and status bar. */
 export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, onFailure }: Props) {
   const [tree, setTree] = useState<BinderDto>(view.tree);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    restoredDocument(view.restore, view.tree),
+  );
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(view.restore?.expanded ?? []),
   );
   const [width, setWidth] = useState(() => clampBinderWidth(view.restore?.binderWidth));
   const hold = useRef({ beforeBinderAction, onFailure });
   hold.current = { beforeBinderAction, onFailure };
+  const [tracker] = useState(() => new ViewportTracker());
   const [controller] = useState(
     () =>
-      new EditorController({
-        open: (id) => commands.documentOpen(id),
-        save: (id, base, text) => commands.documentSave(id, base, text),
-        close: () => commands.documentClose(),
-      }),
+      new EditorController(
+        {
+          open: (id) => commands.documentOpen(id),
+          save: (id, base, text) => commands.documentSave(id, base, text),
+          close: () => commands.documentClose(),
+        },
+        [tracker.extension],
+      ),
   );
   const editor = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   /** The Document whose file the editor refused to show as text. */
@@ -65,6 +72,14 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
 
   const selected = selectedId ? findNode(tree, selectedId) : null;
   const selectedKind = selected ? kindOf(selected) : null;
+  const { afterShow, restoredFailed, saveState } = useRestoreState({
+    controller,
+    tracker,
+    restore: view.restore,
+    openDocId: selectedKind === "document" && notText !== selectedId ? selectedId : null,
+    expanded,
+    binderWidth: width,
+  });
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
@@ -90,9 +105,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           if (!live) return;
           if (result.ok) {
             setNotText(null);
+            afterShow(selectedId);
             controller.focus();
           } else if ((result.error as { kind?: string } | null)?.kind === "NotText") {
             setNotText(selectedId);
+          } else if (restoredFailed(selectedId)) {
+            setNotText(null);
+            setSelectedId(null);
           } else {
             setNotText(null);
             hold.current.onFailure?.(result.error);
@@ -106,7 +125,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     return () => {
       live = false;
     };
-  }, [controller, selectedId, selectedKind]);
+  }, [controller, selectedId, selectedKind, afterShow, restoredFailed]);
 
   useEvent(events.menuChosen, ({ action }) => {
     if (action === "save") controller.saveNow().catch(() => {});
@@ -115,10 +134,6 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     else if (action === "find") controller.openFind(false);
     else if (action === "replace") controller.openFind(true);
   });
-
-  const saveState = useCallback((patch: Parameters<typeof commands.restoreStateSet>[0]) => {
-    commands.restoreStateSet(patch).catch(() => {});
-  }, []);
 
   const api = useMemo<BinderApi>(
     () => ({

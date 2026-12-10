@@ -8,6 +8,7 @@ pub mod native_menu;
 pub mod shell;
 #[cfg(unix)]
 pub mod signals;
+pub mod window_geometry;
 
 use host::{
     ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
@@ -146,6 +147,7 @@ pub fn run() {
                         logical.height.round() as u32,
                     );
                 }
+                WindowEvent::Moved(at) => shell.window_moved(window.label(), at.x, at.y),
                 _ => {}
             }
         })

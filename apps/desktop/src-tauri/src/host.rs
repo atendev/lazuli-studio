@@ -6,6 +6,7 @@ use crate::dto::{
 use crate::menu::MenuState;
 use crate::native_menu::MenuHandles;
 use crate::shell::{Outbox, ShellEvent, Target, WindowHost};
+use crate::window_geometry::{place, Rect};
 use lazuli_core::project::{Label, Status};
 use lazuli_core::{CoreError, Event};
 use serde::{Deserialize, Serialize};
@@ -182,6 +183,34 @@ impl WindowHost for TauriHost {
                 "Cancel".to_string(),
             ))
             .blocking_show()
+    }
+
+    fn restore_position(&self, label: &str, position: (i32, i32), size: (u32, u32)) {
+        let Some(window) = self.app.get_webview_window(label) else {
+            return;
+        };
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let monitors: Vec<Rect> = self
+            .app
+            .available_monitors()
+            .unwrap_or_default()
+            .iter()
+            .map(|m| {
+                Rect::new(
+                    m.position().x,
+                    m.position().y,
+                    m.size().width,
+                    m.size().height,
+                )
+            })
+            .collect();
+        let physical = (
+            (f64::from(size.0) * scale) as u32,
+            (f64::from(size.1) * scale) as u32,
+        );
+        if let Some((x, y)) = place(Some(position), physical, &monitors) {
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        }
     }
 
     fn show_about(&self) {
