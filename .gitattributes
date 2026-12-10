@@ -1,0 +1,3 @@
+# Fixtures hold exact bytes (including deliberate CRLF), so they are never converted.
+fixtures/** -text
+* text=auto eol=lf

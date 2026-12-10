@@ -42,7 +42,7 @@ fn add(project: &Path, name: &str) -> Value {
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
-/// The Done test: a plain `mv` and a `sed -i` while Lazuli is closed.
+/// The Done test: a plain rename and an in-place edit (what `mv` and `sed -i` do) while Lazuli is closed.
 #[test]
 fn a_mv_and_a_sed_while_closed_are_named_in_the_report_and_the_old_id_survives() {
     let dir = tempfile::tempdir().unwrap();
@@ -62,18 +62,15 @@ fn a_mv_and_a_sed_while_closed_are_named_in_the_report_and_the_old_id_survives()
     let settle = json(&["reconcile"], &project);
     assert_eq!(settle["edited"].as_array().unwrap().len(), 2);
 
-    assert!(std::process::Command::new("mv")
-        .current_dir(&project)
-        .args(["Manuscript/One.md", "Manuscript/Uno.md"])
-        .status()
-        .unwrap()
-        .success());
-    assert!(std::process::Command::new("sed")
-        .current_dir(&project)
-        .args(["-i", "s/second/2nd/", "Manuscript/Two.md"])
-        .status()
-        .unwrap()
-        .success());
+    fs::rename(
+        project.join("Manuscript/One.md"),
+        project.join("Manuscript/Uno.md"),
+    )
+    .unwrap();
+    let two = project.join("Manuscript/Two.md");
+    let body = fs::read_to_string(&two).unwrap();
+    assert!(body.contains("second"));
+    fs::write(&two, body.replace("second", "2nd")).unwrap();
 
     let report = json(&["reconcile"], &project);
     assert_eq!(report["renamed"][0]["id"], one["id"]);

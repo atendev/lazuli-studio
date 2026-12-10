@@ -227,6 +227,7 @@ fn snapshot_with_an_unknown_reason_is_a_usage_error() {
         .code(1);
 }
 
+#[cfg(unix)] // read-only folders are enforced through Unix permission bits
 #[test]
 fn snapshot_in_a_read_only_project_goes_to_the_rescue_dir() {
     use std::os::unix::fs::PermissionsExt;
