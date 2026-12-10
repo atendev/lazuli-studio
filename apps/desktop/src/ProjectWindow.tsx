@@ -10,8 +10,8 @@ import {
   pathOf,
 } from "./binderModel";
 import { type BinderDto, commands, events, type ProjectViewDto } from "./bindings";
+import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
-import { EditorPane, EmptyState, type EmptyKind, SAVE_LABEL } from "./EditorPane";
 import { useEvent } from "./hooks";
 
 type Props = {

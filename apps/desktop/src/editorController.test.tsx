@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, type Mock, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
 import type { SaveOutcomeDto } from "./bindings";
+import { EditorPane } from "./EditorPane";
 import {
   type DocumentApi,
   EditorController,
@@ -12,7 +13,6 @@ import {
   SAVING_SHOWN_AFTER_MS,
   type SaveState,
 } from "./editorController";
-import { EditorPane } from "./EditorPane";
 
 const MOD = /Mac/i.test(navigator.platform) ? "Meta" : "Control";
 
@@ -30,26 +30,28 @@ function deferred<T>(): Deferred<T> {
 const saved = (hash: string): SaveOutcomeDto => ({ result: "Saved", hash });
 
 /** A core stand-in: every Document is `<id> text` until a save changes the disk. */
-function setup(over: Partial<DocumentApi> = {}) {
+type MockApi = { [K in keyof DocumentApi]: Mock<DocumentApi[K]> };
+
+function setup(over: Partial<MockApi> = {}) {
   const disk = new Map<string, { text: string; hash: string }>([
     ["a", { text: "alpha", hash: "h-a0" }],
     ["b", { text: "bravo", hash: "h-b0" }],
   ]);
   let n = 0;
-  const api = {
-    open: vi.fn(async (id: string) => {
+  const api: MockApi = {
+    open: vi.fn<DocumentApi["open"]>(async (id) => {
       const d = disk.get(id);
       if (!d) throw { kind: "NotFound" };
       return { text: d.text, hash: d.hash };
     }),
-    save: vi.fn(async (id: string, _base: string, text: string) => {
+    save: vi.fn<DocumentApi["save"]>(async (id, _base, text) => {
       const hash = `h-${id}${++n}`;
       disk.set(id, { text, hash });
       return saved(hash);
     }),
-    close: vi.fn(async () => null),
+    close: vi.fn<DocumentApi["close"]>(async () => null),
     ...over,
-  } satisfies DocumentApi;
+  };
   const controller = new EditorController(api);
   const states: SaveState[] = [];
   controller.subscribe(() => {
@@ -115,9 +117,9 @@ test("continuous typing saves at least every 10 s", async () => {
     await tick(900);
   }
   expect(times.length).toBeGreaterThanOrEqual(2);
-  expect(times[0] - start).toBeLessThanOrEqual(SAVE_MAX_WAIT_MS + 900);
+  expect((times[0] ?? 0) - start).toBeLessThanOrEqual(SAVE_MAX_WAIT_MS + 900);
   for (let i = 1; i < times.length; i++) {
-    expect(times[i] - times[i - 1]).toBeLessThanOrEqual(SAVE_MAX_WAIT_MS + 900);
+    expect((times[i] ?? 0) - (times[i - 1] ?? 0)).toBeLessThanOrEqual(SAVE_MAX_WAIT_MS + 900);
   }
 });
 

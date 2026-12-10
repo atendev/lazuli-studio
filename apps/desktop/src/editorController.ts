@@ -48,7 +48,11 @@ function diffChange(from: string, to: string) {
   while (start < max && from.charCodeAt(start) === to.charCodeAt(start)) start++;
   let endFrom = from.length;
   let endTo = to.length;
-  while (endFrom > start && endTo > start && from.charCodeAt(endFrom - 1) === to.charCodeAt(endTo - 1)) {
+  while (
+    endFrom > start &&
+    endTo > start &&
+    from.charCodeAt(endFrom - 1) === to.charCodeAt(endTo - 1)
+  ) {
     endFrom--;
     endTo--;
   }
@@ -83,7 +87,14 @@ export class EditorController {
       history(),
       EditorView.lineWrapping,
       keymap.of([
-        { key: "Mod-s", preventDefault: true, run: () => (void this.saveNow().catch(() => {}), true) },
+        {
+          key: "Mod-s",
+          preventDefault: true,
+          run: () => {
+            this.saveNow().catch(() => {});
+            return true;
+          },
+        },
         ...defaultKeymap,
         ...historyKeymap,
       ]),
@@ -98,7 +109,8 @@ export class EditorController {
   attach(parent: HTMLElement): () => void {
     const view = new EditorView({
       parent,
-      state: this.current?.entry.state ?? EditorState.create({ doc: "", extensions: this.extensions }),
+      state:
+        this.current?.entry.state ?? EditorState.create({ doc: "", extensions: this.extensions }),
     });
     this.view = view;
     return () => {

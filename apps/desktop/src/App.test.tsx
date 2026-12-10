@@ -54,7 +54,9 @@ test("a window that already holds a Project shows the shell and its name", async
   render(<App />);
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
   await expect.element(page.getByText("No Document open")).toBeVisible();
-  await expect.element(page.getByText("Pick a Document in the Binder")).toBeVisible();
+  await expect
+    .element(page.getByText("Pick a Document in the Binder to start writing."))
+    .toBeVisible();
   await vi.waitFor(() => expect(document.title).toBe("My Novel"));
 });
 

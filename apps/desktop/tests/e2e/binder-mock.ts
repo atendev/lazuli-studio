@@ -137,6 +137,9 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
       recent_projects: [],
       prefs_get: { theme: "system", zoom: null },
       restore_state_set: null,
+      document_open: { text: "", hash: "h0" },
+      document_save: { result: "Saved", hash: "h1" },
+      document_close: null,
     };
 
     w.__lazuliMockIPC(

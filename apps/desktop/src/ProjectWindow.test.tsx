@@ -102,9 +102,7 @@ test("trash saves the open Document first and then moves it", async () => {
     order.push("trash");
     return null;
   });
-  await render(
-    <ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />,
-  );
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await openAndEdit("A");
   await focusTree();
   await userEvent.keyboard("{Delete}");
@@ -132,7 +130,9 @@ test("switching Documents is refused while the save of the open one fails", asyn
 test("nothing selected shows the empty state with a blank status bar", async () => {
   await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await expect.element(page.getByText("No Document open")).toBeVisible();
-  await expect.element(page.getByText("Pick a Document in the Binder to start writing.")).toBeVisible();
+  await expect
+    .element(page.getByText("Pick a Document in the Binder to start writing."))
+    .toBeVisible();
   expect(page.getByText(/words/).elements()).toHaveLength(0);
   expect(status().element().textContent).toBe("");
   expect(page.getByRole("navigation", { name: "Path" }).element().textContent).toBe("");
@@ -143,10 +143,12 @@ test("a Folder shows its own empty state, and a file Lazuli cannot show another"
     <ProjectWindow
       view={project(tree([folder("f", "Part One", [doc("a", "A")])], [doc("i", "map.png")]))}
       binderHidden={false}
-      />,
+    />,
   );
   await row("Part One").click();
-  await expect.element(page.getByRole("paragraph").filter({ hasText: "This is a Folder" })).toBeVisible();
+  await expect
+    .element(page.getByRole("paragraph").filter({ hasText: "This is a Folder" }))
+    .toBeVisible();
   await row("map.png").click();
   await expect.element(page.getByText(/can’t show this kind of file/)).toBeVisible();
   expect(page.getByText(/words/).elements()).toHaveLength(0);

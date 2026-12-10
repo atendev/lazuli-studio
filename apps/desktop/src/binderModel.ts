@@ -163,8 +163,6 @@ export function pathOf(tree: BinderDto, id: string): string[] | null {
     return null;
   };
   return (
-    walk(tree.manuscript, []) ??
-    walk(tree.research, ["Research"]) ??
-    walk(tree.trash, ["Trash"])
+    walk(tree.manuscript, []) ?? walk(tree.research, ["Research"]) ?? walk(tree.trash, ["Trash"])
   );
 }
