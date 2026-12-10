@@ -70,7 +70,7 @@ pub trait WindowHost: Send + Sync {
     fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool;
     /// Makes the menu bar show `state`.
     fn refresh_menu(&self, state: &MenuState);
-    /// Opens the About window (built with its screen in a later ticket).
+    /// Opens the About window, or brings it forward when it is already open.
     fn show_about(&self) {}
 }
 

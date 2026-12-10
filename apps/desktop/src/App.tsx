@@ -1,18 +1,145 @@
-import { useEffect, useState } from "react";
-import { commands } from "./bindings";
+import { useCallback, useEffect, useState } from "react";
+import { About } from "./About";
+import {
+  type CoreErrorDto,
+  commands,
+  events,
+  type OpenFailureDto,
+  type OpenResultDto,
+  type ProjectViewDto,
+} from "./bindings";
+import { useEvent, usePrefs } from "./hooks";
+import { NewProjectDialog } from "./NewProjectDialog";
+import { chooseFolder } from "./native";
+import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
+import { ProjectWindow } from "./ProjectWindow";
+import { StartScreen } from "./StartScreen";
 
-/** The empty app window. Real screens arrive with the UI tickets. */
-export function App() {
-  const [version, setVersion] = useState<string | null>(null);
+/** The About window loads this route. */
+export function isAboutRoute(location: Pick<Location, "pathname" | "hash"> = window.location) {
+  return location.pathname === "/about" || location.hash === "#/about";
+}
 
-  useEffect(() => {
-    commands.appVersion().then(setVersion, () => setVersion(null));
+function toCoreError(error: unknown): CoreErrorDto {
+  const kind = (error as { kind?: unknown } | null)?.kind;
+  if (typeof kind === "string") return error as CoreErrorDto;
+  return { kind: "Io", message: String(error) };
+}
+
+/** The app window or the start screen, with the dialogs that float over either. */
+function MainWindow() {
+  const [loaded, setLoaded] = useState(false);
+  const [view, setView] = useState<ProjectViewDto | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [failures, setFailures] = useState<OpenFailureDto[]>([]);
+  const [newParent, setNewParent] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<CoreErrorDto | null>(null);
+  const [binderHidden, setBinderHidden] = useState(false);
+
+  const refreshRecent = useCallback(() => {
+    commands.recentProjects().then(setRecent, () => {});
   }, []);
 
-  return (
-    <main>
-      <h1>Lazuli</h1>
-      <p data-testid="version">{version ? `Version ${version}` : "Loading…"}</p>
-    </main>
+  useEffect(() => {
+    let live = true;
+    Promise.allSettled([
+      commands.windowProject(),
+      commands.launchReport(),
+      commands.recentProjects(),
+    ]).then(([project, report, recents]) => {
+      if (!live) return;
+      if (project.status === "fulfilled") setView(project.value);
+      if (report.status === "fulfilled" && report.value.length > 0) {
+        setFailures((current) => [...current, ...report.value]);
+      }
+      if (recents.status === "fulfilled") setRecent(recents.value);
+      setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = view?.name ?? "Lazuli";
+  }, [view]);
+
+  useEvent(events.openFailed, ({ failure }) => setFailures((current) => [...current, failure]));
+  useEvent(events.newProjectRequested, ({ parentDir }) => setNewParent(parentDir));
+  useEvent(events.actionFailed, ({ error }) => setActionError(error));
+  useEvent(events.projectAttached, () => {
+    commands.windowProject().then(setView, () => {});
+    refreshRecent();
+  });
+  useEvent(events.menuChosen, ({ action }) => {
+    if (action === "hide_binder") setBinderHidden((hidden) => !hidden);
+  });
+
+  const handleResult = useCallback(
+    (result: OpenResultDto) => {
+      if (result.kind === "opened") setView(result.view);
+      refreshRecent();
+    },
+    [refreshRecent],
   );
+
+  async function openPath(path: string) {
+    try {
+      handleResult(await commands.projectOpen(path));
+    } catch (error) {
+      setFailures((current) => [...current, { path, error: toCoreError(error) }]);
+    }
+  }
+
+  async function pickAndOpen() {
+    const path = await chooseFolder("Open Project");
+    if (path) await openPath(path);
+  }
+
+  async function pickForNew() {
+    const path = await chooseFolder("Choose where to make the Project");
+    if (path) setNewParent(path);
+  }
+
+  async function create(parentDir: string, name: string) {
+    const result = await commands.projectCreate(parentDir, name);
+    setNewParent(null);
+    handleResult(result);
+  }
+
+  const failure = failures[0];
+
+  return (
+    <>
+      {!loaded ? null : view ? (
+        <ProjectWindow view={view} binderHidden={binderHidden} />
+      ) : (
+        <StartScreen
+          recent={recent}
+          onNew={() => void pickForNew()}
+          onOpen={() => void pickAndOpen()}
+          onOpenRecent={(path) => void openPath(path)}
+        />
+      )}
+      {newParent !== null ? (
+        <NewProjectDialog
+          parentDir={newParent}
+          onCreate={create}
+          onCancel={() => setNewParent(null)}
+        />
+      ) : null}
+      {failure ? (
+        <OpenFailedDialog failure={failure} onClose={() => setFailures((all) => all.slice(1))} />
+      ) : null}
+      {actionError ? (
+        <ActionFailedDialog error={actionError} onClose={() => setActionError(null)} />
+      ) : null}
+    </>
+  );
+}
+
+/** The one React app. Every window loads it; the route picks the screen. */
+export function App() {
+  usePrefs();
+  return isAboutRoute() ? <About /> : <MainWindow />;
 }

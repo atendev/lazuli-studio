@@ -1,15 +1,220 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import "../../../design-system/tokens.css";
+import "./styles.css";
+import * as fake from "./fakeBindings";
 
-vi.mock("./bindings", () => ({
-  commands: { appVersion: () => Promise.resolve("9.9.9") },
-}));
+vi.mock("./bindings", async () => {
+  const m = await import("./fakeBindings");
+  return { commands: m.commands, events: m.events };
+});
+vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
 
 import { App } from "./App";
 
-test("shows the version the core reports", async () => {
+beforeEach(() => {
+  fake.resetFakes();
+  document.documentElement.removeAttribute("data-theme");
+  document.documentElement.style.removeProperty("--lz-ms-size");
+});
+
+afterEach(() => {
+  window.history.replaceState(null, "", window.location.pathname.replace(/\/about$/, "") || "/");
+});
+
+const theme = () => document.documentElement.getAttribute("data-theme");
+const zoomVar = () => document.documentElement.style.getPropertyValue("--lz-ms-size");
+
+test("the start screen lists recent Projects and offers New project and Open project", async () => {
+  fake.commands.recentProjects.mockResolvedValue(["/home/a/Writing/My Novel", "/home/a/Other"]);
+  render(<App />);
+  await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Open project…" })).toBeVisible();
+  await expect.element(page.getByText("My Novel")).toBeVisible();
+  await expect.element(page.getByText("/home/a/Writing")).toBeVisible();
+  await expect.element(page.getByText("Other", { exact: true })).toBeVisible();
+});
+
+test("the start screen says so when there are no recent Projects", async () => {
+  render(<App />);
+  await expect.element(page.getByText("Projects you open or create appear here.")).toBeVisible();
+});
+
+test("on load the window asks for its Project and the launch report", async () => {
+  render(<App />);
+  await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  expect(fake.commands.windowProject).toHaveBeenCalledOnce();
+  expect(fake.commands.launchReport).toHaveBeenCalledOnce();
+});
+
+test("a window that already holds a Project shows the shell and its name", async () => {
+  fake.commands.windowProject.mockResolvedValue(fake.aProject("My Novel"));
+  render(<App />);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  await expect.element(page.getByText("No Document open")).toBeVisible();
+  await expect.element(page.getByText("0 words")).toBeVisible();
+  await vi.waitFor(() => expect(document.title).toBe("My Novel"));
+});
+
+test("New project: pick a folder, name it, create, and the shell appears", async () => {
+  fake.chooseFolder.mockResolvedValue("/home/a/Writing");
+  fake.commands.projectCreate.mockResolvedValue({
+    kind: "opened",
+    view: fake.aProject("My Novel"),
+  });
+  render(<App />);
+  await page.getByRole("button", { name: "New project…" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("My Novel");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  expect(fake.commands.projectCreate).toHaveBeenCalledWith("/home/a/Writing", "My Novel");
+  await vi.waitFor(() => expect(document.title).toBe("My Novel"));
+});
+
+test("cancelling the folder picker opens no dialog", async () => {
+  render(<App />);
+  await page.getByRole("button", { name: "New project…" }).click();
+  await vi.waitFor(() => expect(fake.chooseFolder).toHaveBeenCalledOnce());
+  await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  expect(page.getByRole("dialog").elements()).toHaveLength(0);
+});
+
+test.each([
+  ["NotAProject", "This folder isn’t a Lazuli project"],
+  ["Damaged", "Lazuli can’t read this project"],
+  ["FormatTooNew", "This project needs a newer Lazuli"],
+])("opening a %s folder shows its open failed dialog", async (kind, title) => {
+  fake.chooseFolder.mockResolvedValue("/tmp/plain");
+  fake.commands.projectOpen.mockRejectedValue({ kind });
+  render(<App />);
+  await page.getByRole("button", { name: "Open project…" }).click();
+  await expect.element(page.getByRole("dialog", { name: title })).toBeVisible();
+  expect(fake.commands.projectOpen).toHaveBeenCalledWith("/tmp/plain");
+  await page.getByRole("button", { name: "OK" }).click();
+  expect(page.getByRole("dialog").elements()).toHaveLength(0);
+});
+
+test("a recent Project that fails to open shows the dialog", async () => {
+  fake.commands.recentProjects.mockResolvedValue(["/home/a/Gone"]);
+  fake.commands.projectOpen.mockRejectedValue({ kind: "NotAProject" });
+  render(<App />);
+  await page.getByRole("button", { name: /Gone/ }).click();
+  await expect
+    .element(page.getByRole("dialog", { name: "This folder isn’t a Lazuli project" }))
+    .toBeVisible();
+});
+
+test("the launch report and the open_failed event each show a dialog", async () => {
+  fake.commands.launchReport.mockResolvedValue([{ path: "/tmp/old", error: { kind: "Damaged" } }]);
+  render(<App />);
+  await expect
+    .element(page.getByRole("dialog", { name: "Lazuli can’t read this project" }))
+    .toBeVisible();
+  await page.getByRole("button", { name: "OK" }).click();
+  await vi.waitFor(() => expect(fake.listenerCount("open-failed")).toBe(1));
+  await fake.emit("open-failed", {
+    failure: { path: "/tmp/new", error: { kind: "FormatTooNew" } },
+  });
+  await expect
+    .element(page.getByRole("dialog", { name: "This project needs a newer Lazuli" }))
+    .toBeVisible();
+});
+
+test("new_project_requested opens the New project dialog at that folder", async () => {
+  render(<App />);
+  await vi.waitFor(() => expect(fake.listenerCount("new-project-requested")).toBe(1));
+  await fake.emit("new-project-requested", { parentDir: "/home/a/Writing" });
+  await expect.element(page.getByRole("dialog", { name: "New project" })).toBeVisible();
+  await expect
+    .element(page.getByRole("textbox", { name: "Location" }))
+    .toHaveValue("/home/a/Writing");
+});
+
+test("project_attached swaps the start screen for the shell", async () => {
+  render(<App />);
+  await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await vi.waitFor(() => expect(fake.listenerCount("project-attached")).toBe(1));
+  fake.commands.windowProject.mockResolvedValue(fake.aProject("Attached"));
+  await fake.emit("project-attached", null);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+});
+
+test("action_failed shows its dialog", async () => {
+  render(<App />);
+  await vi.waitFor(() => expect(fake.listenerCount("action-failed")).toBe(1));
+  await fake.emit("action-failed", { error: { kind: "Io", message: "disk full" } });
+  await expect.element(page.getByRole("dialog", { name: "That didn’t work" })).toBeVisible();
+});
+
+test("the Hide Binder menu action hides and shows the Binder column", async () => {
+  fake.commands.windowProject.mockResolvedValue(fake.aProject());
+  render(<App />);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBe(1));
+  await fake.emit("menu-chosen", { action: "hide_binder" });
+  await vi.waitFor(() =>
+    expect(page.getByRole("complementary", { name: "Binder" }).elements()).toHaveLength(0),
+  );
+  await fake.emit("menu-chosen", { action: "hide_binder" });
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+});
+
+test("theme: System leaves the page to the OS, Light and Dark override it", async () => {
+  fake.commands.prefsGet.mockResolvedValue({ theme: "system", zoom: null });
+  render(<App />);
+  await vi.waitFor(() => expect(fake.listenerCount("prefs-changed")).toBe(1));
+  expect(theme()).toBeNull();
+  await fake.emit("prefs-changed", { theme: "dark", zoom: null });
+  expect(theme()).toBe("dark");
+  await fake.emit("prefs-changed", { theme: "light", zoom: null });
+  expect(theme()).toBe("light");
+  await fake.emit("prefs-changed", { theme: "system", zoom: null });
+  expect(theme()).toBeNull();
+});
+
+test("theme: the saved pref is applied on load", async () => {
+  fake.commands.prefsGet.mockResolvedValue({ theme: "dark", zoom: null });
+  render(<App />);
+  await vi.waitFor(() => expect(theme()).toBe("dark"));
+});
+
+test("theme: Light and Dark give different page colours", async () => {
+  fake.commands.windowProject.mockResolvedValue(fake.aProject());
+  render(<App />);
+  const shell = page.getByRole("complementary", { name: "Binder" });
+  await expect.element(shell).toBeVisible();
+  const colour = () => getComputedStyle(document.body).backgroundColor;
+  await fake.emit("prefs-changed", { theme: "light", zoom: null });
+  const light = colour();
+  await fake.emit("prefs-changed", { theme: "dark", zoom: null });
+  await vi.waitFor(() => expect(colour()).not.toBe(light));
+});
+
+test("theme: a prefs_changed event updates a second mounted window", async () => {
+  const first = await render(<App />);
+  const second = await render(<App />);
+  await vi.waitFor(() => expect(fake.listenerCount("prefs-changed")).toBe(2));
+  await fake.emit("prefs-changed", { theme: "dark", zoom: 1.25 });
+  expect(theme()).toBe("dark");
+  expect(zoomVar()).toBe("22.5px");
+  await first.unmount();
+  await second.unmount();
+  expect(fake.listenerCount("prefs-changed")).toBe(0);
+});
+
+test("zoom changes only the editor text size and the saved zoom is applied on load", async () => {
+  fake.commands.prefsGet.mockResolvedValue({ theme: "system", zoom: 1.5 });
+  render(<App />);
+  await vi.waitFor(() => expect(zoomVar()).toBe("27px"));
+  expect(document.documentElement.style.length).toBe(1);
+  expect(theme()).toBeNull();
+});
+
+test("the /about route shows the About content with the version", async () => {
+  window.history.replaceState(null, "", "/about");
   render(<App />);
   await expect.element(page.getByRole("heading", { name: "Lazuli" })).toBeVisible();
   await expect.element(page.getByTestId("version")).toHaveTextContent("Version 9.9.9");
+  expect(page.getByRole("button", { name: "New project…" }).elements()).toHaveLength(0);
 });

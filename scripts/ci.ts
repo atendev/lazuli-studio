@@ -38,6 +38,7 @@ const gates: Step[] = [
     cmd: ["git", "diff", "--exit-code", "--", "apps/desktop/src/bindings.ts"],
   },
   { name: "scripts tests", cmd: ["bun", "test", "scripts"] },
+  { name: "token contrast, light and dark", cmd: ["bun", "run", "scripts/contrast.ts"] },
   { name: "tsc", cmd: ["bun", "run", "tsc"], cwd: desktop },
   {
     name: "Biome lint and format check",

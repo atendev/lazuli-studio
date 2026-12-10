@@ -151,6 +151,24 @@ impl WindowHost for TauriHost {
             .blocking_show()
     }
 
+    fn show_about(&self) {
+        if let Some(window) = self.app.get_webview_window("about") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+            return;
+        }
+        let built = WebviewWindowBuilder::new(&self.app, "about", WebviewUrl::App("about".into()))
+            .title("About Lazuli")
+            .inner_size(360.0, 330.0)
+            .resizable(false)
+            .minimizable(false)
+            .maximizable(false)
+            .build();
+        if let Err(err) = built {
+            eprintln!("could not open the About window: {err}");
+        }
+    }
+
     fn refresh_menu(&self, state: &MenuState) {
         let Some(handles) = self.app.try_state::<MenuHandles>() else {
             return;
