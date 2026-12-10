@@ -22,7 +22,7 @@ pub const CURRENT_FORMAT: u32 = 1;
 /// The section folders at the Project root, in binder order.
 pub const SECTIONS: [&str; 3] = ["Manuscript", "Research", "Trash"];
 
-const LAZULI_DIR: &str = ".lazuli";
+pub(crate) const LAZULI_DIR: &str = ".lazuli";
 const PROJECT_FILE: &str = "project.json";
 pub(crate) const BINDER_FILE: &str = "binder.json";
 const INDEX_FILE: &str = "index.json";

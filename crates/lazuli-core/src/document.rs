@@ -5,6 +5,7 @@
 //! and line ending those bytes had. Rules: `docs/core-architecture.md`, "Encoding envelope" and "Saving".
 
 use crate::binder::Node;
+use crate::events::Event;
 use crate::index::hash_bytes;
 use crate::merge::{merge3, Merge};
 use crate::project::Project;
@@ -453,6 +454,45 @@ impl Project {
     /// Closes the open Document, so the next one starts from a fresh base.
     pub fn document_close(&mut self) {
         self.document = None;
+    }
+
+    /// The id of the open Document.
+    pub fn document_id(&self) -> Option<&str> {
+        self.document.as_ref().map(|open| open.id.as_str())
+    }
+
+    /// Re-reads the open Document's file and compares its hash with the base. A different hash is a
+    /// `document_changed` for the shell to send; a vanished file is `document_missing`; an Item the binder
+    /// no longer holds, or no open Document, is `None`. The base does not move, so a dirty editor's save
+    /// still merges over it. The watcher calls this, and the shell calls it when a window regains focus.
+    pub fn document_recheck(&self) -> Result<Option<Event>, CoreError> {
+        let Some(open) = &self.document else {
+            return Ok(None);
+        };
+        let path = match self.document_path(&open.id) {
+            Ok(path) => path,
+            Err(CoreError::NotFound) => return Ok(None),
+            Err(err) => return Err(err),
+        };
+        let bytes = match read_file(&path) {
+            Ok(bytes) => bytes,
+            Err(CoreError::NotFound) => {
+                return Ok(Some(Event::DocumentMissing {
+                    id: open.id.clone(),
+                }))
+            }
+            Err(err) => return Err(err),
+        };
+        let hash = hash_bytes(&bytes);
+        if hash == open.hash {
+            return Ok(None);
+        }
+        let (text, _) = decode(&bytes)?;
+        Ok(Some(Event::DocumentChanged {
+            id: open.id.clone(),
+            text,
+            hash,
+        }))
     }
 
     /// The hash of the open Document's base.
