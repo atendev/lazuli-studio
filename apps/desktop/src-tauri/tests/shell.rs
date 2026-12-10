@@ -19,6 +19,7 @@ enum Call {
     Focus(String),
     Close(String),
     Exit,
+    Position(String, (i32, i32)),
 }
 
 #[derive(Default)]
@@ -80,6 +81,12 @@ impl WindowHost for Fake {
         false
     }
     fn refresh_menu(&self, _: &MenuState) {}
+    fn restore_position(&self, label: &str, position: (i32, i32), _size: (u32, u32)) {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Position(label.into(), position));
+    }
 }
 
 impl Outbox for Fake {
@@ -449,6 +456,30 @@ fn window_size_and_restore_state_are_saved() {
         Some((900, 700))
     );
     assert_eq!(fake.creates(), vec!["project-1"]);
+}
+
+#[test]
+fn window_position_is_saved_and_handed_to_the_host_on_reopen() {
+    let r = rig();
+    let book = make_project(r.work.path(), "Book");
+    r.shell.launch(Some(book.clone()));
+    // A window nobody moved has nothing to restore.
+    assert!(!r
+        .fake
+        .calls()
+        .iter()
+        .any(|c| matches!(c, Call::Position(..))));
+    r.shell.window_moved("project-1", -1200, 64);
+    r.shell.window_moved("project-1", -1100, 70);
+    r.shell.window_moved("project-1", -32000, -32000);
+    r.shell.window_resized("project-1", 900, 700);
+    r.shell.window_closed("project-1");
+
+    let (fake, shell) = shell_in(r.data.path(), r.trash.path());
+    shell.launch(Some(book));
+    assert!(fake
+        .calls()
+        .contains(&Call::Position("project-1".into(), (-1100, 70))));
 }
 
 #[test]

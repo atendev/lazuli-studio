@@ -55,6 +55,14 @@ pub struct WindowSize {
     pub height: u32,
 }
 
+/// A window's top-left corner in physical pixels on the whole desktop. Negative when a monitor sits left of
+/// or above the main one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowPosition {
+    pub x: i32,
+    pub y: i32,
+}
+
 /// What one Project remembers between runs. Items are stored by id, so renames and moves keep them.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -72,6 +80,8 @@ pub struct ProjectRestore {
     pub expanded: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<WindowSize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<WindowPosition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub binder_width: Option<f64>,
     #[serde(flatten)]
@@ -292,6 +302,16 @@ impl AppState {
             .entry(key_of(project))
             .or_default()
             .window = Some(WindowSize { width, height });
+        self.save()
+    }
+
+    /// Saves a Project window's position. The shell checks it against the monitors before it uses it.
+    pub fn window_position_set(&mut self, project: &Path, x: i32, y: i32) -> Result<(), CoreError> {
+        self.data
+            .projects
+            .entry(key_of(project))
+            .or_default()
+            .position = Some(WindowPosition { x, y });
         self.save()
     }
 }

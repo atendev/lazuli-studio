@@ -327,3 +327,32 @@ fn an_unreadable_state_file_is_never_overwritten() {
     ));
     assert!(data.path().join(STATE_FILE).is_dir());
 }
+
+#[test]
+fn window_position_round_trips_and_a_resize_keeps_it() {
+    let data = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let novel = project_in(work.path(), "My Novel");
+    let mut state = AppState::load(data.path());
+    state.window_size_set(&novel, 1000, 700).unwrap();
+    state.window_position_set(&novel, -1280, 40).unwrap();
+    state.window_size_set(&novel, 1200, 800).unwrap();
+
+    let loaded = AppState::load(data.path());
+    let restore = loaded.restore_for(&novel).unwrap();
+    let size = restore.window.unwrap();
+    assert_eq!((size.width, size.height), (1200, 800));
+    let at = restore.position.unwrap();
+    assert_eq!((at.x, at.y), (-1280, 40));
+}
+
+#[test]
+fn a_state_file_without_a_position_loads() {
+    let data = tempfile::tempdir().unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let novel = project_in(work.path(), "My Novel");
+    let mut state = AppState::load(data.path());
+    state.window_size_set(&novel, 900, 600).unwrap();
+    let restore = AppState::load(data.path()).restore_for(&novel).unwrap();
+    assert!(restore.position.is_none());
+}

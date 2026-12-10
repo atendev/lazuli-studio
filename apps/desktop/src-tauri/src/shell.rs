@@ -72,6 +72,10 @@ pub trait WindowHost: Send + Sync {
     fn refresh_menu(&self, state: &MenuState);
     /// Opens the About window, or brings it forward when it is already open.
     fn show_about(&self) {}
+    /// Puts a window at the position it was saved at (physical pixels), or centres it on a monitor when
+    /// that spot is off every monitor. `size` is the window's logical size. Hosts with no monitors to ask
+    /// leave it be.
+    fn restore_position(&self, _label: &str, _position: (i32, i32), _size: (u32, u32)) {}
 }
 
 /// The Empty Trash question, worded by ticket 016.
@@ -149,6 +153,8 @@ struct Entry {
     project: Option<Shared>,
     path: Option<PathBuf>,
     size: Option<(u32, u32)>,
+    /// The window's top-left corner in physical pixels, when known.
+    position: Option<(i32, i32)>,
     /// Watches the Project's folder; dropping it stops the watcher.
     watch: Option<WatchHandle>,
 }
@@ -305,6 +311,7 @@ impl Shell {
                     project: None,
                     path: None,
                     size: None,
+                    position: None,
                     watch: None,
                 },
             );
@@ -372,7 +379,14 @@ impl Shell {
         project.set_rescue_dir(Some(self.state_dir.join("rescue")));
         let restore = lock(&self.state).restore_for(&path);
         let view = ProjectViewDto::from(&project.view(restore.clone()));
-        let size = restore.and_then(|r| r.window).map(|w| (w.width, w.height));
+        let size = restore
+            .as_ref()
+            .and_then(|r| r.window)
+            .map(|w| (w.width, w.height));
+        let position = restore
+            .as_ref()
+            .and_then(|r| r.position)
+            .map(|p| (p.x, p.y));
         let _ = lock(&self.state).note_opened(&path);
         let title = project.name();
 
@@ -400,6 +414,7 @@ impl Shell {
                 project: Some(shared),
                 path: Some(path),
                 size,
+                position,
                 watch,
             },
         );
@@ -408,9 +423,11 @@ impl Shell {
         if !reused {
             self.host
                 .create_window(&label, &title, Some(size.unwrap_or(DEFAULT_SIZE)));
+            self.place_window(&label, position, size);
             return Placed::Elsewhere;
         }
         self.host.update_window(&label, &title, size);
+        self.place_window(&label, position, size);
         if caller == Some(label.as_str()) {
             Placed::Here {
                 view: Box::new(view),
@@ -475,9 +492,7 @@ impl Shell {
         };
         if let Some(path) = &entry.path {
             let mut state = lock(&self.state);
-            if let Some((width, height)) = entry.size {
-                let _ = state.window_size_set(path, width, height);
-            }
+            save_geometry(&mut state, path, entry.size, entry.position);
             if !quitting {
                 let _ = state.note_closed(path);
             }
@@ -554,8 +569,8 @@ impl Shell {
             std::mem::take(&mut inner.windows).into_values().collect()
         };
         for entry in entries {
-            if let (Some(path), Some((width, height))) = (&entry.path, entry.size) {
-                let _ = lock(&self.state).window_size_set(path, width, height);
+            if let Some(path) = &entry.path {
+                save_geometry(&mut lock(&self.state), path, entry.size, entry.position);
             }
             drop(entry);
         }
@@ -620,6 +635,25 @@ impl Shell {
     /// close from here on stay in the open list so they reopen next launch.
     pub fn exit_requested(&self) {
         lock(&self.inner).quitting = true;
+    }
+
+    /// The window moved (physical pixels). It is saved when the window closes.
+    pub fn window_moved(&self, label: &str, x: i32, y: i32) {
+        // Windows reports a minimized window at (-32000, -32000); that is not where the writer put it.
+        if (x, y) == (-32000, -32000) {
+            return;
+        }
+        if let Some(entry) = lock(&self.inner).windows.get_mut(label) {
+            entry.position = Some((x, y));
+        }
+    }
+
+    /// Moves a restored window to its saved position, when it has one.
+    fn place_window(&self, label: &str, position: Option<(i32, i32)>, size: Option<(u32, u32)>) {
+        if let Some(position) = position {
+            self.host
+                .restore_position(label, position, size.unwrap_or(DEFAULT_SIZE));
+        }
     }
 
     /// The window's size changed (logical pixels). It is saved when the window closes.
@@ -1003,5 +1037,20 @@ impl Shell {
                 );
             }
         }
+    }
+}
+
+/// Saves a closing window's size and position. A failed write is not worth stopping a close for.
+fn save_geometry(
+    state: &mut AppState,
+    path: &Path,
+    size: Option<(u32, u32)>,
+    position: Option<(i32, i32)>,
+) {
+    if let Some((width, height)) = size {
+        let _ = state.window_size_set(path, width, height);
+    }
+    if let Some((x, y)) = position {
+        let _ = state.window_position_set(path, x, y);
     }
 }
