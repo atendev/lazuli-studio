@@ -1,4 +1,4 @@
-import { type Extension } from "@codemirror/state";
+import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findNode, kindOf } from "./binderModel";
@@ -117,9 +117,7 @@ type Inputs = {
 export function useRestoreState(inputs: Inputs) {
   const { controller, tracker, restore, openDocId } = inputs;
   const [saver] = useState(() => new RestoreSaver((patch) => commands.restoreStateSet(patch)));
-  const first = useRef<{ id: string } | null>(
-    restore?.openItem ? { id: restore.openItem } : null,
-  );
+  const first = useRef<{ id: string } | null>(restore?.openItem ? { id: restore.openItem } : null);
   const latest = useRef(inputs);
   latest.current = inputs;
 
