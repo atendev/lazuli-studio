@@ -13,7 +13,7 @@ function sandbox(): string {
   writeFileSync(join(dir, "tauri.conf.json"), '{\n  "version": "1.2.3"\n}\n');
   writeFileSync(
     join(dir, "Cargo.lock"),
-    'version = 4\n\n[[package]]\nname = "lazuli-core"\nversion = "1.2.3"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n',
+    'version = 4\n\n[[package]]\nname = "lazuli-core"\nversion = "1.2.3"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n\n[[package]]\nname = "lazuli-registry-lookalike"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n',
   );
   Bun.spawnSync(["git", "-C", dir, "add", "-A"]);
   return dir;
@@ -37,6 +37,7 @@ test("moves the workspace members in Cargo.lock and leaves other crates alone", 
   const lock = readFileSync(join(dir, "Cargo.lock"), "utf8");
   expect(lock).toContain('name = "lazuli-core"\nversion = "2.0.0"');
   expect(lock).toContain('name = "serde"\nversion = "1.0.0"');
+  expect(lock).toContain('name = "lazuli-registry-lookalike"\nversion = "1.0.0"');
 });
 
 test("a disagreeing fixture makes it exit non-zero and writes nothing", () => {

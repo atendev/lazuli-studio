@@ -38,6 +38,12 @@ export const config = {
   reporters: ["spec"],
   mochaOpts: { timeout: 60_000 },
   onPrepare: async () => {
+    // A stale listener would make the readiness wait pass for the wrong process.
+    const stale = await waitForPort(4444, 0).then(
+      () => true,
+      () => false,
+    );
+    if (stale) throw new Error("port 4444 is already in use; stop that process first");
     driver = spawn("tauri-driver", [], { stdio: [null, process.stdout, process.stderr] });
     driver.once("error", (error) => {
       console.error("tauri-driver error:", error);

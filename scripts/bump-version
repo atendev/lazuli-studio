@@ -64,6 +64,20 @@ for f in "${files[@]}"; do
 done
 # Keep the workspace members' own entries in Cargo.lock in step, so `cargo --locked` still passes.
 if [[ -f "$root/Cargo.lock" ]]; then
-  sed -i '/^name = "lazuli-/{n;s/^version = "[^"]*"/version = "'"$arg"'"/}' "$root/Cargo.lock"
+  # Workspace members have no `source` line; registry crates that happen to be named lazuli-* do.
+  awk -v v="$arg" '
+    /^\[\[package\]\]/ { flush(); inpkg=1; n=0; next }
+    inpkg { buf[++n]=$0; if ($0 ~ /^source *=/) src=1; if ($0 ~ /^name = "lazuli-/) mem=1; if ($0 == "") { flush() } ; next }
+    { print }
+    function flush(   i) {
+      if (!inpkg) return
+      print "[[package]]"
+      for (i=1;i<=n;i++) {
+        if (mem && !src && buf[i] ~ /^version = "/) print "version = \"" v "\""; else print buf[i]
+      }
+      inpkg=0; n=0; src=0; mem=0
+    }
+    END { flush() }
+  ' "$root/Cargo.lock" > "$root/Cargo.lock.tmp" && mv "$root/Cargo.lock.tmp" "$root/Cargo.lock"
 fi
 echo "bumped $old -> $arg"
