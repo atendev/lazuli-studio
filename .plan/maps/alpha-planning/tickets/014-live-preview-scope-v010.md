@@ -1,9 +1,10 @@
 ---
 type: grilling
 blocked_by: ["002", "005"]
-assets: []
-claimed_by: wayfinder-master-1796859488
-claimed_at: 2026-12-09T23:39:00Z
+assets:
+  - 014-grilling-round1.md
+  - 014-live-preview-mock.html
+  - 014-live-preview-scope-v010-report.md
 ---
 
 ## Question
@@ -12,26 +13,29 @@ Which Markdown forms does the CodeMirror 6 live preview render in v0.1.0, and wh
 
 ## Done when
 
-- [ ] Each dialect feature is marked rendered, shown as source, or later, for v0.1.0.
-- [ ] The rule for a form the editor only partly understands is written down.
+- [x] Each dialect feature is marked rendered, shown as source, or later, for v0.1.0.
+- [x] The rule for a form the editor only partly understands is written down.
 
-## Handoff
+## Answer
 
-Branch `t3/live-preview-scope-v010` (no git remote; commit only, master merges). Council audit not started: next round is 1.
+Resolved 2026-12-09 in auto mode. The grilling subagent (sonnet) made the non-visual calls (`assets/014-grilling-round1.md`). The user picked the four visual options from the mock (`assets/014-live-preview-mock.html`, https://claude.ai/artifact/9p94WhB157ZbNFu1qawrHU). The full spec is in `docs/markdown-dialect.md` under "Live preview in v0.1.0", and the styling is in `design-system/components.md` under "Live preview, v0.1.0".
 
-Done:
-- Auto-mode grilling, one round, sonnet subagent: all non-visual decisions in `assets/014-grilling-round1.md`.
-- User picked the visual options, all as recommended: 1 kept source = D (syntax in small muted mono, the writer's words serif secondary); 2 source blocks = B (tinted panel, tables and math mono); 3 default highlight = B (new `--lz-highlight-mark` lemon token); 4 scene break = A (centred spaced asterisks). Mock: `assets/014-live-preview-mock.html`, https://claude.ai/artifact/9p94WhB157ZbNFu1qawrHU.
-- Written: `docs/markdown-dialect.md` (Table row, Image and Annotation rows, new "Live preview in v0.1.0" section with the 8-rule partial rule), `design-system/tokens.css` (`--lz-highlight-mark` in 3 blocks), `foundations/color.md`, `components.md` (Live preview, v0.1.0 section), `open-questions.md` (removed engine and visibility items), `docs/needed-screens.md` row.
-- Contrast found: tertiary on the source-block fill in dark is 4.48:1, and tertiary on the highlight in dark is 2.89:1. Rules added: source blocks use secondary, and source characters in a highlight use primary.
+**Every dialect form has a v0.1.0 mark.** The feature table in `docs/markdown-dialect.md` covers each row (new Table row; Image and Annotation rows updated). A second table covers the forms the dialect did not list: fenced code renders; indented code, math, tags, HTML and link reference definitions are source; setext headings, escapes, hard breaks, reference links and bare URLs render.
 
-Left, in order:
-1. Mock: add `.b-panel .blk.src .k{color:var(--lz-text-secondary)}` and `.hl .k{color:var(--lz-text-primary)}`, republish the same file path.
-2. Optional: CONTEXT.md glossary term "Kept form"; design-system README decisions row "Markdown visibility".
-3. Write `## Answer` in this ticket (decisions plus the Decisions line for the master).
-4. `wft audit 1`, council-audit on the ticket, Done-when, map Notes/Decisions, and `git diff main...` (or `wayfinder/alpha-planning-master`).
-5. Report `assets/014-live-preview-scope-v010-report.md`, timing close, commit, delete this section, DONE.
+- **Lists** render: a bullet glyph off the cursor line, numbers exactly as written and never renumbered, hanging indent. Toggle commands, Enter continues, Tab and Shift-Tab follow the Document's existing indentation.
+- **Task lists** render as list items with `[ ]` or `[x]` as text. No checkbox.
+- **Tables** show as a source block. Rendering them comes later.
+- **Images** in the Project render as a block under their line and keep their place when the cursor shows the source. Missing files and remote images show as source. Other embeds show as source.
+- **`%%`**: only a closed pair counts. A multi-line block shows whole as a source block. An unclosed `%%` is plain text, unlike Obsidian, and this affects only the display.
 
-Read first: this ticket, `assets/014-grilling-round1.md`, `docs/markdown-dialect.md` lines 48-110, `design-system/components.md` Editor section.
+**The partial rule** has eight parts. A form renders only when the parse tree has the whole construct. Extra characters show as source in place. Inside a kept span everything is source. A kept form inside a rendered construct shows as source inside it. Only rendered markers hide. The cursor never moves other lines. An embed is its own construct. Unedited saves stay byte-identical. Apart from the eight rules, a hover tooltip marks kept spans.
 
-Do not commit `.impeccable/config.json`.
+**Visual choices** (user): kept source = D, syntax in small muted mono with the writer's words in secondary serif. Source blocks = B, a tinted panel with tables and math in mono. Default highlight = B, a new `--lz-highlight-mark` token. Scene break = A, centred spaced asterisks. Contrast fixes: syntax in a source block uses secondary, and syntax inside a highlight uses primary.
+
+Also written: `design-system/tokens.css`, `foundations/color.md`, `open-questions.md`, `README.md` (Markdown visibility row), `CONTEXT.md` (Kept form), `docs/needed-screens.md`.
+
+Decisions line: [Live preview scope](./tickets/014-live-preview-scope-v010.md) — CodeMirror 6 renders whole parsed constructs only and shows the rest as source; lists and task lists render (task boxes as text), tables, math, tags, HTML and multi-line `%%` show as source blocks or spans, project images render, remote images and other embeds are source; only closed `%%` pairs count; kept syntax in small muted mono, source blocks on a tinted panel, new `--lz-highlight-mark` token.
+
+Audit: council-audit, two seats (Gemini out of quota), APPROVE at round 2: claude 8, gpt 10. Report: `assets/014-live-preview-scope-v010-report.md`.
+
+Timing: wall 2h44m, active 10m, user 2h33m, wait 0s, blocked 0s | grill 2h38m, implement 1m, audit 1m (2 rounds), fix 42s | tools 71 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $5.03 opus-5-5 + $0.13 sonnet-5-5 + $0.01 haiku-5-5

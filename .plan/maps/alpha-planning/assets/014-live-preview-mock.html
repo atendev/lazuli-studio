@@ -129,6 +129,9 @@ blockquote.mq { margin: 0; padding-left: 14px; border-left: 3px solid var(--lz-b
 .b-rule .blk.src { border-left: 2px dotted var(--lz-border-default); padding-left: 12px; }
 .blk.src .tbl { white-space: pre; overflow-x: auto; display: block; }
 .b-panel .tbl, .b-rule .tbl { font-family: var(--font-mono); font-size: 0.82em; color: var(--lz-text-secondary); line-height: 1.6; }
+/* Contrast: tertiary fails on the source-block fill and on the highlight in dark */
+.b-panel .blk.src .k { color: var(--lz-text-secondary); }
+.pane .hl .k { color: var(--lz-text-primary); }
 .b-none .tbl { color: var(--lz-text-secondary); }
 
 /* UI pieces inside the editor */
