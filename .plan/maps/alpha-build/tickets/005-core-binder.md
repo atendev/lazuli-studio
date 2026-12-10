@@ -28,3 +28,5 @@ Build `binder` and `index`: the tree with ULIDs, create, rename, move, trash, pu
 - [ ] `binder` and `index` modules exist, with `item_create`, `item_rename`, `item_move`, `item_trash`, `item_put_back`, `trash_empty` and `binder_get`.
 - [ ] `lazuli add`, `tree`, `trash`, `put-back`, `empty-trash` work, with `rename` and `move` accepted but link rewrites arriving in ticket 009.
 - [ ] **Done test:** a CLI scenario creates a Project, adds a Folder and two Documents, reorders one, trashes and puts it back, empties the Trash, and the final `tree` output and disk agree with an insta snapshot.
+
+From 003: `BinderChanged.tree` in `events` is `serde_json::Value` until this ticket types it. Replace it with the real Binder tree type.

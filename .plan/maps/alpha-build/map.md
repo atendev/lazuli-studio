@@ -29,12 +29,14 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
   - The About dialog is a small window that loads a React route, so its design can be built. Empty Trash is a native confirmation with designed wording.
   - The UI resolves wikilinks from the Binder tree it holds, with the same rules as the core and a shared `fixtures/links/` parity test. Project images load through the Tauri asset protocol scoped to the open Project.
 - [Workspace scaffold](./tickets/001-workspace-scaffold.md) — Cargo workspace, Tauri 2 + React app and a nine-gate `bun run ci` are in place. The WebKit gates and smoke suite are unrun locally and first run on Ubuntu CI (ticket 002).
+- [GitHub repo and CI](./tickets/002-github-repo-and-ci.md) — private repo `atendev/lazuli-studio` created and `main` pushed. The first `main` run is green on Linux (WebKit gates and smoke suite included), Windows core and macOS core. A deliberately broken throwaway-branch commit failed at `cargo fmt check` and the revert passed. `ubuntu-22.04` kept, `tauri-driver` pinned to 2.2.0. A `main` push costs about 22 billed minutes, so about 90 main pushes a month fit in the free plan.
+- [Core foundations](./tickets/003-core-foundations.md) — `error`, `events`, `names`, `atomic` and `frontmatter` are in `lazuli-core`. `fold` uses std case mapping run until stable, not the `caseless` crate, whose Unicode tables lag. Control characters are blocked as well. `CoreError::exit_code()` is added for the CLI.
 
 ## Not yet specified
 
 - Core word counter and its parity test with the UI counter. It arrives with the outline and targets, after v0.1.0.
 - Alpha cadence: how many `v0.1.0-alpha.N` builds the user wants before `v0.1.0`. Ticket 029 makes the first one possible; later ones are cut on request.
-- Whether the macOS and Windows 3-OS core run stays inside the free minutes (ticket 002 measures it and may raise a ticket).
+- Whether the macOS and Windows core run stays inside the free minutes. Ticket 002 measured one `main` push at about 22 billed minutes (macOS counts 10x), which fits roughly 90 pushes a month. The billing API needs the `user` scope, so check the GitHub billing page after a few more pushes.
 
 ## Out of scope
 
