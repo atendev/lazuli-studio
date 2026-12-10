@@ -45,8 +45,23 @@ The left panel's main component.
 - Text uses the manuscript tokens in [foundations/typography.md](foundations/typography.md).
 - Caret color `--lz-accent`. Selection `--lz-selection-text`. Search matches `--lz-highlight-search`.
 - Spelling errors: a dotted 1px underline in `--lz-danger`. Grammar suggestions: a dotted underline in `--lz-warning`.
-- Inline comments and annotations: a `--lz-warning-subtle` background on the anchored text, with the comment in the inspector.
+- Inline comments and annotations (after v0.1.0): a `--lz-warning-subtle` background on the anchored text, with the comment in the inspector.
 - In a scrivenings view (several documents in one scroll), each document starts with a thin `--lz-border-subtle` divider and its title in `--lz-text-sm` sans, `--lz-text-tertiary`.
+
+### Live preview, v0.1.0
+
+What renders and what shows as source is in `docs/markdown-dialect.md` under "Live preview in v0.1.0". The approved mock, light and dark, is `.plan/maps/alpha-planning/assets/014-live-preview-mock.html`.
+
+- **Source characters.** Characters v0.1.0 keeps but does not render, and the markers of a rendered form while the cursor touches it, share one style. Syntax characters (`%%`, `^[`, `[ ]`, `[!note]`, `**`, `#`) use `--lz-font-mono` at 0.84em in `--lz-text-tertiary`. The writer's own words inside a kept form (the note in `%%note%%`, the text of a footnote) stay in the manuscript font in `--lz-text-secondary`. Inside a highlight, source characters take `--lz-text-primary`, since tertiary on `--lz-highlight-mark` fails AA in dark.
+- **Source blocks.** Tables, multi-line `%%` blocks and math blocks sit on a `--lz-bg-hover` fill with `--lz-radius-sm` and 8px by 12px padding. Tables and math use `--lz-font-mono` at 0.82em in `--lz-text-secondary`, so columns line up. Syntax characters in a source block use `--lz-text-secondary` (tertiary is 4.48:1 on the fill in dark).
+- **Kept hint.** Hovering a kept span shows a tooltip, "Kept as written. Lazuli does not render this yet.", in 12px UI text on `--lz-bg-raised` with a 1px `--lz-border-default` border, `--lz-radius-md` and `--lz-shadow-md`. Not on frontmatter.
+- **Highlight.** `==text==` uses `--lz-highlight-mark` with a 2px radius. A coloured highlight looks the same in v0.1.0, with its emoji visible.
+- **Scene break.** Centred asterisks in `--lz-text-tertiary`, letter-spaced 0.9em, with a paragraph gap above and below. The file keeps `* * *` as written.
+- **Links.** A Document link uses `--lz-text-link` with no underline. A link to a missing Document uses `--lz-text-tertiary` with a 1px dashed underline. An external link uses `--lz-text-link` with a 1px underline.
+- **Lists.** A `•` bullet in `--lz-text-secondary`, with a 1.4em hanging indent per level. Numbers show as written.
+- **Block quote.** A 3px `--lz-border-default` left rule, 14px inset, text in `--lz-text-secondary`. A callout looks the same, with its `[!type] title` line as source.
+- **Image.** A block under its line, no wider than the text column, `--lz-radius-sm`. It keeps its place when the cursor shows the source line above it.
+- **Frontmatter.** A "Properties" pill in 12px UI text, `--lz-text-secondary`, 1px `--lz-border-default` border, `--lz-radius-full`.
 
 ## Corkboard card
 

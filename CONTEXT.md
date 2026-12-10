@@ -97,6 +97,10 @@ _Avoid_: composition mode (Scrivener's name for it), distraction-free mode
 **Inspector**:
 The right-hand panel that shows an Item's synopsis, metadata and notes.
 
+**Kept form**:
+Markdown that Lazuli keeps byte for byte but does not render in the current version. The editor shows it as source, in small muted mono, with a tooltip on hover.
+_Avoid_: unsupported syntax, raw block
+
 ## Relationships
 
 - A **Project** has exactly one **Manuscript**, one **Research** section and one **Trash**.

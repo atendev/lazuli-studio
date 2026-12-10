@@ -18,6 +18,7 @@ The manuscript is the point of the app. Everything else (the binder, the inspect
 | Aesthetic | Quiet modern tool. Neutral greys, one blue accent. |
 | Themes | Light and dark designed together as equals. Neither is derived from the other. |
 | Type | A book serif for manuscript text, a sans for app chrome, a mono for code and markup. |
+| Markdown visibility | CodeMirror 6 live preview. Rendered forms hide their markers off the cursor. Kept forms show as source: syntax in small muted mono, block forms in a tinted panel. See [components.md](components.md) Editor. |
 
 ## Principles
 

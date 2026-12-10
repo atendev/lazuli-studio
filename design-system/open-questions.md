@@ -9,8 +9,6 @@
 
 ## Product
 
-- **Editor engine.** The editor choice (ProseMirror, Lexical, CodeMirror 6, or a Rust-side engine) affects how selection, spelling underlines and scrivenings view can be styled.
-- **Markdown visibility.** Whether the default editor hides Markdown syntax, shows it dimmed, or offers both modes.
 - **Native title bar.** Whether to use Tauri's custom title bar with the project name, or the OS title bar.
 - **Font picker.** Whether to list all installed fonts or a curated set plus "other".
 

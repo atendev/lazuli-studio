@@ -79,6 +79,7 @@ Every pair passes AA. Tertiary text on the dark raised surface (4.72) has the le
 
 - `--lz-selection-text` is a translucent blue so the selected text stays readable in both themes.
 - `--lz-highlight-search` is a translucent amber. It must look different from selection, since a writer often has both on screen.
+- `--lz-highlight-mark` is a translucent lemon for `==highlight==` in the manuscript. It is cooler and lighter than the search amber, so a highlight, a find match and a selection stay apart on one page. Primary text on it: 14.66:1 light, 7.55:1 dark. Tertiary text on it in dark is only 2.89:1, so source characters inside a highlight take `--lz-text-primary` (see the Editor component).
 
 ## Rules
 
