@@ -1,7 +1,13 @@
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { ChangeSet, EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import type { OpenedDto, SaveOutcomeDto } from "./bindings";
+import type {
+  OpenedDto,
+  ResolveChoiceDto,
+  ResolveOutcomeDto,
+  SaveOutcomeDto,
+  SnapshotReasonDto,
+} from "./bindings";
 import { findExtensions, openFind } from "./findPanel";
 import { livePreview } from "./livePreview";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
@@ -14,6 +20,14 @@ export type DocumentApi = {
   open: (id: string) => Promise<OpenedDto>;
   save: (id: string, baseHash: string, text: string) => Promise<SaveOutcomeDto>;
   close: () => Promise<unknown>;
+  resolve: (
+    id: string,
+    diskHash: string,
+    mineText: string,
+    choice: ResolveChoiceDto,
+  ) => Promise<ResolveOutcomeDto>;
+  recreate: (id: string) => Promise<OpenedDto>;
+  snapshot: (id: string, text: string, reason: SnapshotReasonDto) => Promise<unknown>;
 };
 
 export const SAVE_DELAY_MS = 1000;
@@ -28,6 +42,25 @@ export type Snapshot = {
   words: number;
   /** The error of the last failed save. */
   error: unknown;
+  /** The File changed outside Lazuli dialog is open. */
+  conflict: boolean;
+  /** The open Document's file is gone. */
+  missing: boolean;
+  /** A resolve or recreate call is running. */
+  working: boolean;
+  /** The error of the last failed resolve or recreate. */
+  outsideError: unknown;
+};
+
+const NO_DOC: Snapshot = {
+  id: null,
+  saveState: "saved",
+  words: 0,
+  error: null,
+  conflict: false,
+  missing: false,
+  working: false,
+  outsideError: null,
 };
 
 type Entry = {
@@ -57,7 +90,6 @@ export class EditorController {
   private inFlight: Promise<boolean> | null = null;
   private showSaving = false;
   private failed = false;
-  private conflict = false;
   private error: unknown = null;
   private debounce: ReturnType<typeof setTimeout> | null = null;
   private maxWait: ReturnType<typeof setTimeout> | null = null;
@@ -67,21 +99,28 @@ export class EditorController {
   private sent: { text: string; changes: ChangeSet } | null = null;
   readonly outside: OutsideChange;
   private listeners = new Set<() => void>();
-  private snap: Snapshot = { id: null, saveState: "saved", words: 0, error: null };
+  private snap: Snapshot = NO_DOC;
   private readonly extensions: Extension[];
 
   constructor(
     private readonly api: DocumentApi,
     extra: Extension[] = [],
   ) {
-    this.outside = new OutsideChange({
-      currentId: () => this.current?.id ?? null,
-      baseHash: () => this.current?.entry.hash ?? "",
-      isDirty: () => this.dirty(),
-      isSaving: () => this.inFlight !== null,
-      applyDisk: (text, hash) => this.applyDiskText(text, hash),
-      save: () => this.saveNow(),
-    });
+    this.outside = new OutsideChange(
+      {
+        currentId: () => this.current?.id ?? null,
+        baseHash: () => this.current?.entry.hash ?? "",
+        isDirty: () => this.dirty(),
+        isSaving: () => this.inFlight !== null,
+        text: () => this.text(),
+        applyDisk: (text, hash) => this.applyDiskText(text, hash),
+        moveBase: (text, hash) => this.moveBase(text, hash),
+        save: () => this.saveNow(),
+        clearTimers: () => this.clearTimers(),
+        publish: () => this.publish(),
+      },
+      api,
+    );
     this.extensions = [
       history(),
       this.outside.busy.extension(),
@@ -172,12 +211,6 @@ export class EditorController {
     return this.current ? this.docText() : "";
   }
 
-  /** Marks the open Document as one the File changed outside Lazuli dialog (ticket 023) is deciding. */
-  setConflict(on: boolean) {
-    this.conflict = on;
-    this.publish();
-  }
-
   /**
    * Saves the open Document first, then opens `id`. Resolves with the open result.
    * Rejects, leaving the open Document as it is, when its save fails.
@@ -221,7 +254,6 @@ export class EditorController {
     this.cache.set(id, entry);
     this.current = { id, entry };
     this.failed = false;
-    this.conflict = false;
     this.error = null;
     this.view?.setState(entry.state);
     this.publish();
@@ -261,6 +293,18 @@ export class EditorController {
     this.publish();
   }
 
+  /** Moves the base to what the core holds and keeps the editor text. A dirty editor saves against it. */
+  private moveBase(text: string, hash: string) {
+    const cur = this.current;
+    if (!cur) return;
+    cur.entry.savedText = text;
+    cur.entry.hash = hash;
+    this.cacheCurrent();
+    if (this.dirty()) this.schedule();
+    else this.clearTimers();
+    this.publish();
+  }
+
   /** Changes the text out of undo history, with or without a mounted view. */
   private edit(changes: ChangeSet | ReturnType<typeof diffChange>) {
     const cur = this.current;
@@ -278,7 +322,6 @@ export class EditorController {
     this.inFlight = null;
     this.showSaving = false;
     this.failed = false;
-    this.conflict = false;
     this.error = null;
     this.view?.setState(EditorState.create({ doc: "", extensions: this.extensions }));
     this.publish();
@@ -322,8 +365,12 @@ export class EditorController {
     this.publish();
   }
 
+  private get conflict(): boolean {
+    return this.outside.conflict !== null;
+  }
+
   private schedule() {
-    if (this.conflict) return;
+    if (this.conflict || this.outside.missing) return;
     if (this.debounce) clearTimeout(this.debounce);
     this.debounce = setTimeout(() => void this.autoSave(), SAVE_DELAY_MS);
     if (!this.maxWait) this.maxWait = setTimeout(() => void this.autoSave(), SAVE_MAX_WAIT_MS);
@@ -346,6 +393,7 @@ export class EditorController {
     for (;;) {
       while (this.inFlight) await this.inFlight;
       if (!this.current) return;
+      if (this.outside.missing) return;
       if (this.conflict) throw new Error("conflict");
       if (!this.dirty()) {
         if (this.failed) {
@@ -399,14 +447,15 @@ export class EditorController {
         this.rebase(cur, sent, outcome.text, outcome.hash);
         break;
       case "Conflict":
-        this.conflict = true;
+        this.outside.openConflict(outcome.diskText, outcome.diskHash);
         break;
       case "Missing":
-        return this.fail(cur.id, { kind: "NotFound" });
+        this.outside.markMissing();
+        break;
     }
     this.failed = false;
     this.error = null;
-    if (this.dirty() && !this.conflict) this.schedule();
+    if (this.dirty()) this.schedule();
     this.publish();
     return !this.conflict;
   }
@@ -446,14 +495,24 @@ export class EditorController {
 
   private compute(): Snapshot {
     const cur = this.current;
-    if (!cur) return { id: null, saveState: "saved", words: 0, error: null };
+    if (!cur) return NO_DOC;
+    const conflict = this.conflict;
     let saveState: SaveState;
-    if (this.conflict) saveState = "conflict";
+    if (conflict) saveState = "conflict";
     else if (this.failed) saveState = "failed";
     else if (this.inFlight && this.showSaving) saveState = "saving";
     else if (this.dirty()) saveState = "edited";
     else saveState = "saved";
-    return { id: cur.id, saveState, words: countWords(this.docText()), error: this.error };
+    return {
+      id: cur.id,
+      saveState,
+      words: countWords(this.docText()),
+      error: this.error,
+      conflict,
+      missing: this.outside.missing,
+      working: this.outside.working,
+      outsideError: this.outside.error,
+    };
   }
 
   private publish() {
@@ -463,7 +522,11 @@ export class EditorController {
       prev.id === next.id &&
       prev.saveState === next.saveState &&
       prev.words === next.words &&
-      prev.error === next.error
+      prev.error === next.error &&
+      prev.conflict === next.conflict &&
+      prev.missing === next.missing &&
+      prev.working === next.working &&
+      prev.outsideError === next.outsideError
     )
       return;
     this.snap = next;

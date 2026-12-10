@@ -50,6 +50,9 @@ function setup(over: Partial<MockApi> = {}) {
       return saved(hash);
     }),
     close: vi.fn<DocumentApi["close"]>(async () => null),
+    resolve: vi.fn<DocumentApi["resolve"]>(async () => ({ result: "Missing" })),
+    recreate: vi.fn<DocumentApi["recreate"]>(async () => ({ text: "", hash: "h-r" })),
+    snapshot: vi.fn<DocumentApi["snapshot"]>(async () => null),
     ...over,
   };
   const controller = new EditorController(api);

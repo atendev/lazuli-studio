@@ -22,6 +22,9 @@ function setup(text = "alpha") {
     open: vi.fn<DocumentApi["open"]>(async () => ({ text, hash: "h0" })),
     save: vi.fn<DocumentApi["save"]>(async () => saved(`h${++n}`)),
     close: vi.fn<DocumentApi["close"]>(async () => null),
+    resolve: vi.fn<DocumentApi["resolve"]>(async () => ({ result: "Missing" })),
+    recreate: vi.fn<DocumentApi["recreate"]>(async () => ({ text: "", hash: "h-r" })),
+    snapshot: vi.fn<DocumentApi["snapshot"]>(async () => null),
   };
   /** How many transactions changed the text, and how many of those were in undo history. */
   const seen = { docChanges: 0 };

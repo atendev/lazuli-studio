@@ -13,7 +13,7 @@ import { type BinderDto, commands, events, type ProjectViewDto } from "./binding
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
-import { useOutsideEvents } from "./OutsideChangeDialog";
+import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 
 type Props = {
@@ -46,6 +46,9 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           open: (id) => commands.documentOpen(id),
           save: (id, base, text) => commands.documentSave(id, base, text),
           close: () => commands.documentClose(),
+          resolve: (id, disk, mine, choice) => commands.documentResolve(id, disk, mine, choice),
+          recreate: (id) => commands.documentRecreate(id),
+          snapshot: (id, text, reason) => commands.snapshotWrite(id, text, reason),
         },
         [tracker.extension],
       ),
@@ -248,7 +251,9 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
             ))}
           </nav>
           <div className="pane">
-            {isEditing ? (
+            {isEditing && editor.missing ? (
+              <MissingDocument controller={controller} name={selected?.name ?? ""} state={editor} />
+            ) : isEditing ? (
               <EditorPane controller={controller} />
             ) : (
               <EmptyState kind={emptyKind} name={selected?.name ?? ""} />
@@ -256,9 +261,12 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           </div>
         </main>
       </div>
+      <OutsideChangeLayer controller={controller} name={selected?.name ?? ""} state={editor} />
       <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
-        <span>{isEditing ? `${editor.words} words` : null}</span>
-        <span role="status">{isEditing ? SAVE_LABEL[editor.saveState] : null}</span>
+        <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
+        <span role="status">
+          {isEditing && !editor.missing ? SAVE_LABEL[editor.saveState] : null}
+        </span>
       </footer>
     </div>
   );
