@@ -21,7 +21,7 @@ Surfaced: "Built-app Binder walkthrough" (task, blocked by 028-end-to-end-suites
 
 ## Audit
 Round 1: DISAPPROVE 6. Blocking: no built-app walkthrough (rebutted, see decision 8); Hide Binder shortcut only half covered (rebutted: `App.test.tsx` emits `menu-chosen hide_binder` twice). Minor fixed: dead `isOpenable` and `kind` argument removed. Minor declined: dotted Document title gets the "other" icon (follows the approved icon rule), blur reverts an invalid rename (approved design), grip clipped 3px (unverified, cosmetic), drag listeners on unmount (not reachable).
-Round 2: see the ticket's `## Answer`.
+Round 2: APPROVE 8 (Claude seat). Minor, accepted: built-app walkthrough narrowed and surfaced as a task; dotted Document title icon kept.
 
 ## Gates
 cargo fmt, clippy -D warnings, nextest 385 pass, Vitest browser 71 pass, `LAZULI_BROWSER=chromium bun run ci` pass (WebKit gate not run on this host; the tauri-driver smoke suite is skipped without xvfb-run, WebKitWebDriver and tauri-driver).
