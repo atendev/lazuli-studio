@@ -578,7 +578,7 @@ impl Project {
             }
             moved_from = Some((from, to));
         }
-        let result = (|| {
+        let result = {
             let before = self.snapshot();
             if let Some(taken) = self.binder.take(id) {
                 self.binder
@@ -589,7 +589,7 @@ impl Project {
                     let _ = fs::rename(to, from);
                 }
             })
-        })();
+        };
         self.settle_rewrite(journal, result)
     }
 
@@ -623,7 +623,7 @@ impl Project {
             return Err(err.into());
         }
 
-        let result = (|| {
+        let result = {
             let before = self.snapshot();
             if let Some(mut taken) = self.binder.take(id) {
                 taken.origin = Some(Origin {
@@ -641,7 +641,7 @@ impl Project {
             self.commit(before, || {
                 let _ = fs::rename(to, from);
             })
-        })();
+        };
         self.settle_rewrite(journal, result)
     }
 
@@ -703,7 +703,7 @@ impl Project {
             return Err(err.into());
         }
 
-        let result = (|| {
+        let result = {
             let before = self.snapshot();
             if let Some(mut taken) = self.binder.take(id) {
                 taken.name = chosen;
@@ -714,7 +714,7 @@ impl Project {
             self.commit(before, || {
                 let _ = fs::rename(to, from);
             })
-        })();
+        };
         self.settle_rewrite(journal, result)
     }
 
