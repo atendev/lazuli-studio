@@ -75,6 +75,7 @@ test("New project: pick a folder, name it, create, and the shell appears", async
 test("cancelling the folder picker opens no dialog", async () => {
   render(<App />);
   await page.getByRole("button", { name: "New project…" }).click();
+  await vi.waitFor(() => expect(fake.chooseFolder).toHaveBeenCalledOnce());
   await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
   expect(page.getByRole("dialog").elements()).toHaveLength(0);
 });
@@ -146,7 +147,7 @@ test("action_failed shows its dialog", async () => {
   await expect.element(page.getByRole("dialog", { name: "That didn’t work" })).toBeVisible();
 });
 
-test("the Hide Binder menu action toggles the Binder column", async () => {
+test("the Hide Binder menu action hides and shows the Binder column", async () => {
   fake.commands.windowProject.mockResolvedValue(fake.aProject());
   render(<App />);
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
@@ -155,6 +156,8 @@ test("the Hide Binder menu action toggles the Binder column", async () => {
   await vi.waitFor(() =>
     expect(page.getByRole("complementary", { name: "Binder" }).elements()).toHaveLength(0),
   );
+  await fake.emit("menu-chosen", { action: "hide_binder" });
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
 });
 
 test("theme: System leaves the page to the OS, Light and Dark override it", async () => {
