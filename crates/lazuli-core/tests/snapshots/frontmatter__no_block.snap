@@ -1,0 +1,9 @@
+---
+source: crates/lazuli-core/tests/frontmatter.rs
+expression: "split(\"Just a body.\\nSecond line.\\n\")"
+---
+Split {
+    head: "",
+    yaml: "",
+    body: "Just a body.\nSecond line.\n",
+}

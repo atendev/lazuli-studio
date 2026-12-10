@@ -1,0 +1,9 @@
+---
+source: crates/lazuli-core/tests/frontmatter.rs
+expression: "split(\"---\\n# a comment\\nsynopsis: One line\\n  # indented comment\\nlabel: \\\"Draft\\\" # trailing\\n---\\n\\nBody text\\n\")"
+---
+Split {
+    head: "---\n# a comment\nsynopsis: One line\n  # indented comment\nlabel: \"Draft\" # trailing\n---\n",
+    yaml: "# a comment\nsynopsis: One line\n  # indented comment\nlabel: \"Draft\" # trailing\n",
+    body: "\nBody text\n",
+}
