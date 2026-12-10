@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKey, MouseEvent as ReactMouse } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type Drop,
+  dropTarget,
+  findNode,
+  type Row,
+  renameProblem,
+  visibleRows,
+} from "./binderModel";
 import type { BinderDto, ParentDto, SectionDto } from "./bindings";
-import { type Drop, type Row, dropTarget, findNode, renameProblem, visibleRows } from "./binderModel";
 import { Icon, ItemIcon } from "./Icons";
 
 /** What the Binder asks of the window around it. Each call throws when the action fails. */
@@ -27,7 +34,11 @@ type Props = {
   api: BinderApi;
 };
 
-type MenuState = { x: number; y: number; items: { label: string; hint?: string; run: () => void }[] };
+type MenuState = {
+  x: number;
+  y: number;
+  items: { label: string; hint?: string; run: () => void }[];
+};
 
 const SECTIONS: { id: SectionDto; title: string; icon: "book" | "library" | "trash" }[] = [
   { id: "manuscript", title: "Manuscript", icon: "book" },
@@ -66,10 +77,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     }
   }
 
-  const siblingsOf = (row: Row) => (row.parent ? (findNode(tree, row.parent)?.children ?? []) : tree[row.section]);
+  const siblingsOf = (row: Row) =>
+    row.parent ? (findNode(tree, row.parent)?.children ?? []) : tree[row.section];
   const hint = (() => {
     const row = rows.find((r) => r.node.id === renaming);
-    return row && draft !== row.node.name ? renameProblem(siblingsOf(row), row.node.id, draft, row.kind) : null;
+    return row && draft !== row.node.name
+      ? renameProblem(siblingsOf(row), row.node.id, draft, row.kind)
+      : null;
   })();
 
   function startRename(row: Row) {
@@ -81,7 +95,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   function commitRename(row: Row) {
     const name = draft.trim();
     setRenaming(null);
-    if (name === row.node.name || renameProblem(siblingsOf(row), row.node.id, name, row.kind)) return;
+    if (name === row.node.name || renameProblem(siblingsOf(row), row.node.id, name, row.kind))
+      return;
     void act(() => api.rename(row.node.id, name));
   }
 
@@ -103,7 +118,12 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   function menuFor(row: Row, e: ReactMouse): MenuState {
     const at = { x: e.clientX, y: e.clientY };
     if (row.section === "trash") {
-      return { ...at, items: row.parent ? [] : [{ label: "Put Back", run: () => void act(() => api.putBack(row.node.id)) }] };
+      return {
+        ...at,
+        items: row.parent
+          ? []
+          : [{ label: "Put Back", run: () => void act(() => api.putBack(row.node.id)) }],
+      };
     }
     const items = [
       { label: "Rename", hint: "F2", run: () => startRename(row) },
@@ -111,7 +131,14 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     ];
     if (row.kind === "folder") {
       const parent = { item: row.node.id };
-      return { ...at, items: [{ label: "New Document", run: () => void add(parent, "document") }, { label: "New Folder", run: () => void add(parent, "folder") }, ...items] };
+      return {
+        ...at,
+        items: [
+          { label: "New Document", run: () => void add(parent, "document") },
+          { label: "New Folder", run: () => void add(parent, "folder") },
+          ...items,
+        ],
+      };
     }
     return { ...at, items };
   }
@@ -126,15 +153,27 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     else if (e.key === "ArrowRight" && row?.kind === "folder" && !row.open) toggle(row);
     else if (e.key === "ArrowLeft" && row?.kind === "folder" && row.open) toggle(row);
     else if ((e.key === "Enter" || e.key === "F2") && row) startRename(row);
-    else if (e.key === "Delete" && row && row.section !== "trash") void act(() => api.trash(row.node.id));
+    else if (e.key === "Delete" && row && row.section !== "trash")
+      void act(() => api.trash(row.node.id));
     else return;
     e.preventDefault();
   }
 
   function onDragOver(e: React.DragEvent, row: Row) {
-    if (!dragId.current || row.section === "trash") return;
+    if (!dragId.current) return;
+    if (row.section === "trash") {
+      e.preventDefault();
+      setDrop({ parent: { section: "trash" }, index: 0, into: null, before: null, over: "trash" });
+      return;
+    }
     const box = e.currentTarget.getBoundingClientRect();
-    const target = dropTarget(tree, rows, dragId.current, row.node.id, (e.clientY - box.top) / Math.max(box.height, 1));
+    const target = dropTarget(
+      tree,
+      rows,
+      dragId.current,
+      row.node.id,
+      (e.clientY - box.top) / Math.max(box.height, 1),
+    );
     if (!target) return;
     e.preventDefault();
     setDrop({ ...target, over: row.node.id });
@@ -145,105 +184,193 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     const target = drop;
     dragId.current = null;
     setDrop(null);
-    if (id && target) void act(() => api.move(id, target.parent, target.index));
+    if (!id || !target) return;
+    // The core has no move into the Trash section: dropping there trashes the Item.
+    if ("section" in target.parent && target.parent.section === "trash")
+      void act(() => api.trash(id));
+    else void act(() => api.move(id, target.parent, target.index));
   }
 
   return (
     <div className="tree" role="tree" aria-label="Binder" tabIndex={0} onKeyDown={onKey}>
       {SECTIONS.map((s) => (
+        // biome-ignore lint/a11y/useSemanticElements: an ARIA tree groups its rows with role=group
         <div key={s.id} role="group" aria-label={s.title}>
           <div
+            tabIndex={-1}
             className={`brow sec${drop?.over === s.id ? " drop" : ""}`}
             role="treeitem"
             aria-selected={false}
             aria-level={1}
             onContextMenu={(e) => {
               e.preventDefault();
-              if (s.id === "trash") setMenu({ x: e.clientX, y: e.clientY, items: [{ label: "Empty Trash…", run: () => void act(() => api.emptyTrash()) }] });
-              else setMenu({ x: e.clientX, y: e.clientY, items: [{ label: "New Document", run: () => void add({ section: s.id }, "document") }, { label: "New Folder", run: () => void add({ section: s.id }, "folder") }] });
+              if (s.id === "trash")
+                setMenu({
+                  x: e.clientX,
+                  y: e.clientY,
+                  items: [{ label: "Empty Trash…", run: () => void act(() => api.emptyTrash()) }],
+                });
+              else
+                setMenu({
+                  x: e.clientX,
+                  y: e.clientY,
+                  items: [
+                    { label: "New Document", run: () => void add({ section: s.id }, "document") },
+                    { label: "New Folder", run: () => void add({ section: s.id }, "folder") },
+                  ],
+                });
             }}
             onDragOver={(e) => {
               if (dragId.current) {
                 e.preventDefault();
-                setDrop({ parent: { section: s.id }, index: tree[s.id].length, into: null, before: null, over: s.id });
+                setDrop({
+                  parent: { section: s.id },
+                  index: tree[s.id].length,
+                  into: null,
+                  before: null,
+                  over: s.id,
+                });
               }
             }}
             onDrop={onDrop}
           >
-            <span className="ic"><Icon name={s.icon} /></span>
+            <span className="ic">
+              <Icon name={s.icon} />
+            </span>
             <span className="bt">{s.title}</span>
             {s.id !== "trash" ? (
-              <button type="button" className="plus" aria-label={`New in ${s.title}`} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); setAdding(adding === s.id ? null : s.id); }}>
+              <button
+                type="button"
+                className="plus"
+                aria-label={`New in ${s.title}`}
+                aria-haspopup="menu"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAdding(adding === s.id ? null : s.id);
+                }}
+              >
                 <Icon name="plus" />
               </button>
             ) : null}
             {adding === s.id ? (
-              <div className="menu" role="menu" onClick={() => setAdding(null)}>
-                <button type="button" role="menuitem" onClick={() => void add({ section: s.id }, "document", 0)}>New Document</button>
-                <button type="button" role="menuitem" onClick={() => void add({ section: s.id }, "folder", 0)}>New Folder</button>
+              <div className="menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAdding(null);
+                    void add({ section: s.id }, "document", 0);
+                  }}
+                >
+                  New Document
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAdding(null);
+                    void add({ section: s.id }, "folder", 0);
+                  }}
+                >
+                  New Folder
+                </button>
               </div>
             ) : null}
           </div>
-          {rows.filter((r) => r.section === s.id).map((row) => {
-            const id = row.node.id;
-            const editing = renaming === id;
-            return (
-              <div key={id}>
-                <div
-                  className={`brow${selectedId === id ? " sel" : ""}${drop?.into === id ? " drop" : ""}${row.section === "trash" ? " dim" : ""}`}
-                  role="treeitem"
-                  aria-selected={selectedId === id}
-                  aria-level={row.depth + 2}
-                  aria-expanded={row.kind === "folder" ? row.open : undefined}
-                  data-kind={row.kind}
-                  style={{ paddingLeft: 8 + row.depth * 16 }}
-                  draggable={!editing && row.section !== "trash" || undefined}
-                  onClick={() => onSelect(id)}
-                  onDoubleClick={() => startRename(row)}
-                  onContextMenu={(e) => { e.preventDefault(); onSelect(id); setMenu(menuFor(row, e)); }}
-                  onDragStart={() => { dragId.current = id; }}
-                  onDragOver={(e) => onDragOver(e, row)}
-                  onDragEnd={() => { dragId.current = null; setDrop(null); }}
-                  onDrop={onDrop}
-                >
-                  <span className={`chev${row.open ? " open" : ""}`} onClick={(e) => { e.stopPropagation(); if (row.kind === "folder") toggle(row); }}>
-                    {row.kind === "folder" ? <Icon name="chevron" size={12} /> : null}
-                  </span>
-                  <span className="ic"><ItemIcon kind={row.kind} open={row.open} /></span>
-                  {editing ? (
-                    <input
-                      className={`rename${hint ? " bad" : ""}`}
-                      aria-label="Name"
-                      aria-invalid={hint != null}
-                      value={draft}
-                      // biome-ignore lint/a11y/noAutofocus: the field exists only because the writer asked to rename
-                      autoFocus
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onBlur={() => commitRename(row)}
-                      onKeyDown={(e) => {
+          {rows
+            .filter((r) => r.section === s.id)
+            .map((row) => {
+              const id = row.node.id;
+              const editing = renaming === id;
+              return (
+                <div key={id}>
+                  {/* biome-ignore lint/a11y/useKeyWithClickEvents: the tree element handles every key */}
+                  <div
+                    tabIndex={-1}
+                    className={`brow${selectedId === id ? " sel" : ""}${drop?.into === id ? " drop" : ""}${row.section === "trash" ? " dim" : ""}`}
+                    role="treeitem"
+                    aria-selected={selectedId === id}
+                    aria-level={row.depth + 2}
+                    aria-expanded={row.kind === "folder" ? row.open : undefined}
+                    data-kind={row.kind}
+                    style={{ paddingLeft: 8 + row.depth * 16 }}
+                    draggable={(!editing && row.section !== "trash") || undefined}
+                    onClick={() => onSelect(id)}
+                    onDoubleClick={() => startRename(row)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onSelect(id);
+                      setMenu(menuFor(row, e));
+                    }}
+                    onDragStart={() => {
+                      dragId.current = id;
+                    }}
+                    onDragOver={(e) => onDragOver(e, row)}
+                    onDragEnd={() => {
+                      dragId.current = null;
+                      setDrop(null);
+                    }}
+                    onDrop={onDrop}
+                  >
+                    {/* biome-ignore lint/a11y/useKeyWithClickEvents: Left and Right on the row do the same */}
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: a mouse shortcut for a key the tree already handles */}
+                    <span
+                      className={`chev${row.open ? " open" : ""}`}
+                      onClick={(e) => {
                         e.stopPropagation();
-                        if (e.key === "Enter") e.currentTarget.blur();
-                        else if (e.key === "Escape") { setDraft(row.node.name); setRenaming(null); }
+                        if (row.kind === "folder") toggle(row);
                       }}
-                    />
-                  ) : (
-                    <span className="bt">{row.node.name}</span>
-                  )}
+                    >
+                      {row.kind === "folder" ? <Icon name="chevron" size={12} /> : null}
+                    </span>
+                    <span className="ic">
+                      <ItemIcon kind={row.kind} open={row.open} />
+                    </span>
+                    {editing ? (
+                      <input
+                        className={`rename${hint ? " bad" : ""}`}
+                        aria-label="Name"
+                        aria-invalid={hint != null}
+                        value={draft}
+                        // biome-ignore lint/a11y/noAutofocus: the field exists only because the writer asked to rename
+                        autoFocus
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onBlur={() => commitRename(row)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === "Enter") e.currentTarget.blur();
+                          else if (e.key === "Escape") {
+                            setDraft(row.node.name);
+                            setRenaming(null);
+                          }
+                        }}
+                      />
+                    ) : (
+                      <span className="bt">{row.node.name}</span>
+                    )}
+                  </div>
+                  {editing && hint ? (
+                    <div className="hint" role="alert" style={{ paddingLeft: 36 + row.depth * 16 }}>
+                      <Icon name="alert" size={12} />
+                      {hint}
+                    </div>
+                  ) : null}
+                  {drop?.before === id ? (
+                    <div className="dropline" style={{ marginLeft: 36 + row.depth * 16 }} />
+                  ) : null}
                 </div>
-                {editing && hint ? (
-                  <div className="hint" role="alert" style={{ paddingLeft: 36 + row.depth * 16 }}><Icon name="alert" size={12} />{hint}</div>
-                ) : null}
-                {drop?.before === id ? <div className="dropline" style={{ marginLeft: 36 + row.depth * 16 }} /> : null}
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
       ))}
       {menu && menu.items.length > 0 ? (
         <div className="menu ctx" role="menu" style={{ left: menu.x, top: menu.y }}>
           {menu.items.map((item) => (
-            <button key={item.label} type="button" role="menuitem" onClick={item.run}>{item.label}{item.hint ? <kbd>{item.hint}</kbd> : null}</button>
+            <button key={item.label} type="button" role="menuitem" onClick={item.run}>
+              {item.label}
+              {item.hint ? <kbd>{item.hint}</kbd> : null}
+            </button>
           ))}
         </div>
       ) : null}

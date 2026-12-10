@@ -27,10 +27,18 @@ export const commands = {
   prefsGet: vi.fn<() => Promise<PrefsDto>>(),
   projectOpen: vi.fn(),
   projectCreate: vi.fn(),
+  restoreStateSet: vi.fn(),
+  itemCreate: vi.fn(),
+  itemRename: vi.fn(),
+  itemMove: vi.fn(),
+  itemTrash: vi.fn(),
+  itemPutBack: vi.fn(),
+  trashEmptyAsk: vi.fn(),
 };
 
 export const events = {
   actionFailed: fakeEvent("action-failed"),
+  binderChanged: fakeEvent("binder-changed"),
   menuChosen: fakeEvent("menu-chosen"),
   newProjectRequested: fakeEvent("new-project-requested"),
   openFailed: fakeEvent("open-failed"),
@@ -73,5 +81,12 @@ export function resetFakes() {
   commands.prefsGet.mockReset().mockResolvedValue({ theme: "system", zoom: null });
   commands.projectOpen.mockReset();
   commands.projectCreate.mockReset();
+  commands.restoreStateSet.mockReset().mockResolvedValue(null);
+  commands.itemCreate.mockReset();
+  commands.itemRename.mockReset().mockResolvedValue(null);
+  commands.itemMove.mockReset().mockResolvedValue(null);
+  commands.itemTrash.mockReset().mockResolvedValue(null);
+  commands.itemPutBack.mockReset().mockResolvedValue(null);
+  commands.trashEmptyAsk.mockReset().mockResolvedValue(0);
   chooseFolder.mockReset().mockResolvedValue(null);
 }

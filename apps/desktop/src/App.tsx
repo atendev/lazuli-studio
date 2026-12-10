@@ -112,7 +112,11 @@ function MainWindow() {
   return (
     <>
       {!loaded ? null : view ? (
-        <ProjectWindow view={view} binderHidden={binderHidden} />
+        <ProjectWindow
+          view={view}
+          binderHidden={binderHidden}
+          onFailure={(error) => setActionError(toCoreError(error))}
+        />
       ) : (
         <StartScreen
           recent={recent}

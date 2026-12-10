@@ -66,7 +66,11 @@ export function findNode(tree: BinderDto, id: string): NodeDto | null {
 /** True when `id` is `ancestor` or sits anywhere inside it. */
 export function isWithin(tree: BinderDto, ancestor: string, id: string): boolean {
   const root = findNode(tree, ancestor);
-  return root != null && (root.id === id || findNode({ ...tree, manuscript: [root], research: [], trash: [] }, id) != null);
+  return (
+    root != null &&
+    (root.id === id ||
+      findNode({ ...tree, manuscript: [root], research: [], trash: [] }, id) != null)
+  );
 }
 
 /** Ids of every Folder in the tree, so a new tree can keep what the writer had open. */
@@ -87,7 +91,12 @@ export function folderIds(tree: BinderDto): string[] {
 }
 
 /** Why `name` cannot rename Item `id`, or null. Names are compared with case folded, as on disk. */
-export function renameProblem(siblings: NodeDto[], id: string, name: string, kind: RowKind): string | null {
+export function renameProblem(
+  siblings: NodeDto[],
+  id: string,
+  name: string,
+  kind: RowKind,
+): string | null {
   const trimmed = name.trim();
   if (trimmed.length === 0) return "A name can't be empty so choose another.";
   const blocked = blockedNameReason(trimmed);
@@ -105,13 +114,39 @@ export type Drop = { parent: ParentDto; index: number; into: string | null; befo
  * A Folder takes the middle half of its row ("into"); the top quarter and the bottom quarter place
  * the item before or after it. A dragged Item cannot go inside itself or its own descendants.
  */
-export function dropTarget(tree: BinderDto, rows: Row[], dragId: string, overId: string, fraction: number): Drop | null {
+export function dropTarget(
+  tree: BinderDto,
+  rows: Row[],
+  dragId: string,
+  overId: string,
+  fraction: number,
+): Drop | null {
   const over = rows.find((r) => r.node.id === overId);
   if (!over || isWithin(tree, dragId, overId)) return null;
   const parentOf = (r: Row): ParentDto => (r.parent ? { item: r.parent } : { section: r.section });
   if (over.kind === "folder" && fraction > 0.25 && fraction < 0.75) {
-    return { parent: { item: over.node.id }, index: over.node.children?.length ?? 0, into: over.node.id, before: null };
+    return {
+      parent: { item: over.node.id },
+      index: over.node.children?.length ?? 0,
+      into: over.node.id,
+      before: null,
+    };
   }
   const after = fraction >= 0.5;
-  return { parent: parentOf(over), index: over.index + (after ? 1 : 0), into: null, before: after ? null : overId };
+  return {
+    parent: parentOf(over),
+    index: over.index + (after ? 1 : 0),
+    into: null,
+    before: after ? null : overId,
+  };
+}
+
+export const BINDER_MIN = 180;
+export const BINDER_MAX = 480;
+export const BINDER_DEFAULT = 260;
+
+/** The Binder width kept inside its limits. A missing or odd value gives the default. */
+export function clampBinderWidth(width: number | null | undefined): number {
+  if (width == null || !Number.isFinite(width)) return BINDER_DEFAULT;
+  return Math.min(BINDER_MAX, Math.max(BINDER_MIN, Math.round(width)));
 }
