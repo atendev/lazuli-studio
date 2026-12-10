@@ -37,3 +37,5 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] Start screen, New project dialog, Open failed dialog and the About window (a small Tauri window loading the React route `/about`, opened from Help > About Lazuli) are built from the approved designs.
 - [ ] Theme and zoom wiring from the View menu through `prefs_changed`.
 - [ ] **Done test:** from the start screen a user creates a Project in a temp folder, the window title shows its name, the empty shell appears in both themes, and an `open failed` dialog appears for a plain folder (Playwright with mocked IPC, plus a manual check in the built app).
+
+From 012: the UI must call `window_project` and `launch_report` on load. Ticket 032 adds the open-failed message for a failed second launch.
