@@ -3,7 +3,8 @@
 //! Files are the truth for what exists and `binder.json` is the truth for order and ids
 //! (`docs/project-format.md`). Every action here checks first, changes the disk, then writes
 //! `binder.json`. A refused action changes nothing. If `binder.json` cannot be written, the disk and
-//! the in-memory tree go back to what they were.
+//! the in-memory tree go back to what they were; Empty Trash is the one exception, because the system
+//! trash cannot give files back (see [`Project::trash_empty`]).
 //!
 //! Names. A Document's *title* has no extension and its file name ends in `.md`; `item_create` and
 //! `item_rename` take the title. A Folder, an image, a PDF or any other file is named by its file name.
@@ -686,7 +687,9 @@ impl Project {
     /// system trash, then drops their ids. Returns how many entries of `Trash/` went.
     ///
     /// If one entry cannot be moved, the ones already moved stay moved and are written to
-    /// `binder.json`, and the error is returned.
+    /// `binder.json`, and the error is returned. A move to the system trash cannot be undone, so if
+    /// `binder.json` cannot be written afterwards the in-memory tree stays pruned to match the disk, the
+    /// error is returned, and the next successful write drops the emptied Items.
     pub fn trash_empty(&mut self, trasher: &dyn Trasher) -> Result<usize, CoreError> {
         let trash_dir = self.section_dir(Section::Trash);
         let lazuli = self.lazuli_dir();
@@ -963,19 +966,93 @@ fn create_empty_file(path: &Path) -> Result<(), CoreError> {
 /// Renames inside one folder. A rename that only changes case goes through a temporary name, so it
 /// works on case-insensitive file systems too.
 fn rename_path(from: &Path, to: &Path) -> Result<(), CoreError> {
+    rename_path_with(from, to, &mut |a, b| fs::rename(a, b))
+}
+
+fn rename_path_with(
+    from: &Path,
+    to: &Path,
+    rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), CoreError> {
     let case_only = match (from.file_name(), to.file_name()) {
         (Some(a), Some(b)) => a != b && names::clashes(&a.to_string_lossy(), &b.to_string_lossy()),
         _ => false,
     };
     if !case_only {
-        fs::rename(from, to)?;
+        rename(from, to)?;
         return Ok(());
     }
     let temp = from.with_file_name(format!(".lazuli-rename-{}", ulid::Ulid::generate()));
-    fs::rename(from, &temp)?;
-    if let Err(err) = fs::rename(&temp, to) {
-        let _ = fs::rename(&temp, from);
+    rename(from, &temp)?;
+    if let Err(err) = rename(&temp, to) {
+        let _ = rename(&temp, from);
         return Err(err.into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn calls(from: &str, to: &str) -> Vec<(PathBuf, PathBuf)> {
+        let mut seen = Vec::new();
+        rename_path_with(Path::new(from), Path::new(to), &mut |a, b| {
+            seen.push((a.to_path_buf(), b.to_path_buf()));
+            Ok(())
+        })
+        .unwrap();
+        seen
+    }
+
+    #[test]
+    fn a_case_only_rename_goes_through_a_temporary_name_in_the_same_folder() {
+        let seen = calls(
+            "/p/Manuscript/chapter one.md",
+            "/p/Manuscript/Chapter One.md",
+        );
+        assert_eq!(seen.len(), 2);
+        let temp = &seen[0].1;
+        assert_eq!(temp.parent(), Some(Path::new("/p/Manuscript")));
+        assert!(temp
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with(".lazuli-rename-"));
+        assert_eq!(seen[0].0, Path::new("/p/Manuscript/chapter one.md"));
+        assert_eq!(
+            seen[1],
+            (temp.clone(), PathBuf::from("/p/Manuscript/Chapter One.md"))
+        );
+    }
+
+    #[test]
+    fn any_other_rename_is_one_step() {
+        let seen = calls("/p/Manuscript/A.md", "/p/Manuscript/B.md");
+        assert_eq!(
+            seen,
+            [(
+                PathBuf::from("/p/Manuscript/A.md"),
+                PathBuf::from("/p/Manuscript/B.md")
+            )]
+        );
+    }
+
+    #[test]
+    fn a_failed_second_step_puts_the_original_back() {
+        let mut seen = Vec::new();
+        let mut step = 0;
+        let result = rename_path_with(Path::new("/p/a.md"), Path::new("/p/A.md"), &mut |a, b| {
+            step += 1;
+            seen.push((a.to_path_buf(), b.to_path_buf()));
+            if step == 2 {
+                Err(std::io::Error::other("boom"))
+            } else {
+                Ok(())
+            }
+        });
+        assert!(result.is_err());
+        assert_eq!(seen.len(), 3);
+        assert_eq!(seen[2], (seen[0].1.clone(), PathBuf::from("/p/a.md")));
+    }
 }

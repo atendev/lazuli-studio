@@ -102,6 +102,13 @@ fn an_id_is_never_reused_after_trash_and_empty() {
     p.trash_empty(&DirTrash::new(&bin)).unwrap();
     let again = doc(&mut p, &MS, "One");
     assert_ne!(first.id, again.id);
+    let mut seen = std::collections::HashSet::from([first.id.clone(), again.id.clone()]);
+    for round in 0..30 {
+        let node = doc(&mut p, &MS, &format!("Round {round}"));
+        assert!(seen.insert(node.id.clone()), "id {} was reused", node.id);
+        p.item_trash(&node.id).unwrap();
+        p.trash_empty(&DirTrash::new(&bin)).unwrap();
+    }
     let index = fs::read_to_string(p.root().join(".lazuli/index.json")).unwrap();
     assert!(!index.contains(&first.id));
     assert!(index.contains(&again.id));
@@ -664,5 +671,34 @@ fn items_resolve_by_path_and_by_id() {
     assert_eq!(
         p.resolve_parent("Manuscript/Part 1/Chapter 1.md"),
         Ok(item(&c.id))
+    );
+}
+
+#[test]
+fn empty_trash_keeps_the_pruned_tree_when_binder_json_cannot_be_written() {
+    let (dir, mut p) = new_project();
+    let a = doc(&mut p, &MS, "A");
+    let b = doc(&mut p, &MS, "B");
+    p.item_trash(&a.id).unwrap();
+    let bin = dir.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let binder_file = p.root().join(".lazuli/binder.json");
+    fs::remove_file(&binder_file).unwrap();
+    fs::create_dir(&binder_file).unwrap();
+
+    assert!(p.trash_empty(&DirTrash::new(&bin)).is_err());
+    assert_eq!(
+        fs::read_dir(&bin).unwrap().count(),
+        1,
+        "the file is already gone"
+    );
+    assert!(p.binder_get().trash.is_empty(), "the tree matches the disk");
+
+    fs::remove_dir(&binder_file).unwrap();
+    p.item_trash(&b.id).unwrap();
+    let written = fs::read_to_string(&binder_file).unwrap();
+    assert!(
+        !written.contains(&a.id),
+        "the next write drops the emptied Item"
     );
 }
