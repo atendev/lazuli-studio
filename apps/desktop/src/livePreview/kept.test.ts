@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { KEPT_HINT, keptHint } from "./decorations";
-import { planOf } from "./testing";
+import { KEPT_HINT, keptHintAt } from "./decorations";
+import { parseText, planOf } from "./testing";
 
 const OFF = (text: string): string[] => planOf(`${text}\n\nend`);
 
@@ -47,5 +47,22 @@ test("kept forms: html, comments, task marker, callout head, reference definitio
 
 test("the hover hint text is the one the design system fixes", () => {
   expect(KEPT_HINT).toBe("Kept as written. Lazuli does not render this yet.");
-  expect(keptHint).toBeDefined();
+});
+
+function hintAt(text: string, pos: number): string | null {
+  const tip = keptHintAt(parseText(text).state, pos);
+  return tip ? (tip.create({} as never).dom.textContent ?? null) : null;
+}
+
+test("the hover hint shows on a kept span and nowhere else", () => {
+  const text = "plain %%a note%% plain";
+  expect(hintAt(text, text.indexOf("note"))).toBe(KEPT_HINT);
+  expect(hintAt(text, 2)).toBeNull();
+  expect(hintAt(text, text.length)).toBeNull();
+});
+
+test("the hover hint never shows on frontmatter", () => {
+  const text = "---\nnote: %%not kept%% and ^[x]\n---\n\nbody";
+  expect(hintAt(text, text.indexOf("%%") + 3)).toBeNull();
+  expect(hintAt(text, text.indexOf("^[") + 1)).toBeNull();
 });

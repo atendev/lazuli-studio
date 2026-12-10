@@ -1,7 +1,6 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, test } from "vitest";
-import { frontmatterField } from "./frontmatter";
 import { livePreview } from "./index";
 
 function mount(text: string, anchor: number): EditorView {
@@ -41,7 +40,6 @@ test("clicking the pill moves the cursor into the YAML and shows it as source", 
   expect(view.state.selection.main.head).toBe(4);
   expect(view.dom.textContent).toContain("title: x");
   expect(view.state.doc.toString()).toBe(TEXT);
-  expect(frontmatterField).toBeDefined();
   view.destroy();
 });
 

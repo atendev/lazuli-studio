@@ -5,6 +5,7 @@ import {
   type DecorationSet,
   type EditorView,
   hoverTooltip,
+  type Tooltip,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
@@ -464,10 +465,10 @@ export const decorationsPlugin = ViewPlugin.fromClass(
 
 export const KEPT_HINT = "Kept as written. Lazuli does not render this yet.";
 
-/** The hover hint on a kept span. It reads the same plan the decorations come from, so the two never disagree. */
-export const keptHint = hoverTooltip((view, pos) => {
-  const line = view.state.doc.lineAt(pos);
-  const span = planDecorations(view.state, [{ from: line.from, to: line.to }]).find(
+/** The hint for the kept span at `pos`, or null. It reads the same plan the decorations come from, so the two never disagree. */
+export function keptHintAt(state: EditorState, pos: number): Tooltip | null {
+  const line = state.doc.lineAt(pos);
+  const span = planDecorations(state, [{ from: line.from, to: line.to }]).find(
     (p) =>
       p.kind === "mark" && p.cls.split(" ").includes("lp-kept") && p.from <= pos && pos <= p.to,
   );
@@ -483,4 +484,7 @@ export const keptHint = hoverTooltip((view, pos) => {
       return { dom };
     },
   };
-});
+}
+
+/** The hover hint on a kept span. */
+export const keptHint = hoverTooltip((view, pos) => keptHintAt(view.state, pos));
