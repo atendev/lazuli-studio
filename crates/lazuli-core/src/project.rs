@@ -5,7 +5,7 @@
 
 use crate::app_state::ProjectRestore;
 use crate::binder::Binder;
-use crate::index::Index;
+use crate::index::{hash_bytes, Index};
 use crate::journal::LinkReport;
 use crate::reconcile::ReconcileReport;
 use crate::{atomic, names, CoreError};
@@ -23,7 +23,7 @@ pub const CURRENT_FORMAT: u32 = 1;
 pub const SECTIONS: [&str; 3] = ["Manuscript", "Research", "Trash"];
 
 pub(crate) const LAZULI_DIR: &str = ".lazuli";
-const PROJECT_FILE: &str = "project.json";
+pub(crate) const PROJECT_FILE: &str = "project.json";
 pub(crate) const BINDER_FILE: &str = "binder.json";
 const INDEX_FILE: &str = "index.json";
 const GITIGNORE_FILE: &str = ".gitignore";
@@ -61,6 +61,17 @@ pub struct ProjectView {
     pub tree: Binder,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub restore: Option<ProjectRestore>,
+}
+
+/// What reading `project.json` again found while the Project is open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ProjectFileChange {
+    /// The same data as in memory, a file that is gone, or a bad file already reported.
+    None,
+    /// Different data that Lazuli can use; it replaced the one in memory.
+    Reloaded,
+    /// A file Lazuli can't use; the memory is kept.
+    Rejected(CoreError),
 }
 
 /// The result of asking to open a Project. A second open of the same Project is a normal result, so the
@@ -164,6 +175,7 @@ impl Registry {
             file: Map::new(),
             labels: Vec::new(),
             statuses: Vec::new(),
+            rejected_project_file: None,
             binder: Binder::default(),
             index: Index::default(),
             document: None,
@@ -191,6 +203,8 @@ pub struct Project {
     file: Map<String, Value>,
     labels: Vec<Label>,
     statuses: Vec<Status>,
+    /// The hash of the last `project.json` the watcher refused, so the same bad file is reported once.
+    rejected_project_file: Option<String>,
     pub(crate) binder: Binder,
     pub(crate) index: Index,
     pub(crate) document: Option<crate::document::OpenDocument>,
@@ -234,6 +248,71 @@ impl Project {
 
     /// Closes the Project so it can be opened again.
     pub fn close(self) {}
+
+    /// Reads `project.json` again, for the watcher. Data equal to the data in memory is no change, so
+    /// Lazuli's own writes (which update the memory first) and a reformat are never reported. A file that
+    /// differs is checked as at open: a `format` above the loaded one is `FormatTooNew`, and a lower one,
+    /// a file that isn't a JSON object or a list that doesn't parse is `Damaged`. Unknown keys are kept in
+    /// the data that replaces the memory. A missing file leaves the memory alone, as `binder.json` does.
+    pub(crate) fn project_outside_reload(&mut self) -> Result<ProjectFileChange, CoreError> {
+        let bytes = match fs::read(self.lazuli_dir().join(PROJECT_FILE)) {
+            Ok(bytes) => bytes,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(ProjectFileChange::None)
+            }
+            Err(err) => return Err(err.into()),
+        };
+        let hash = hash_bytes(&bytes);
+        let checked = match serde_json::from_slice(&bytes) {
+            Ok(Value::Object(file)) => self.check_outside_file(file),
+            _ => Err(CoreError::Damaged),
+        };
+        match checked {
+            Ok(None) => {
+                self.rejected_project_file = None;
+                Ok(ProjectFileChange::None)
+            }
+            Ok(Some((file, labels, statuses))) => {
+                self.rejected_project_file = None;
+                self.file = file;
+                self.labels = labels;
+                self.statuses = statuses;
+                Ok(ProjectFileChange::Reloaded)
+            }
+            Err(_) if self.rejected_project_file.as_deref() == Some(hash.as_str()) => {
+                Ok(ProjectFileChange::None)
+            }
+            Err(err) => {
+                self.rejected_project_file = Some(hash);
+                Ok(ProjectFileChange::Rejected(err))
+            }
+        }
+    }
+
+    /// `None` when `file` equals the data in memory, else the data to load.
+    #[allow(clippy::type_complexity)]
+    fn check_outside_file(
+        &self,
+        file: Map<String, Value>,
+    ) -> Result<Option<(Map<String, Value>, Vec<Label>, Vec<Status>)>, CoreError> {
+        if file == self.file {
+            return Ok(None);
+        }
+        let format = file_format(&file)?;
+        if format > self.format {
+            return Err(CoreError::FormatTooNew);
+        }
+        if format < self.format {
+            return Err(CoreError::Damaged);
+        }
+        let (labels, statuses) = parse_lists(&file)?;
+        Ok(Some((file, labels, statuses)))
+    }
+
+    /// The label and status lists in memory.
+    pub(crate) fn lists(&self) -> (Vec<Label>, Vec<Status>) {
+        (self.labels.clone(), self.statuses.clone())
+    }
 
     pub(crate) fn lazuli_dir(&self) -> PathBuf {
         self.root.join(LAZULI_DIR)
@@ -417,4 +496,85 @@ fn copy_dir(from: &Path, to: &Path, top_level_skips: bool) -> Result<(), CoreErr
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod outside_reload_tests {
+    use super::*;
+
+    fn open_project() -> (tempfile::TempDir, Project) {
+        let dir = tempfile::tempdir().unwrap();
+        let project = Registry::default().create(dir.path(), "Novel").unwrap();
+        (dir, project)
+    }
+
+    fn write(project: &Project, text: &str) {
+        fs::write(project.lazuli_dir().join(PROJECT_FILE), text).unwrap();
+    }
+
+    #[test]
+    fn a_newer_file_keeps_unknown_keys_and_replaces_the_lists() {
+        let (_dir, mut project) = open_project();
+        write(
+            &project,
+            r#"{ "format": 1, "labels": [{ "name": "Scene" }], "statuses": [], "targets": { "words": 5 } }"#,
+        );
+        assert_eq!(
+            project.project_outside_reload().unwrap(),
+            ProjectFileChange::Reloaded
+        );
+        assert_eq!(project.lists().0[0].name, "Scene");
+        assert_eq!(project.file["targets"]["words"], 5);
+        assert_eq!(
+            project.project_outside_reload().unwrap(),
+            ProjectFileChange::None
+        );
+    }
+
+    #[test]
+    fn data_equal_to_the_memory_is_no_change() {
+        let (_dir, mut project) = open_project();
+        write(&project, r#"{"statuses":[],"labels":[],"format":1}"#);
+        assert_eq!(
+            project.project_outside_reload().unwrap(),
+            ProjectFileChange::None
+        );
+    }
+
+    #[test]
+    fn bad_files_are_rejected_once_and_leave_the_memory_alone() {
+        let (_dir, mut project) = open_project();
+        let before = project.lists();
+        for (text, error) in [
+            (r#"{ "format": 2, "labels": [] }"#, CoreError::FormatTooNew),
+            (r#"{ "format": 0 }"#, CoreError::Damaged),
+            (r#"{ "labels": [] }"#, CoreError::Damaged),
+            (r#"[1, 2]"#, CoreError::Damaged),
+            (r#"{ "format": 1, "statuses": 4 }"#, CoreError::Damaged),
+            ("", CoreError::Damaged),
+        ] {
+            write(&project, text);
+            assert_eq!(
+                project.project_outside_reload().unwrap(),
+                ProjectFileChange::Rejected(error),
+                "{text}"
+            );
+            assert_eq!(
+                project.project_outside_reload().unwrap(),
+                ProjectFileChange::None,
+                "{text} is reported once"
+            );
+            assert_eq!(project.lists(), before);
+        }
+    }
+
+    #[test]
+    fn a_missing_file_leaves_the_memory_alone() {
+        let (_dir, mut project) = open_project();
+        fs::remove_file(project.lazuli_dir().join(PROJECT_FILE)).unwrap();
+        assert_eq!(
+            project.project_outside_reload().unwrap(),
+            ProjectFileChange::None
+        );
+    }
 }

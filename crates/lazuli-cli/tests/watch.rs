@@ -182,3 +182,56 @@ fn a_project_that_does_not_open_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     lazuli().arg("watch").arg(dir.path()).assert().failure();
 }
+
+#[test]
+fn a_plain_write_to_project_json_is_reported_once_with_unknown_keys_kept() {
+    let (_dir, project, _file) = project();
+    let mut watching = start(&project, &[]);
+    let path = project.join(".lazuli/project.json");
+
+    let mut json: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    json["labels"] = serde_json::json!([{ "name": "Scene", "color": "blue" }]);
+    json["statuses"] = serde_json::json!([{ "name": "Draft" }]);
+    json["targets"] = serde_json::json!({ "words": 80000 });
+    fs::write(&path, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+
+    watching.wait_for("project_changed", |v| {
+        v["event"] == "project_changed"
+            && v["labels"][0]["name"] == "Scene"
+            && v["statuses"][0]["name"] == "Draft"
+    });
+    watching.quiet();
+    let reports = watching
+        .seen
+        .iter()
+        .filter(|v| v["event"] == "project_changed")
+        .count();
+    assert_eq!(reports, 1, "{:?}", watching.seen);
+    // The watcher only reads, so what the other program wrote is still there.
+    let after: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert_eq!(after, json);
+}
+
+#[test]
+fn a_damaged_or_newer_project_json_prints_a_typed_error() {
+    let (_dir, project, _file) = project();
+    let mut watching = start(&project, &[]);
+    let path = project.join(".lazuli/project.json");
+
+    fs::write(&path, "{ not json").unwrap();
+    watching.wait_for("the damaged error", |v| {
+        v["event"] == "project_file_invalid" && v["error"]["kind"] == "Damaged"
+    });
+    fs::write(&path, r#"{ "format": 99, "labels": [], "statuses": [] }"#).unwrap();
+    watching.wait_for("the too-new error", |v| {
+        v["event"] == "project_file_invalid" && v["error"]["kind"] == "FormatTooNew"
+    });
+    assert!(
+        watching
+            .seen
+            .iter()
+            .all(|v| v["event"] != "project_changed"),
+        "{:?}",
+        watching.seen
+    );
+}

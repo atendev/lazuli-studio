@@ -35,7 +35,7 @@ fn sink_works_as_a_shared_trait_object() {
 }
 
 #[test]
-fn the_six_events_serialise_with_their_names() {
+fn the_events_serialise_with_their_names() {
     let all = vec![
         (
             Event::BinderChanged {
@@ -69,6 +69,19 @@ fn the_six_events_serialise_with_their_names() {
             "menu",
         ),
         (Event::FlushRequest { token: 3 }, "flush_request"),
+        (
+            Event::ProjectChanged {
+                labels: Vec::new(),
+                statuses: Vec::new(),
+            },
+            "project_changed",
+        ),
+        (
+            Event::ProjectFileInvalid {
+                error: lazuli_core::CoreError::Damaged,
+            },
+            "project_file_invalid",
+        ),
     ];
     for (event, name) in all {
         let value = serde_json::to_value(&event).unwrap();
