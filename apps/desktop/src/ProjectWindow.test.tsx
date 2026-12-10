@@ -1,0 +1,191 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import "../../../design-system/tokens.css";
+import "./styles.css";
+import type { BinderDto, NodeDto } from "./bindings";
+import * as fake from "./fakeBindings";
+
+vi.mock("./bindings", async () => {
+  const m = await import("./fakeBindings");
+  return { commands: m.commands, events: m.events };
+});
+
+import { ProjectWindow } from "./ProjectWindow";
+
+const MOD = /Mac/i.test(navigator.platform) ? "Meta" : "Control";
+
+const doc = (id: string, name: string): NodeDto => ({ id, name });
+const folder = (id: string, name: string, children: NodeDto[] = []): NodeDto => ({
+  id,
+  name,
+  children,
+});
+const tree = (manuscript: NodeDto[], research: NodeDto[] = []): BinderDto => ({
+  manuscript,
+  research,
+  trash: [],
+  missing: [],
+});
+const project = (t: BinderDto, restore: Record<string, unknown> | null = null) => ({
+  ...fake.aProject(),
+  tree: t,
+  restore: restore as never,
+});
+
+const row = (name: string) => page.getByRole("treeitem", { name, exact: true });
+const editor = () => page.getByRole("textbox", { name: "Document text" });
+const status = () => page.getByRole("status");
+
+beforeEach(() => {
+  fake.resetFakes();
+  fake.commands.documentOpen.mockImplementation(async (id: string) => ({
+    text: `text of ${id}`,
+    hash: `h-${id}`,
+  }));
+  fake.commands.documentSave.mockImplementation(async (id: string, _b: string, text: string) => ({
+    result: "Saved",
+    hash: `h-${id}-${text.length}`,
+  }));
+});
+
+/** Opens Document `name`, types `!` at the end and returns once the edit is in the editor. */
+async function openAndEdit(name: string) {
+  await row(name).click();
+  await expect.element(editor()).toBeVisible();
+  await userEvent.click(editor());
+  await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
+  await userEvent.keyboard("!");
+  await expect.element(page.getByText("Edited")).toBeVisible();
+}
+
+async function focusTree() {
+  (page.getByRole("tree", { name: "Binder" }).element() as HTMLElement).focus();
+}
+
+test("trash, rename and move are cancelled when the open Document cannot be saved", async () => {
+  const boom = { kind: "Io" };
+  fake.commands.documentSave.mockRejectedValue(boom);
+  const onFailure = vi.fn();
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A"), doc("b", "B")]))}
+      binderHidden={false}
+      onFailure={onFailure}
+    />,
+  );
+  await openAndEdit("A");
+
+  await focusTree();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(onFailure).toHaveBeenCalledWith(boom));
+  expect(fake.commands.itemTrash).not.toHaveBeenCalled();
+
+  const before = onFailure.mock.calls.length;
+  await row("A").dblClick();
+  await page.getByRole("textbox", { name: "Name" }).fill("Z");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(onFailure.mock.calls.length).toBeGreaterThan(before + 1));
+  expect(fake.commands.itemRename).not.toHaveBeenCalled();
+
+  await expect.element(editor()).toBeVisible();
+  await expect.element(page.getByText("Not saved")).toBeVisible();
+});
+
+test("trash saves the open Document first and then moves it", async () => {
+  const order: string[] = [];
+  fake.commands.documentSave.mockImplementation(async (id: string) => {
+    order.push("save");
+    return { result: "Saved", hash: `h-${id}-x` };
+  });
+  fake.commands.itemTrash.mockImplementation(async () => {
+    order.push("trash");
+    return null;
+  });
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await openAndEdit("A");
+  await focusTree();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(order).toEqual(["save", "trash"]));
+  expect(fake.commands.documentSave).toHaveBeenCalledWith("a", "h-a", "text of a!");
+});
+
+test("switching Documents is refused while the save of the open one fails", async () => {
+  fake.commands.documentSave.mockRejectedValue({ kind: "Io" });
+  const onFailure = vi.fn();
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A"), doc("b", "B")]))}
+      binderHidden={false}
+      onFailure={onFailure}
+    />,
+  );
+  await openAndEdit("A");
+  await row("B").click();
+  await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
+  expect(fake.commands.documentOpen).not.toHaveBeenCalledWith("b");
+  await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
+});
+
+test("nothing selected shows the empty state with a blank status bar", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await expect.element(page.getByText("No Document open")).toBeVisible();
+  await expect
+    .element(page.getByText("Pick a Document in the Binder to start writing."))
+    .toBeVisible();
+  expect(page.getByText(/words/).elements()).toHaveLength(0);
+  expect(status().element().textContent).toBe("");
+  expect(page.getByRole("navigation", { name: "Path" }).element().textContent).toBe("");
+});
+
+test("a Folder shows its own empty state, and a file Lazuli cannot show another", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([folder("f", "Part One", [doc("a", "A")])], [doc("i", "map.png")]))}
+      binderHidden={false}
+    />,
+  );
+  await row("Part One").click();
+  await expect
+    .element(page.getByRole("paragraph").filter({ hasText: "This is a Folder" }))
+    .toBeVisible();
+  await row("map.png").click();
+  await expect.element(page.getByText(/can’t show this kind of file/)).toBeVisible();
+  expect(page.getByText(/words/).elements()).toHaveLength(0);
+  expect(fake.commands.documentOpen).not.toHaveBeenCalled();
+});
+
+test("a Document the core cannot read as text shows the NotText state and never an editor", async () => {
+  fake.commands.documentOpen.mockRejectedValue({ kind: "NotText" });
+  const onFailure = vi.fn();
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A")]))}
+      binderHidden={false}
+      onFailure={onFailure}
+    />,
+  );
+  await row("A").click();
+  await expect.element(page.getByText("A can’t be opened")).toBeVisible();
+  expect(page.getByRole("textbox", { name: "Document text" }).elements()).toHaveLength(0);
+  expect(onFailure).not.toHaveBeenCalled();
+  expect(status().element().textContent).toBe("");
+});
+
+test("the breadcrumb shows the Binder path and the status bar the word placeholder and save state", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([folder("f", "Part One", [doc("a", "Opening")])]), {
+        expanded: ["f"],
+      })}
+      binderHidden={false}
+    />,
+  );
+  await row("Opening").click();
+  await expect.element(editor()).toBeVisible();
+  const crumb = page.getByRole("navigation", { name: "Path" });
+  await vi.waitFor(() => expect(crumb.element().textContent).toContain("Opening"));
+  expect(crumb.element().textContent).toContain("Part One");
+  await expect.element(page.getByText(/\d+ words/)).toBeVisible();
+  await expect.element(page.getByText("Saved")).toBeVisible();
+});

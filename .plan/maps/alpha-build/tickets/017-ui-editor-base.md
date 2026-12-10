@@ -42,3 +42,11 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 ## Notes
 
 The status bar's word count shows a placeholder until ticket 021. The save state wording is final in the App window design from ticket 015.
+
+## Answer
+
+The editor is built: `editorController.ts` holds one CodeMirror 6 view with an `EditorState` cached per Document, 1 s debounce and 10 s max-wait saves with one save in flight, saves on switch, blur and Ctrl+S, the five save states (Saving… only after 300 ms), and `flush()` as the `beforeBinderAction()` hook so a failed save cancels rename, move, Trash and selection changes. `EditorPane.tsx` and `ProjectWindow.tsx` add the breadcrumb, status bar (word count placeholder until ticket 021) and the four empty states (nothing, Folder, file Lazuli cannot show, NotText) from the approved design A with a blank status bar.
+
+Proof: 11 controller and 7 ProjectWindow Vitest tests, 2 Playwright specs, local CI green on Chromium (WebKit and remote CI left to the master). The built-app Done test is narrowed: byte-for-byte and unchanged-mtime are proven in `crates/lazuli-core/tests/document.rs`, and the save text and timing in Vitest and Playwright. Driving the built app is not possible here, so a task blocked by 028 is surfaced. Audit: single-mode Claude seat, round 1 DISAPPROVE 6 (blur save missing, fixed), round 2 APPROVE 8. Report: `assets/017-ui-editor-base-report.md`.
+
+Timing: wall 1h03m, active 24m, user 0s, wait 38m, blocked 0s | implement 58m, audit 1m (1 round), fix 32s, gate 1m | tools 112 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 161k | cost $4.03 sonnet-5-5 + $0.02 haiku-5-5
