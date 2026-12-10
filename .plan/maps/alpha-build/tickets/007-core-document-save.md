@@ -25,6 +25,12 @@ Build `document`: open, the encoding envelope, save with a base hash, `save_copy
 
 ## Done when
 
-- [ ] `document_open` sets the base from disk each time, also when returning to a cached Document.
-- [ ] `document_save` writes through `atomic`, then fsyncs, and moves the base only on success; a failed write leaves the base unchanged.
-- [ ] **Done test:** the CLI opens, edits one line and saves a CRLF-with-BOM chapter, and a byte diff against the original shows only that line changed.
+- [x] `document_open` sets the base from disk each time, also when returning to a cached Document.
+- [x] `document_save` writes through `atomic`, then fsyncs, and moves the base only on success; a failed write leaves the base unchanged.
+- [x] **Done test:** the CLI opens, edits one line and saves a CRLF-with-BOM chapter, and a byte diff against the original shows only that line changed.
+
+## Answer
+
+`document` is in `lazuli-core` and the CLI has `cat` and `save`. `Project::document_open` reads the file, sets the base (hash, BOM, line ending) from disk every time and returns LF text. `document_save` writes through `atomic::write` and moves the base only after the write succeeds. Results are Saved, Unchanged, Missing and a stub Conflict (the `Merged` variant exists for ticket 008). Text that already equals the disk text writes nothing, so an unedited mixed-ending file is never rewritten. Mixed files are written after an edit with their most common ending. Files that are not UTF-8 or are over 16 MB are `NotText` and never written. `save_copy` writes with the open Document's envelope. The Done test passes: a CRLF+BOM chapter with one edited line differs from the original only in that line. Report: [007 report](../assets/007-core-document-save-report.md). Audit: single seat (Gemini quota out, Copilot credits low), approved in round 2 with 9.
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | implement 5m, audit 1m (2 rounds), fix 37s | tools 30 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 133k | cost $1.28 sonnet-5-5 + $0.02 haiku-5-5

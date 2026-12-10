@@ -2,8 +2,10 @@
 
 use clap::{Parser, Subcommand};
 use lazuli_core::binder::{Binder, DirTrash, ItemKind, Node, Section, SystemTrash, Trasher};
+use lazuli_core::document::SaveOutcome;
 use lazuli_core::project::{OpenOutcome, Project, Registry};
 use lazuli_core::CoreError;
+use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -60,6 +62,16 @@ enum Command {
         /// Use this folder instead of the system trash (for tests).
         #[arg(long, hide = true)]
         trash_dir: Option<PathBuf>,
+    },
+    /// Print a Document's text (`\n` line breaks, no byte order mark); its hash goes to stderr.
+    Cat { project: PathBuf, item: String },
+    /// Save stdin as a Document's text and print the result.
+    Save {
+        project: PathBuf,
+        item: String,
+        /// The hash the text was based on; the Document's current hash when left off.
+        #[arg(long)]
+        base: Option<String>,
     },
 }
 
@@ -177,8 +189,56 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
                 &format!("Emptied {emptied}"),
             )?;
         }
+        Command::Cat { project, item } => {
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            let opened = project.document_open(&id)?;
+            if cli.json {
+                print_json(&opened)?;
+            } else {
+                print_text(&opened.text)?;
+                eprintln!("hash {}", opened.hash);
+            }
+        }
+        Command::Save {
+            project,
+            item,
+            base,
+        } => {
+            let mut text = String::new();
+            std::io::stdin()
+                .read_to_string(&mut text)
+                .map_err(|_| CoreError::NotText)?;
+            let mut project = open(&registry, project)?;
+            let id = project.resolve_item(item)?;
+            let opened = project.document_open(&id)?;
+            let base = base.as_deref().unwrap_or(&opened.hash);
+            let outcome = project.document_save(&id, base, &text)?;
+            report(cli, &outcome_json(&outcome), &outcome_text(&outcome))?;
+        }
     }
     Ok(())
+}
+
+fn print_text(text: &str) -> Result<(), CoreError> {
+    let mut out = std::io::stdout().lock();
+    out.write_all(text.as_bytes())?;
+    out.flush()?;
+    Ok(())
+}
+
+fn outcome_json(outcome: &SaveOutcome) -> serde_json::Value {
+    serde_json::to_value(outcome).unwrap_or_default()
+}
+
+fn outcome_text(outcome: &SaveOutcome) -> String {
+    match outcome {
+        SaveOutcome::Saved { hash } => format!("Saved {hash}"),
+        SaveOutcome::Unchanged { hash } => format!("Unchanged {hash}"),
+        SaveOutcome::Merged { hash, .. } => format!("Merged {hash}"),
+        SaveOutcome::Conflict { disk_hash, .. } => format!("Conflict {disk_hash}"),
+        SaveOutcome::Missing => "Missing".to_string(),
+    }
 }
 
 fn print_json<T: serde::Serialize>(value: &T) -> Result<(), CoreError> {
