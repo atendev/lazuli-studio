@@ -73,6 +73,9 @@ test("a run of changes is one send, and a flush sends the rest at once", async (
   expect(send).toHaveBeenLastCalledWith({ cursor: 5, binderWidth: 300 });
   await new Promise((r) => setTimeout(r, 120));
   expect(send).toHaveBeenCalledTimes(2);
+  saver.patch({ scroll: 1 });
+  await saver.flush({ scroll: 77 });
+  expect(send).toHaveBeenLastCalledWith({ scroll: 77 });
   saver.dispose();
 });
 
@@ -222,15 +225,37 @@ test("scrolling the editor sends the scroll position after a pause", async () =>
   });
   fake.commands.restoreStateSet.mockClear();
   (scroller as HTMLElement).scrollTop = 400;
-  await vi.waitFor(
-    () =>
-      expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith(
-        expect.objectContaining({ scroll: expect.any(Number) }),
-      ),
-    { timeout: 5000 },
+  const top = (scroller as HTMLElement).scrollTop;
+  expect(top).toBeGreaterThan(0);
+  await vi.waitFor(() => expect(fake.commands.restoreStateSet).toHaveBeenCalledTimes(1), {
+    timeout: 5000,
+  });
+  expect(fake.commands.restoreStateSet).toHaveBeenCalledWith({
+    cursor: expect.any(Number),
+    scroll: top,
+  });
+});
+
+test("a close writes the current scroll along with the rest of the state", async () => {
+  fake.commands.documentOpen.mockResolvedValue({ text: longText, hash: "h-long" });
+  await render(
+    <div style={{ height: 400 }}>
+      <ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />
+    </div>,
   );
-  const patch = fake.commands.restoreStateSet.mock.calls.at(-1)?.[0] ?? {};
-  expect(patch.scroll).toBeGreaterThan(0);
+  await row("A").click();
+  await vi.waitFor(() =>
+    expect(document.querySelector(".cm-content")?.textContent ?? "").toContain("line 1"),
+  );
+  const scroller = document.querySelector<HTMLElement>(".cm-scroller") as HTMLElement;
+  scroller.scrollTop = 500;
+  const top = scroller.scrollTop;
+  expect(top).toBeGreaterThan(0);
+  await fake.emit("flush-request", { token: 11 });
+  await vi.waitFor(() => expect(fake.commands.flushDone).toHaveBeenCalledWith(11, true));
+  expect(fake.commands.restoreStateSet).toHaveBeenLastCalledWith(
+    expect.objectContaining({ openItem: "a", scroll: top }),
+  );
 });
 
 test("reopening restores the scroll, the expanded Folders and the Binder width", async () => {
@@ -255,6 +280,6 @@ test("reopening restores the scroll, the expanded Folders and the Binder width",
     .toHaveAttribute("aria-valuenow", "333");
   await vi.waitFor(() => {
     const top = document.querySelector<HTMLElement>(".cm-scroller")?.scrollTop ?? 0;
-    expect(top).toBeGreaterThan(0);
+    expect(top).toBe(300);
   });
 });

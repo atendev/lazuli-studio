@@ -44,11 +44,11 @@ export class RestoreSaver {
     this.timer = setTimeout(() => void this.flush(), this.delay);
   }
 
-  /** Sends the waiting changes over `base`, so a close always writes the whole state. */
+  /** Sends `base` over the waiting changes, so a close writes the whole state as it is now, not as it was queued. */
   async flush(base: Patch = {}) {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    const patch = { ...base, ...this.pending };
+    const patch = { ...this.pending, ...base };
     this.pending = {};
     if (Object.keys(patch).length === 0) return;
     await this.send(patch).catch(() => {});
