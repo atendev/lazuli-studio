@@ -13,8 +13,8 @@ import { NewProjectDialog } from "./NewProjectDialog";
 import { chooseFolder } from "./native";
 import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
 import { ProjectFileNotice } from "./ProjectFileNotice";
-import { useProjectFileEvents } from "./projectFile";
 import { ProjectWindow } from "./ProjectWindow";
+import { useProjectFileEvents } from "./projectFile";
 import { StartScreen } from "./StartScreen";
 
 /** The About window loads this route. */

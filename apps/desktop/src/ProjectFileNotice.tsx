@@ -16,7 +16,13 @@ export function noticeFor(error: CoreErrorDto): { title: string; body: string } 
 }
 
 /** Shown over the Project window when project.json was edited from outside into something unusable. */
-export function ProjectFileNotice({ error, onClose }: { error: CoreErrorDto; onClose: () => void }) {
+export function ProjectFileNotice({
+  error,
+  onClose,
+}: {
+  error: CoreErrorDto;
+  onClose: () => void;
+}) {
   const { title, body } = noticeFor(error);
   return (
     <Modal title={title} narrow onCancel={onClose}>

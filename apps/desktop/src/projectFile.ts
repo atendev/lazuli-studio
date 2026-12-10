@@ -14,7 +14,9 @@ export function withProjectLists(
  * Keeps the Project's label and status lists in step with outside edits of project.json, and holds the
  * error to tell the writer about when the edited file can't be used.
  */
-export function useProjectFileEvents(setView: (update: (v: ProjectViewDto | null) => ProjectViewDto | null) => void) {
+export function useProjectFileEvents(
+  setView: (update: (v: ProjectViewDto | null) => ProjectViewDto | null) => void,
+) {
   const [invalid, setInvalid] = useState<CoreErrorDto | null>(null);
   useEvent(events.projectChanged, (changed) => setView((view) => withProjectLists(view, changed)));
   useEvent(events.projectFileInvalid, ({ error }) => setInvalid(error));

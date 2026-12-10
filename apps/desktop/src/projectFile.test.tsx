@@ -12,8 +12,8 @@ vi.mock("./bindings", async () => {
 vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
 
 import { useState } from "react";
-import type { ProjectViewDto } from "./bindings";
 import { App } from "./App";
+import type { ProjectViewDto } from "./bindings";
 import { useProjectFileEvents } from "./projectFile";
 
 beforeEach(() => {
@@ -39,10 +39,15 @@ test("project_changed replaces the label and status lists", async () => {
   await expect.element(page.getByTestId("lists")).toHaveTextContent("Old:-|");
   await vi.waitFor(() => expect(fake.listenerCount("project-changed")).toBe(1));
   await fake.emit("project-changed", {
-    labels: [{ name: "Scene", color: "blue" }, { name: "Plot", color: null }],
+    labels: [
+      { name: "Scene", color: "blue" },
+      { name: "Plot", color: null },
+    ],
     statuses: [{ name: "Draft" }, { name: "Final" }],
   });
-  await expect.element(page.getByTestId("lists")).toHaveTextContent("Scene:blue,Plot:-|Draft,Final");
+  await expect
+    .element(page.getByTestId("lists"))
+    .toHaveTextContent("Scene:blue,Plot:-|Draft,Final");
 });
 
 test("project_changed leaves the rest of the Project view alone", async () => {
@@ -74,7 +79,9 @@ test("project_file_invalid with a damaged file says it can't be read", async () 
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
   await vi.waitFor(() => expect(fake.listenerCount("project-file-invalid")).toBe(1));
   await fake.emit("project-file-invalid", { error: { kind: "Damaged" } });
-  await expect.element(page.getByRole("dialog", { name: "project.json can’t be read" })).toBeVisible();
+  await expect
+    .element(page.getByRole("dialog", { name: "project.json can’t be read" }))
+    .toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 });
