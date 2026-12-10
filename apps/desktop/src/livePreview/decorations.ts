@@ -1,18 +1,24 @@
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState, Range, SelectionRange } from "@codemirror/state";
+import {
+  type EditorState,
+  type Range,
+  type SelectionRange,
+  StateField,
+  type Text,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
-  type EditorView,
+  EditorView,
   hoverTooltip,
   type Tooltip,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import type { SyntaxNodeRef } from "@lezer/common";
+import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import { isImageName } from "./linkIndex";
-import { documentTarget, projectLinksFacet } from "./projectLinks";
+import { documentTarget, type ProjectLinks, projectLinksFacet, linksChanged } from "./projectLinks";
 
 /**
  * Live preview decorations. They are drawn from the Lezer tree and never touch the document, so the
@@ -178,6 +184,45 @@ const INLINE: Record<string, { cls: string; mark: string; descend: boolean }> = 
   InlineCode: { cls: "lp-icode", mark: "CodeMark", descend: false },
 };
 
+/**
+ * What an `Image` or `Embed` node draws: the image to show, `"missing"` when it names a Project image that is
+ * not there, or `"kept"` when it is some other embed (shown as source).
+ */
+function embedSpec(
+  doc: Text,
+  node: SyntaxNode,
+  links: ProjectLinks | null,
+): ImageSpec | "kept" | "missing" {
+  const { from, to } = node;
+  let target: string;
+  let width: number | undefined;
+  let alt: string;
+  if (node.name === "Embed") {
+    const inner = doc.sliceString(from + 3, to - 2);
+    const bar = inner.indexOf("|");
+    target = (bar < 0 ? inner : inner.slice(0, bar)).trim();
+    width = bar < 0 ? undefined : widthOf(inner.slice(bar + 1));
+    alt = target;
+  } else {
+    const url = node.getChild("URL");
+    const marks = node.getChildren("LinkMark");
+    const raw = url ? doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") : "";
+    const close = marks[1];
+    if (!url || !close || SCHEME.test(raw)) return "kept";
+    target = localTarget(raw);
+    const label = doc.sliceString(from + 2, close.from);
+    const bar = label.lastIndexOf("|");
+    width = bar < 0 ? undefined : widthOf(label.slice(bar + 1));
+    alt = width === undefined ? label : label.slice(0, bar);
+  }
+  if (!isImageName(target)) return "kept";
+  const found = links?.resolveImage(target);
+  if (!(links && found)) return "missing";
+  const image: ImageSpec = { src: links.imageUrl(found.path), alt };
+  if (width !== undefined) image.width = width;
+  return image;
+}
+
 export type Ranges = readonly { from: number; to: number }[];
 
 function touchesRange(sel: readonly SelectionRange[], from: number, to: number): boolean {
@@ -273,32 +318,10 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
 
   /** `![[file.png|400]]` and `![alt|400](path)`: a Project image under its line, or the source. */
   const embed = (node: SyntaxNodeRef): void => {
-    const { name, from, to } = node;
-    let target: string;
-    let width: number | undefined;
-    let alt: string;
-    if (name === "Embed") {
-      const inner = doc.sliceString(from + 3, to - 2);
-      const bar = inner.indexOf("|");
-      target = (bar < 0 ? inner : inner.slice(0, bar)).trim();
-      width = bar < 0 ? undefined : widthOf(inner.slice(bar + 1));
-      alt = target;
-    } else {
-      const url = node.node.getChild("URL");
-      const marks = node.node.getChildren("LinkMark");
-      const raw = url ? doc.sliceString(url.from, url.to).replace(/^<|>$/g, "") : "";
-      const close = marks[1];
-      if (!url || !close || SCHEME.test(raw)) return kept(node);
-      target = localTarget(raw);
-      const label = doc.sliceString(from + 2, close.from);
-      const bar = label.lastIndexOf("|");
-      const size = bar < 0 ? undefined : widthOf(label.slice(bar + 1));
-      width = size;
-      alt = size === undefined ? label : label.slice(0, bar);
-    }
-    if (!isImageName(target)) return kept(node);
-    const found = links?.resolveImage(target);
-    if (!(links && found)) {
+    const { from, to } = node;
+    const spec = embedSpec(doc, node.node, links);
+    if (spec === "kept") return kept(node);
+    if (spec === "missing") {
       out.push({ from, to, kind: "mark", cls: "lp-embed-src lp-missing" });
       return;
     }
@@ -306,15 +329,13 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     if (touchesRange(sel, doc.lineAt(from).from, line.to))
       out.push({ from, to, kind: "mark", cls: "lp-embed-src" });
     else out.push({ from, to, kind: "hide", cls: "" });
-    const image: ImageSpec = { src: links.imageUrl(found.path), alt };
-    if (width !== undefined) image.width = width;
     out.push({
       from: line.to,
       to: line.to,
       kind: "block",
       cls: "lp-image",
       widget: "image",
-      image,
+      image: spec,
     });
   };
 
@@ -584,10 +605,7 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
       if (p.style) attributes.style = p.style;
       out.push(Decoration.line({ class: p.cls, attributes }).range(p.from));
     } else if (p.kind === "block") {
-      if (p.image)
-        out.push(
-          Decoration.widget({ widget: new ImageWidget(p.image), side: 1, block: true }).range(p.from),
-        );
+      continue;
     } else if (p.to > p.from) {
       if (p.kind === "mark") out.push(Decoration.mark({ class: p.cls }).range(p.from, p.to));
       else if (p.kind === "hide")
@@ -607,6 +625,40 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
 export function buildDecorations(state: EditorState, ranges: Ranges): DecorationSet {
   return Decoration.set(toRanges(planDecorations(state, ranges)), true);
 }
+
+/** Block widgets cannot come from a view plugin, so the image blocks live in a field of their own. */
+function imageBlocks(state: EditorState): DecorationSet {
+  const links = state.facet(projectLinksFacet);
+  const out: Range<Decoration>[] = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name !== "Image" && node.name !== "Embed") return;
+      const spec = embedSpec(state.doc, node.node, links);
+      if (typeof spec === "object")
+        out.push(
+          Decoration.widget({ widget: new ImageWidget(spec), side: 1, block: true }).range(
+            state.doc.lineAt(node.to).to,
+          ),
+        );
+      return false;
+    },
+  });
+  return Decoration.set(out, true);
+}
+
+export const imageBlocksField = StateField.define<DecorationSet>({
+  create: imageBlocks,
+  update(value, tr) {
+    if (
+      tr.docChanged ||
+      syntaxTree(tr.state) !== syntaxTree(tr.startState) ||
+      tr.effects.some((e) => e.is(linksChanged))
+    )
+      return imageBlocks(tr.state);
+    return value;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 function lineRanges(view: EditorView): Ranges {
   const out: { from: number; to: number }[] = [];
@@ -631,6 +683,7 @@ export const decorationsPlugin = ViewPlugin.fromClass(
       if (
         update.docChanged ||
         update.selectionSet ||
+        update.transactions.some((t) => t.effects.some((e) => e.is(linksChanged))) ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState)
       ) {

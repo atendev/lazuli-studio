@@ -220,6 +220,7 @@
 .lp-embed-src {
   font-family: var(--lz-font-mono);
   font-size: 0.84em;
+  line-height: 0;
   color: var(--lz-text-tertiary);
 }
 .lp-embed-src.lp-missing {
