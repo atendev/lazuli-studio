@@ -1,0 +1,9 @@
+---
+source: crates/lazuli-core/tests/frontmatter.rs
+expression: "split(\"---\\n---\\nBody\\n\")"
+---
+Split {
+    head: "---\n---\n",
+    yaml: "",
+    body: "Body\n",
+}

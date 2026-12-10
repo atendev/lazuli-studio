@@ -1,5 +1,14 @@
 //! Lazuli core. Owns every disk read and write for a Project and has no Tauri dependency.
 
+pub mod atomic;
+pub mod error;
+pub mod events;
+pub mod frontmatter;
+pub mod names;
+
+pub use error::CoreError;
+pub use events::{Event, EventSink};
+
 /// The core's version, the same as the workspace version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
