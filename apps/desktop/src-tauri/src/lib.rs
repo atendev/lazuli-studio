@@ -163,6 +163,8 @@ pub fn run() {
                 .map(|p| p.to_string_lossy().into_owned())
                 .unwrap_or_default();
             shell.launch(path_argument(&args, &cwd));
+            #[cfg(debug_assertions)]
+            debug_open_document(&shell);
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -174,6 +176,27 @@ pub fn run() {
                 }
             }
         });
+}
+
+/// Debug builds only: `LAZULI_OPEN_DOC=<Document id>` opens that Document in the first window once the
+/// Project is open, and `LAZULI_SAVE_DOC=<text>` then saves that text once, so a script can watch the
+/// shell's events without a UI. Release builds do not contain this.
+#[cfg(debug_assertions)]
+fn debug_open_document(shell: &Shell) {
+    let Some(id) = std::env::var("LAZULI_OPEN_DOC").ok() else {
+        return;
+    };
+    let window = "project-1";
+    match shell.document_open(window, &id) {
+        Ok(opened) => {
+            eprintln!("debug: opened Document {id}");
+            if let Ok(text) = std::env::var("LAZULI_SAVE_DOC") {
+                let saved = shell.document_save(window, &id, &opened.hash, &text);
+                eprintln!("debug: saved Document {id}: {saved:?}");
+            }
+        }
+        Err(err) => eprintln!("debug: could not open Document {id}: {err:?}"),
+    }
 }
 
 #[cfg(test)]
