@@ -21,13 +21,13 @@ The full app window and focus mode designs are the later target. v0.1.0 needs th
 
 | Screen | Release | Build ticket | Why it is needed | Spec source | Status |
 |---|---|---|---|---|---|
-| App window, v0.1.0 (OS title bar and native menu bar, binder with icon and title rows, binder resized and hidden, breadcrumb above one editor pane, no view tabs, no inspector, status bar with Document words and save state) | v0.1.0 | 015 | The v0.1.0 window is a cut-down version of the full design. | `docs/v010-scope.md` | needed |
+| App window, v0.1.0 (OS title bar and native menu bar, binder with icon and title rows, binder resized and hidden, breadcrumb above one editor pane, no view tabs, no inspector, status bar with Document words and save state) | v0.1.0 | 015 | The v0.1.0 window is a cut-down version of the full design. | `docs/v010-scope.md` | done (`.plan/maps/alpha-build/assets/015-screens-mock.html`, option A, approved 2026-12-10) |
 | Focus mode, v0.1.0 (Esc hint that fades, faint footer with the Document word count only) | v0.1.0 | 025 | v0.1.0 ships basic focus mode without session words. | `docs/v010-scope.md` | needed |
 | Find and replace bar (themed CodeMirror search panel: find, replace, match case, next, previous, replace all) | v0.1.0 | 022 | v0.1.0 finds and replaces in the open Document. | `docs/v010-scope.md` | needed |
-| About dialog (name, version, licence) | v0.1.0 | 015 | Help > About Lazuli. | `docs/v010-scope.md` | needed |
-| Start screen (recent projects, New project, Open project) | v0.1.0 | 015 | The first window when no project is open. | PRJ-L | needed |
-| New project dialog (name, location, blank template) | v0.1.0 | 015 | v0.1.0 creates projects from one blank template. | ADR 0001 | needed |
-| Open failed dialog (not a Lazuli project because there is no `.lazuli/project.json`, damaged `project.json` or `binder.json`, newer format version) | v0.1.0 | 015 | Opening can fail, and the writer needs to know why. | `docs/project-format.md` | needed |
+| About dialog (name, version, licence) | v0.1.0 | 015 | Help > About Lazuli. | `docs/v010-scope.md` | done (`.plan/maps/alpha-build/assets/015-screens-mock.html`, option A, approved 2026-12-10) |
+| Start screen (recent projects, New project, Open project) | v0.1.0 | 015 | The first window when no project is open. | PRJ-L | done (`.plan/maps/alpha-build/assets/015-screens-mock.html`, option A, approved 2026-12-10) |
+| New project dialog (name, location, blank template) | v0.1.0 | 015 | v0.1.0 creates projects from one blank template. | ADR 0001 | done (`.plan/maps/alpha-build/assets/015-screens-mock.html`, option A, approved 2026-12-10) |
+| Open failed dialog (not a Lazuli project because there is no `.lazuli/project.json`, damaged `project.json` or `binder.json`, newer format version) | v0.1.0 | 015 | Opening can fail, and the writer needs to know why. | `docs/project-format.md` | done (`.plan/maps/alpha-build/assets/015-screens-mock.html`, option A, approved 2026-12-10) |
 | Editor empty states (nothing selected, a folder selected, a missing Document with Recreate file, a file type the editor can't show) | v0.1.0 | 017 (Recreate file action in 023) | The editor has to show something for every binder selection. | BND, EDT-B | needed |
 | Binder item icons (Manuscript, Research, Trash, document, folder, image, PDF, other file) | v0.1.0 | 016 | The binder shows every item type a project holds. | BND | needed |
 | Binder actions (new item, inline rename with a hint for blocked characters and case clashes, drag to reorder, context menu, move to Trash, put back from Trash) | v0.1.0 | 016 | v0.1.0 edits the binder. Titles are file names, so some characters are blocked. | BND, `docs/project-format.md` | needed |
