@@ -36,3 +36,4 @@ playwright-report/
 .playwright/
 .tools/
 apps/desktop/src-tauri/gen/
+apps/desktop/.vitest/
