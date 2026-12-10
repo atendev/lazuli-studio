@@ -65,6 +65,8 @@ export const events = {
 	openFailed: makeEvent<OpenFailed, OpenFailed>("open-failed"),
 	prefsChanged: makeEvent<PrefsChanged, PrefsChanged>("prefs-changed"),
 	projectAttached: makeEvent<ProjectAttached, ProjectAttached>("project-attached"),
+	projectChanged: makeEvent<ProjectChanged, ProjectChanged>("project-changed"),
+	projectFileInvalid: makeEvent<ProjectFileInvalid, ProjectFileInvalid>("project-file-invalid"),
 };
 
 /** Built-in Tauri events */
@@ -232,6 +234,17 @@ export type PrefsDto = {
 
 /**  The start screen's window now holds a Project. */
 export type ProjectAttached = null;
+
+/**  `project.json` changed from outside and was reloaded: the Project's whole label and status lists. */
+export type ProjectChanged = {
+	labels: LabelDto[],
+	statuses: StatusDto[],
+};
+
+/**  `project.json` was changed from outside to something Lazuli can't use; the open Project is untouched. */
+export type ProjectFileInvalid = {
+	error: CoreErrorDto,
+};
 
 /**  What one Project remembers between runs. */
 export type ProjectRestoreDto = {

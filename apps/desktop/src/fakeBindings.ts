@@ -36,6 +36,8 @@ export const events = {
   openFailed: fakeEvent("open-failed"),
   prefsChanged: fakeEvent("prefs-changed"),
   projectAttached: fakeEvent("project-attached"),
+  projectChanged: fakeEvent("project-changed"),
+  projectFileInvalid: fakeEvent("project-file-invalid"),
 };
 
 /** The native folder picker. */

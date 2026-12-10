@@ -9,7 +9,8 @@ pub mod shell;
 
 use host::{
     ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
-    MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, TauriHost,
+    MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, ProjectChanged,
+    ProjectFileInvalid, TauriHost,
 };
 use shell::Shell;
 use std::path::PathBuf;
@@ -60,6 +61,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             DocumentMissing,
             FlushRequest,
             FlushTimedOut,
+            ProjectChanged,
+            ProjectFileInvalid,
         ])
 }
 

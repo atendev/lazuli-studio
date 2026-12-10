@@ -5,10 +5,12 @@ use lazuli_core::binder::DirTrash;
 use lazuli_core::project::Registry;
 use lazuli_core::watch::WatchOptions;
 use lazuli_core::Event;
+use lazuli_desktop_lib::dto::{CoreErrorDto, LabelDto, StatusDto};
 use lazuli_desktop_lib::dto::{
     ItemKindDto, ParentDto, ResolveChoiceDto, ResolveOutcomeDto, SaveOutcomeDto, SectionDto,
     SnapshotReasonDto,
 };
+use lazuli_desktop_lib::host::{ProjectChanged, ProjectFileInvalid};
 use lazuli_desktop_lib::menu::MenuState;
 use lazuli_desktop_lib::shell::{
     FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost, FLUSH_TIMEOUT,
@@ -500,5 +502,102 @@ fn quit_frees_every_project_before_the_app_exits() {
         *r.fake.freed_at_exit.lock().unwrap(),
         Some(true),
         "the watcher is joined before exit, not on a detached thread"
+    );
+}
+
+/// The project.json of the Project open in `project-1`.
+fn project_file(r: &Rig) -> PathBuf {
+    let view = r
+        .shell
+        .window_project(WINDOW)
+        .expect("the window holds a Project");
+    PathBuf::from(view.path)
+        .join(".lazuli")
+        .join("project.json")
+}
+
+/// Rewrites project.json the way another program does: a temp file, then a rename.
+fn rewrite_project_json(file: &Path, change: impl FnOnce(&mut serde_json::Value)) {
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    change(&mut json);
+    let temp = file.with_file_name("project.json.incoming");
+    std::fs::write(&temp, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    std::fs::rename(&temp, file).unwrap();
+}
+
+impl Fake {
+    fn project_events(&self) -> Vec<(Target, Event)> {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, e)| {
+                matches!(
+                    e,
+                    Event::ProjectChanged { .. } | Event::ProjectFileInvalid { .. }
+                )
+            })
+            .cloned()
+            .collect()
+    }
+}
+
+#[test]
+fn an_outside_project_json_edit_reaches_the_window_as_one_project_changed() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    let file = project_file(&r);
+
+    rewrite_project_json(&file, |json| {
+        json["labels"] = serde_json::json!([{ "name": "Draft", "color": "#aabbcc" }]);
+        json["statuses"] = serde_json::json!([{ "name": "Done" }]);
+    });
+    wait_until("project_changed", || !r.fake.project_events().is_empty());
+    settle();
+
+    let events = r.fake.project_events();
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0].0, Target::Window(WINDOW.into()));
+    let Event::ProjectChanged { labels, statuses } = &events[0].1 else {
+        panic!("expected project_changed, got {:?}", events[0].1);
+    };
+    assert_eq!(
+        ProjectChanged::from_core(labels, statuses),
+        ProjectChanged {
+            labels: vec![LabelDto {
+                name: "Draft".into(),
+                color: Some("#aabbcc".into())
+            }],
+            statuses: vec![StatusDto {
+                name: "Done".into()
+            }],
+        }
+    );
+}
+
+#[test]
+fn a_newer_project_json_format_reaches_the_window_as_one_project_file_invalid() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    let file = project_file(&r);
+
+    rewrite_project_json(&file, |json| json["format"] = serde_json::json!(999));
+    wait_until("project_file_invalid", || {
+        !r.fake.project_events().is_empty()
+    });
+    settle();
+
+    let events = r.fake.project_events();
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0].0, Target::Window(WINDOW.into()));
+    let Event::ProjectFileInvalid { error } = &events[0].1 else {
+        panic!("expected project_file_invalid, got {:?}", events[0].1);
+    };
+    assert_eq!(
+        ProjectFileInvalid::from_core(error.clone()),
+        ProjectFileInvalid {
+            error: CoreErrorDto::FormatTooNew
+        }
     );
 }
