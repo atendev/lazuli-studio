@@ -74,9 +74,9 @@ pub trait WindowHost: Send + Sync {
     fn show_about(&self) {}
 }
 
-/// The Empty Trash question. A placeholder until the Binder ticket designs the wording.
-pub const EMPTY_TRASH_TITLE: &str = "Empty Trash";
-pub const EMPTY_TRASH_MESSAGE: &str = "Empty the Trash? Its items move to your system trash.";
+/// The Empty Trash question, worded by ticket 016.
+pub const EMPTY_TRASH_TITLE: &str = "Empty the Trash?";
+pub const EMPTY_TRASH_MESSAGE: &str = "The files move to your system trash, so you can still restore them there. Lazuli can't undo this.";
 pub const EMPTY_TRASH_OK: &str = "Empty Trash";
 
 /// How much Zoom in and Zoom out change the zoom factor.
