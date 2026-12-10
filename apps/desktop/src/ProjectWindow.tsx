@@ -8,6 +8,7 @@ import {
   folderIds,
   kindOf,
   pathOf,
+  titleOf,
 } from "./binderModel";
 import { type BinderDto, commands, events, type ProjectViewDto } from "./bindings";
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
@@ -249,7 +250,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
             {isEditing ? (
               <EditorPane controller={controller} />
             ) : (
-              <EmptyState kind={emptyKind} name={selected?.name ?? ""} />
+              <EmptyState kind={emptyKind} name={selected ? titleOf(selected) : ""} />
             )}
           </div>
         </main>

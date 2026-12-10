@@ -88,7 +88,10 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
         const kind = a.kind as string;
         const item: Node = {
           id: `n${++seq}`,
-          name: (a.name as string | null) ?? (kind === "folder" ? "New Folder" : "Untitled"),
+          name:
+            kind === "folder"
+              ? ((a.name as string | null) ?? "New Folder")
+              : `${(a.name as string | null) ?? "Untitled"}.md`,
           children: kind === "folder" ? [] : null,
         };
         insert(listOf(a.parent as Parent), item, a.index as number | null);
@@ -98,7 +101,7 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
       item_rename: (a) => {
         const item = node(a.id as string);
         if (!item) throw { kind: "NotFound" };
-        item.name = a.name as string;
+        item.name = item.children ? (a.name as string) : `${a.name as string}.md`;
         void push();
         return null;
       },

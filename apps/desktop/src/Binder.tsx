@@ -6,6 +6,7 @@ import {
   findNode,
   type Row,
   renameProblem,
+  titleOf,
   visibleRows,
 } from "./binderModel";
 import type { BinderDto, ParentDto, SectionDto } from "./bindings";
@@ -89,7 +90,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     row.parent ? (findNode(tree, row.parent)?.children ?? []) : tree[row.section];
   const hint = (() => {
     const row = rows.find((r) => r.node.id === renaming);
-    return row && draft !== row.node.name
+    return row && draft !== titleOf(row.node)
       ? renameProblem(siblingsOf(row), row.node.id, draft)
       : null;
   })();
@@ -97,13 +98,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   function startRename(row: Row) {
     if (row.section === "trash") return;
     setRenaming(row.node.id);
-    setDraft(row.node.name);
+    setDraft(titleOf(row.node));
   }
 
   function commitRename(row: Row) {
     const name = draft.trim();
     setRenaming(null);
-    if (name === row.node.name || renameProblem(siblingsOf(row), row.node.id, name)) return;
+    if (name === titleOf(row.node) || renameProblem(siblingsOf(row), row.node.id, name)) return;
     void act(() => api.rename(row.node.id, name));
   }
 
@@ -350,13 +351,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
                           if (e.key === "Enter") {
                             if (!hint) e.currentTarget.blur();
                           } else if (e.key === "Escape") {
-                            setDraft(row.node.name);
+                            setDraft(titleOf(row.node));
                             setRenaming(null);
                           }
                         }}
                       />
                     ) : (
-                      <span className="bt">{row.node.name}</span>
+                      <span className="bt">{titleOf(row.node)}</span>
                     )}
                   </div>
                   {editing && hint ? (
