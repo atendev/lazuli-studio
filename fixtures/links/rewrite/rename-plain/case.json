@@ -1,0 +1,12 @@
+{
+  "docs": [
+    {
+      "from": "Manuscript/Chapter 1.md",
+      "to": "Manuscript/Opening.md"
+    },
+    {
+      "from": "Manuscript/Chapter 2.md",
+      "to": "Manuscript/Chapter 2.md"
+    }
+  ]
+}

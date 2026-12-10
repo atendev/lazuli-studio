@@ -8,7 +8,7 @@
 //!
 //! Names. A Document's *title* has no extension and its file name ends in `.md`; `item_create` and
 //! `item_rename` take the title. A Folder, an image, a PDF or any other file is named by its file name.
-//! Link rewrites on rename, move and a Trash clash rename arrive with the `links` module.
+//! Rename, move, Trash and put back also rewrite the links to the Documents they move (`journal`).
 
 use crate::index::{hash_bytes, Index};
 use crate::project::{Project, BINDER_FILE};
@@ -513,23 +513,30 @@ impl Project {
                 .map_err(|_| CoreError::NameBlocked)?;
         }
 
-        rename_path(&old_path, &new_path)?;
-        if has_text {
-            if let Err(err) = rename_path(&new_path.join(&old_text), &new_path.join(&new_text)) {
-                let _ = rename_path(&new_path, &old_path);
-                return Err(err);
-            }
-        }
-        let before = self.snapshot();
-        if let Some(target) = self.binder.node_mut(id) {
-            target.name = new_file;
-        }
-        self.commit(before, || {
+        let from_rel = self.item_path(id)?;
+        let to_rel = sibling_rel(&from_rel, &new_file);
+        let journal = self.begin_rewrite("rename", &from_rel, &to_rel)?;
+        let result = (|| {
+            rename_path(&old_path, &new_path)?;
             if has_text {
-                let _ = rename_path(&new_path.join(&new_text), &new_path.join(&old_text));
+                if let Err(err) = rename_path(&new_path.join(&old_text), &new_path.join(&new_text))
+                {
+                    let _ = rename_path(&new_path, &old_path);
+                    return Err(err);
+                }
             }
-            let _ = rename_path(&new_path, &old_path);
-        })
+            let before = self.snapshot();
+            if let Some(target) = self.binder.node_mut(id) {
+                target.name = new_file;
+            }
+            self.commit(before, || {
+                if has_text {
+                    let _ = rename_path(&new_path.join(&new_text), &new_path.join(&old_text));
+                }
+                let _ = rename_path(&new_path, &old_path);
+            })
+        })();
+        self.settle_rewrite(journal, result)
     }
 
     /// Moves a live Item into `parent` at `index`, which is the Item's final position (`None` for the
@@ -548,6 +555,7 @@ impl Project {
         }
         let same_parent = dest.section == loc.section && dest.parent_id() == loc.parent_id();
         let mut moved_from = None;
+        let mut journal = None;
         if !same_parent {
             if node.is_document() {
                 names::check_document_name(strip_document_ext(&node.name), dest.folder_title())?;
@@ -561,19 +569,28 @@ impl Project {
                 })
                 .join(&node.name);
             let to = self.dest_dir(&dest).join(&node.name);
-            fs::rename(&from, &to)?;
+            let from_rel = self.item_path(id)?;
+            let to_rel = format!("{}/{}", self.dest_rel(&dest), node.name);
+            journal = self.begin_rewrite("move", &from_rel, &to_rel)?;
+            if let Err(err) = fs::rename(&from, &to) {
+                self.abort_rewrite(journal);
+                return Err(err.into());
+            }
             moved_from = Some((from, to));
         }
-        let before = self.snapshot();
-        if let Some(taken) = self.binder.take(id) {
-            self.binder
-                .insert(dest.section, dest.parent_id(), index, taken);
-        }
-        self.commit(before, || {
-            if let Some((from, to)) = moved_from {
-                let _ = fs::rename(to, from);
+        let result = {
+            let before = self.snapshot();
+            if let Some(taken) = self.binder.take(id) {
+                self.binder
+                    .insert(dest.section, dest.parent_id(), index, taken);
             }
-        })
+            self.commit(before, || {
+                if let Some((from, to)) = moved_from {
+                    let _ = fs::rename(to, from);
+                }
+            })
+        };
+        self.settle_rewrite(journal, result)
     }
 
     /// Moves a live Item to the top level of `Trash/` and records where it came from. A name clash in
@@ -598,25 +615,34 @@ impl Project {
             .join(&node.name);
         let to = trash_dir.join(&new_name);
         fs::create_dir_all(&trash_dir)?;
-        fs::rename(&from, &to)?;
-
-        let before = self.snapshot();
-        if let Some(mut taken) = self.binder.take(id) {
-            taken.origin = Some(Origin {
-                section: loc.section,
-                parent: loc
-                    .parent_id()
-                    .map_or_else(|| loc.section.key().to_string(), str::to_string),
-                index: loc.index,
-                name: taken.name.clone(),
-                extra: Map::new(),
-            });
-            taken.name = new_name;
-            self.binder.trash.push(taken);
+        let from_rel = self.item_path(id)?;
+        let to_rel = format!("{}/{new_name}", Section::Trash.dir_name());
+        let journal = self.begin_rewrite("trash", &from_rel, &to_rel)?;
+        if let Err(err) = fs::rename(&from, &to) {
+            self.abort_rewrite(journal);
+            return Err(err.into());
         }
-        self.commit(before, || {
-            let _ = fs::rename(to, from);
-        })
+
+        let result = {
+            let before = self.snapshot();
+            if let Some(mut taken) = self.binder.take(id) {
+                taken.origin = Some(Origin {
+                    section: loc.section,
+                    parent: loc
+                        .parent_id()
+                        .map_or_else(|| loc.section.key().to_string(), str::to_string),
+                    index: loc.index,
+                    name: taken.name.clone(),
+                    extra: Map::new(),
+                });
+                taken.name = new_name;
+                self.binder.trash.push(taken);
+            }
+            self.commit(before, || {
+                let _ = fs::rename(to, from);
+            })
+        };
+        self.settle_rewrite(journal, result)
     }
 
     /// Puts a top-level Trash node back where it came from, or at the end of its section when the old
@@ -669,18 +695,27 @@ impl Project {
 
         let from = self.section_dir(Section::Trash).join(&node.name);
         let to = self.dest_dir(&dest).join(&chosen);
-        fs::rename(&from, &to)?;
-
-        let before = self.snapshot();
-        if let Some(mut taken) = self.binder.take(id) {
-            taken.name = chosen;
-            taken.origin = None;
-            self.binder
-                .insert(dest.section, dest.parent_id(), index, taken);
+        let from_rel = self.item_path(id)?;
+        let to_rel = format!("{}/{chosen}", self.dest_rel(&dest));
+        let journal = self.begin_rewrite("put_back", &from_rel, &to_rel)?;
+        if let Err(err) = fs::rename(&from, &to) {
+            self.abort_rewrite(journal);
+            return Err(err.into());
         }
-        self.commit(before, || {
-            let _ = fs::rename(to, from);
-        })
+
+        let result = {
+            let before = self.snapshot();
+            if let Some(mut taken) = self.binder.take(id) {
+                taken.name = chosen;
+                taken.origin = None;
+                self.binder
+                    .insert(dest.section, dest.parent_id(), index, taken);
+            }
+            self.commit(before, || {
+                let _ = fs::rename(to, from);
+            })
+        };
+        self.settle_rewrite(journal, result)
     }
 
     /// Moves everything under `Trash/`, with the notes and snapshot folders of those Items, to the
@@ -856,6 +891,32 @@ impl Project {
         }
     }
 
+    /// The Project-relative path of a destination folder, with `/` separators.
+    fn dest_rel(&self, dest: &Dest) -> String {
+        let mut parts = vec![dest.section.dir_name().to_string()];
+        parts.extend(dest.chain.iter().map(|(_, name)| name.clone()));
+        parts.join("/")
+    }
+
+    /// Ends a change that may have a journal: finish the link rewrites after a success, or drop the
+    /// journal after a failure.
+    fn settle_rewrite(
+        &mut self,
+        journal: Option<crate::journal::Journal>,
+        result: Result<(), CoreError>,
+    ) -> Result<(), CoreError> {
+        match result {
+            Ok(()) => {
+                self.finish_rewrite(journal);
+                Ok(())
+            }
+            Err(err) => {
+                self.abort_rewrite(journal);
+                Err(err)
+            }
+        }
+    }
+
     fn snapshot(&self) -> (Binder, Index) {
         (self.binder.clone(), self.index.clone())
     }
@@ -887,6 +948,14 @@ impl Project {
 
     pub(crate) fn write_index(&self) {
         let _ = self.index.save(&self.lazuli_dir());
+    }
+}
+
+/// The path of a sibling of `path` called `name`.
+fn sibling_rel(path: &str, name: &str) -> String {
+    match path.rsplit_once('/') {
+        Some((parent, _)) => format!("{parent}/{name}"),
+        None => name.to_string(),
     }
 }
 

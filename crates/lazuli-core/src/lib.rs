@@ -8,6 +8,8 @@ pub mod error;
 pub mod events;
 pub mod frontmatter;
 pub mod index;
+pub mod journal;
+pub mod links;
 pub mod merge;
 pub mod names;
 pub mod project;
