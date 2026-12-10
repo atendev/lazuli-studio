@@ -7,9 +7,9 @@ use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenResultDto, ParentDto, RestorePatchDto, SectionDto, ThemeDto,
 };
 use lazuli_desktop_lib::menu::MenuState;
-use lazuli_desktop_lib::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
+use lazuli_desktop_lib::shell::{FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tempfile::TempDir;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +25,8 @@ enum Call {
 struct Fake {
     calls: Mutex<Vec<Call>>,
     events: Mutex<Vec<(Target, Event)>>,
+    /// Where this stand-in for the UI answers `flush_request`; it always saves fine.
+    board: OnceLock<Arc<FlushBoard>>,
 }
 
 impl Fake {
@@ -78,6 +80,12 @@ impl WindowHost for Fake {
 
 impl Outbox for Fake {
     fn emit(&self, target: Target, event: Event) {
+        if let Event::FlushRequest { token } = event {
+            if let Some(board) = self.board.get() {
+                board.answer(token, true);
+            }
+            return;
+        }
         self.events.lock().unwrap().push((target, event));
     }
     fn emit_shell(&self, _: Target, _: ShellEvent) {}
@@ -113,6 +121,7 @@ fn shell_in(data: &Path, trash: &Path) -> (Arc<Fake>, Shell) {
         fake.clone(),
         Arc::new(DirTrash::new(trash)),
     );
+    let _ = fake.board.set(shell.flush_board());
     (fake, shell)
 }
 

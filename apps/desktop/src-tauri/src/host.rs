@@ -54,9 +54,38 @@ pub struct ActionFailed {
     pub error: CoreErrorDto,
 }
 
-/// The real windowing system and event bus.
+/// An outside change to the window's open Document.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DocumentChanged {
+    pub id: String,
+    pub text: String,
+    pub hash: String,
+}
+
+/// The window's open Document vanished.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct DocumentMissing {
+    pub id: String,
+}
+
+/// Before a close or quit: the UI saves its dirty Document and answers with `flush_done(token, ok)`.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct FlushRequest {
+    pub token: u32,
+}
+
+/// The window did not answer `flush_request` in time; the UI shows the Save failed dialog.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct FlushTimedOut;
+
+/// The real windowing system and event bus. With `LAZULI_LOG_EVENTS` set, the document events and flush
+/// events are also written to stderr, one line each, so a script can check what the shell sent.
 pub struct TauriHost {
     pub app: AppHandle,
+}
+
+fn log_events() -> bool {
+    std::env::var_os("LAZULI_LOG_EVENTS").is_some()
 }
 
 impl WindowHost for TauriHost {
@@ -156,7 +185,28 @@ impl Outbox for TauriHost {
                 action: action.into(),
             }
             .emit_to(&self.app, label),
-            // The other events (document, flush) arrive with the tickets that send them.
+            (Event::DocumentChanged { id, text, hash }, Target::Window(label)) => {
+                if log_events() {
+                    eprintln!("lazuli-event document_changed id={id} hash={hash}");
+                }
+                DocumentChanged { id, text, hash }.emit_to(&self.app, label)
+            }
+            (Event::DocumentMissing { id }, Target::Window(label)) => {
+                if log_events() {
+                    eprintln!("lazuli-event document_missing id={id}");
+                }
+                DocumentMissing { id }.emit_to(&self.app, label)
+            }
+            (Event::FlushRequest { token }, Target::Window(label)) => {
+                if log_events() {
+                    eprintln!("lazuli-event flush_request token={token}");
+                }
+                FlushRequest {
+                    token: u32::try_from(token).unwrap_or(u32::MAX),
+                }
+                .emit_to(&self.app, label)
+            }
+            // Binder, prefs and menu events need a target they do not have here.
             _ => Ok(()),
         };
         if let Err(err) = sent {
@@ -175,6 +225,7 @@ impl Outbox for TauriHost {
             ShellEvent::OpenFailed(failure) => OpenFailed { failure }.emit_to(&self.app, label),
             ShellEvent::ProjectAttached => ProjectAttached.emit_to(&self.app, label),
             ShellEvent::ActionFailed { error } => ActionFailed { error }.emit_to(&self.app, label),
+            ShellEvent::FlushTimedOut => FlushTimedOut.emit_to(&self.app, label),
         };
         if let Err(err) = sent {
             eprintln!("could not send an event: {err}");

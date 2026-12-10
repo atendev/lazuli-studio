@@ -8,8 +8,8 @@ pub mod native_menu;
 pub mod shell;
 
 use host::{
-    ActionFailed, BinderChanged, MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged,
-    ProjectAttached, TauriHost,
+    ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
+    MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, TauriHost,
 };
 use shell::Shell;
 use std::path::PathBuf;
@@ -39,6 +39,14 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::item_trash,
             commands::item_put_back,
             commands::trash_empty,
+            commands::document_open,
+            commands::document_save,
+            commands::document_resolve,
+            commands::snapshot_write,
+            commands::document_recreate,
+            commands::document_close,
+            commands::save_copy,
+            commands::flush_done,
         ])
         .events(collect_events![
             BinderChanged,
@@ -48,6 +56,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             OpenFailed,
             ProjectAttached,
             ActionFailed,
+            DocumentChanged,
+            DocumentMissing,
+            FlushRequest,
+            FlushTimedOut,
         ])
 }
 
@@ -102,6 +114,16 @@ pub fn run() {
                 return;
             };
             match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    // The window saves first; it closes itself once the flush works out. The wait
+                    // blocks, so it runs off the event loop.
+                    api.prevent_close();
+                    let shell = Arc::clone(&shell);
+                    let label = window.label().to_string();
+                    std::thread::spawn(move || {
+                        shell.close_requested(&label);
+                    });
+                }
                 WindowEvent::Destroyed => shell.window_closed(window.label()),
                 WindowEvent::Focused(true) => shell.window_focused(window.label()),
                 WindowEvent::Resized(size) => {
