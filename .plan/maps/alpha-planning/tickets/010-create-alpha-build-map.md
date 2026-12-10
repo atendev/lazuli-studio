@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["002", "004", "005", "007", "008", "009"]
 assets: []
+claimed_by: wayfinder-master-1796859488
+claimed_at: 2026-12-10T01:00:00Z
 ---
 
 ## Question
