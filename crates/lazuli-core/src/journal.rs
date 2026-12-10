@@ -316,7 +316,17 @@ impl Project {
         let queue = std::mem::take(&mut journal.pending);
         for (n, entry) in queue.iter().enumerate() {
             match self.rewrite_one(entry, &old, &new) {
-                Ok(true) => report.rewritten += 1,
+                Ok(true) => {
+                    report.rewritten += 1;
+                    #[cfg(debug_assertions)]
+                    if std::env::var("LAZULI_TEST_CRASH_AFTER_REWRITES")
+                        .ok()
+                        .and_then(|n| n.parse::<usize>().ok())
+                        == Some(report.rewritten)
+                    {
+                        std::process::exit(87);
+                    }
+                }
                 Ok(false) => {}
                 Err(error) => {
                     report.failed.push(LinkFailure {

@@ -210,6 +210,7 @@ fn a_document_that_fails_to_rewrite_stays_in_the_journal_and_the_rest_finish() {
     if fs::File::create(sources.join(".probe")).is_ok() {
         fs::remove_file(sources.join(".probe")).unwrap();
         fs::set_permissions(&sources, fs::Permissions::from_mode(0o755)).unwrap();
+        eprintln!("skipped: a read-only directory is still writable here (running as root)");
         return;
     }
     let result = project.item_rename(&chapter, "Opening");

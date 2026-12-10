@@ -163,3 +163,75 @@ fn a_crash_after_the_disk_rename_is_finished_on_the_next_open_and_no_link_is_rew
     assert!(!String::from_utf8_lossy(&out.get_output().stderr).contains("interrupted"));
     assert_eq!(snapshot(&root), after);
 }
+
+/// Every Markdown file's bytes read straight from disk, without opening the Project (opening recovers).
+fn raw_snapshot(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+    let mut entries: Vec<_> = fs::read_dir(dir).unwrap().flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if entry.file_name() == ".lazuli" {
+            continue;
+        }
+        if path.is_dir() {
+            raw_snapshot(&path, base, out);
+        } else if path.extension().is_some_and(|e| e == "md") {
+            let rel = path
+                .strip_prefix(base)
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            out.push((rel, fs::read(&path).unwrap()));
+        }
+    }
+}
+
+/// A crash in the middle of step 4: some Documents rewritten, the journal still lists all of them.
+#[cfg(debug_assertions)]
+#[test]
+fn a_crash_in_the_middle_of_the_rewrites_finishes_the_rest_and_never_rewrites_twice() {
+    let (_dir, root) = novel();
+    let before = resolutions(&root);
+
+    lazuli()
+        .env("LAZULI_TEST_CRASH_AFTER_REWRITES", "3")
+        .arg("rename")
+        .arg(&root)
+        .args(["Manuscript/Chapter 1", "Opening"])
+        .assert()
+        .code(87);
+    assert!(journal(&root).exists());
+    let mut crashed = Vec::new();
+    raw_snapshot(&root, &root, &mut crashed);
+
+    let out = lazuli().arg("reconcile").arg(&root).assert().success();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+    assert!(
+        stderr.contains("finished an interrupted rename"),
+        "{stderr}"
+    );
+    assert!(!journal(&root).exists());
+    assert_eq!(resolutions(&root), before);
+
+    // The three Documents rewritten before the crash were skipped, not rewritten again.
+    let mut recovered = Vec::new();
+    raw_snapshot(&root, &root, &mut recovered);
+    assert_eq!(crashed.len(), recovered.len());
+    let changed = crashed
+        .iter()
+        .zip(&recovered)
+        .filter(|(a, b)| a.1 != b.1)
+        .count();
+    let total: usize = stderr
+        .split("rewrote links in ")
+        .nth(1)
+        .and_then(|rest| rest.split_whitespace().next())
+        .and_then(|n| n.parse().ok())
+        .expect("the recovery names how many Documents it rewrote");
+    assert_eq!(changed, total);
+    assert!(total > 0);
+
+    let out = lazuli().arg("reconcile").arg(&root).assert().success();
+    assert!(!String::from_utf8_lossy(&out.get_output().stderr).contains("interrupted"));
+    assert_eq!(snapshot(&root), recovered);
+}
