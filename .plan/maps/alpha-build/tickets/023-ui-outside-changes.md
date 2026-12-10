@@ -35,3 +35,15 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 
 - [ ] The dialog, the missing-Document state and the reload behaviour are built from the approved designs.
 - [ ] **Done test:** in the built app with a real Project, editing the open Document in another editor reloads silently; an overlapping edit shows the dialog; each choice leaves the chosen text on disk and a snapshot of the other in `.lazuli/snapshots/`.
+
+## Handoff
+
+Branch `t3/ui-outside-changes`. Paused at the Screens gate: waiting for the user to pick option A or B of the File changed outside Lazuli dialog in `assets/023-screens-mock.html` (artifact https://claude.ai/artifact/UXdp2tLpozeUh3KA8YYWPW). Council rounds used: 0.
+
+Findings so far (apps/desktop/src):
+- `editorController.ts` already has `setConflict`, `applyDiskText(text, hash)` (one diff change, out of history), a `conflict` flag that pauses auto-save, and a `Merged` branch that sets `conflict = true` when the writer typed during the save (replace with: save again against the new base). `Missing` from save currently becomes a failed save (`NotFound`).
+- `bindings.ts`: `documentResolve`, `documentRecreate`, `snapshotWrite(id, text, "Deleted")` exist; `SnapshotReasonDto` has no outside-conflict value because the core's `document_resolve` writes the loser snapshot itself. Events `documentChanged` and `documentMissing` exist but `fakeBindings.ts` lacks them and `documentResolve`, `documentRecreate`, `snapshotWrite`.
+- `ProjectWindow.tsx` builds the controller with `open`, `save`, `close`; `EmptyKind` in `EditorPane.tsx` has no missing state. `Modal.tsx` and `.dialog`, `.btns`, `.empty-state` styles exist.
+- Playwright mock: `tests/e2e/editor.spec.ts` pattern, `window.__lazuliEmit` pushes events.
+
+Plan: new files `outsideChange.ts` (state machine and IME or drag deferral), `OutsideChangeDialog.tsx`, `outsideChange.test.tsx`, `tests/e2e/outside.spec.ts`; small edits to `editorController.ts`, `ProjectWindow.tsx`, `EditorPane.tsx`, `fakeBindings.ts`, `docs/needed-screens.md` (row to `done`).
