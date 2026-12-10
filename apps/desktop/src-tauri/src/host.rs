@@ -1,10 +1,13 @@
 //! The Tauri side of the shell: real windows and real events.
 
-use crate::dto::{BinderDto, CoreErrorDto, MenuActionDto, OpenFailureDto, ThemeDto};
+use crate::dto::{
+    BinderDto, CoreErrorDto, LabelDto, MenuActionDto, OpenFailureDto, StatusDto, ThemeDto,
+};
 use crate::menu::MenuState;
 use crate::native_menu::MenuHandles;
 use crate::shell::{Outbox, ShellEvent, Target, WindowHost};
-use lazuli_core::Event;
+use lazuli_core::project::{Label, Status};
+use lazuli_core::{CoreError, Event};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::PathBuf;
@@ -77,6 +80,36 @@ pub struct FlushRequest {
 /// The window did not answer `flush_request` in time; the UI shows the Save failed dialog.
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct FlushTimedOut;
+
+/// `project.json` changed from outside and was reloaded: the Project's whole label and status lists.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ProjectChanged {
+    pub labels: Vec<LabelDto>,
+    pub statuses: Vec<StatusDto>,
+}
+
+impl ProjectChanged {
+    pub fn from_core(labels: &[Label], statuses: &[Status]) -> Self {
+        ProjectChanged {
+            labels: labels.iter().map(LabelDto::from).collect(),
+            statuses: statuses.iter().map(StatusDto::from).collect(),
+        }
+    }
+}
+
+/// `project.json` was changed from outside to something Lazuli can't use; the open Project is untouched.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ProjectFileInvalid {
+    pub error: CoreErrorDto,
+}
+
+impl ProjectFileInvalid {
+    pub fn from_core(error: CoreError) -> Self {
+        ProjectFileInvalid {
+            error: error.into(),
+        }
+    }
+}
 
 /// The real windowing system and event bus. With `LAZULI_LOG_EVENTS` set, the document events and flush
 /// events are also written to stderr, one line each, so a script can check what the shell sent.
@@ -223,6 +256,18 @@ impl Outbox for TauriHost {
                     token: u32::try_from(token).unwrap_or(u32::MAX),
                 }
                 .emit_to(&self.app, label)
+            }
+            (Event::ProjectChanged { labels, statuses }, Target::Window(label)) => {
+                if log_events() {
+                    eprintln!("lazuli-event project_changed");
+                }
+                ProjectChanged::from_core(&labels, &statuses).emit_to(&self.app, label)
+            }
+            (Event::ProjectFileInvalid { error }, Target::Window(label)) => {
+                if log_events() {
+                    eprintln!("lazuli-event project_file_invalid");
+                }
+                ProjectFileInvalid::from_core(error).emit_to(&self.app, label)
             }
             // Binder, prefs and menu events need a target they do not have here.
             _ => Ok(()),
