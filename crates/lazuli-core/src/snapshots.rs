@@ -160,13 +160,26 @@ fn read_list(dir: &Path) -> Vec<SnapshotEntry> {
         .unwrap_or_default()
 }
 
-/// A `snapshots.json` that cannot be read is renamed to `snapshots.json.damaged`, so a fresh list never
+/// A `snapshots.json` that cannot be read is renamed to `snapshots.json.damaged` (or `.damaged 2`…), so a fresh list never
 /// overwrites what it held.
 fn set_damaged_list_aside(dir: &Path) {
     let path = dir.join(LIST_FILE);
     let Ok(bytes) = fs::read(&path) else { return };
     if serde_json::from_slice::<Vec<SnapshotEntry>>(&bytes).is_err() {
-        let _ = fs::rename(&path, dir.join(format!("{LIST_FILE}.damaged")));
+        let mut n = 1u32;
+        loop {
+            let name = if n == 1 {
+                format!("{LIST_FILE}.damaged")
+            } else {
+                format!("{LIST_FILE}.damaged {n}")
+            };
+            let target = dir.join(name);
+            if !target.exists() {
+                let _ = fs::rename(&path, target);
+                break;
+            }
+            n += 1;
+        }
     }
 }
 
@@ -229,10 +242,12 @@ fn retain_newest(dir: &Path, entries: &mut Vec<SnapshotEntry>, fresh: &str) {
         return;
     }
     automatic.sort_by(|&a, &b| entries[a].created.cmp(&entries[b].created).then(a.cmp(&b)));
+    let surplus = automatic.len() - KEEP;
     let mut drop = Vec::new();
-    for &i in automatic[..automatic.len() - KEEP]
+    for &i in automatic
         .iter()
         .filter(|&&i| entries[i].file != fresh)
+        .take(surplus)
     {
         match fs::remove_file(dir.join(&entries[i].file)) {
             Ok(()) => drop.push(i),

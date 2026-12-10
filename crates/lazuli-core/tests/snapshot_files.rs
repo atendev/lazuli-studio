@@ -205,7 +205,7 @@ fn a_list_entry_naming_a_path_is_never_deleted() {
     let s = setup();
     let dir = s.lazuli.join("snapshots/ID1");
     fs::create_dir_all(&dir).unwrap();
-    let outside = s.lazuli.parent().unwrap().join("Chapter.md");
+    let outside = s.lazuli.join("Chapter.md");
     fs::write(&outside, "user text").unwrap();
     let evil = serde_json::json!([{
         "file": "../../Chapter.md",
@@ -230,6 +230,26 @@ fn the_snapshot_just_written_survives_a_clock_set_back() {
         panic!("stored in the project")
     };
     assert!(s.lazuli.join("snapshots/ID1").join(file).exists());
+    assert_eq!(entries(&s, "ID1").len(), 20);
+}
+
+#[test]
+fn a_second_damaged_list_keeps_the_first_damaged_copy() {
+    let s = setup();
+    let dir = s.lazuli.join("snapshots/ID1");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("snapshots.json"), "first bad").unwrap();
+    write(&s, "ID1", b"1", SnapshotReason::Deleted, 1796871000);
+    fs::write(dir.join("snapshots.json"), "second bad").unwrap();
+    write(&s, "ID1", b"2", SnapshotReason::Deleted, 1796871001);
+    assert_eq!(
+        fs::read_to_string(dir.join("snapshots.json.damaged")).unwrap(),
+        "first bad"
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("snapshots.json.damaged 2")).unwrap(),
+        "second bad"
+    );
 }
 
 #[cfg(unix)]
