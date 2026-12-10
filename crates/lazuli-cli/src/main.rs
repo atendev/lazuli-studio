@@ -38,13 +38,13 @@ enum Command {
         #[arg(long)]
         index: Option<usize>,
     },
-    /// Rename an Item (a path or `id:<ULID>`). Link rewrites arrive with the links module.
+    /// Rename an Item (a path or `id:<ULID>`).
     Rename {
         project: PathBuf,
         item: String,
         name: String,
     },
-    /// Move an Item into PARENT. Link rewrites arrive with the links module.
+    /// Move an Item into PARENT.
     Move {
         project: PathBuf,
         item: String,
@@ -126,6 +126,16 @@ fn run(cli: &Cli) -> Result<(), CoreError> {
         Command::Reconcile { project } => {
             let project = open(&registry, project)?;
             let changes = project.open_report();
+            let links = project.link_report();
+            if links.recovered {
+                eprintln!(
+                    "finished an interrupted rename: rewrote links in {} Documents",
+                    links.rewritten
+                );
+                for failure in &links.failed {
+                    eprintln!("could not rewrite {}: {}", failure.path, failure.error);
+                }
+            }
             if cli.json {
                 print_json(changes)?;
             } else {
@@ -279,7 +289,20 @@ fn report(cli: &Cli, json: &serde_json::Value, text: &str) -> Result<(), CoreErr
 
 fn report_item(cli: &Cli, project: &Project, id: &str) -> Result<(), CoreError> {
     let path = project.item_path(id)?;
-    report(cli, &serde_json::json!({ "id": id, "path": path }), &path)
+    let links = project.link_report();
+    let mut json = serde_json::json!({ "id": id, "path": path });
+    let mut text = path;
+    if links.rewritten > 0 || !links.failed.is_empty() {
+        json["links"] = serde_json::to_value(links).unwrap_or_default();
+        text.push_str(&format!("\nrewrote links in {} Documents", links.rewritten));
+        for failure in &links.failed {
+            text.push_str(&format!(
+                "\ncould not rewrite {}: {}",
+                failure.path, failure.error
+            ));
+        }
+    }
+    report(cli, &json, &text)
 }
 
 /// The report as one line per change, or a single line when nothing changed.

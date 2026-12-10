@@ -1,0 +1,86 @@
+[
+  {
+    "name": "full path beats a deeper ending",
+    "docs": [
+      "A/B.md",
+      "X/A/B.md"
+    ],
+    "links": [
+      {
+        "link": "A/B",
+        "resolves": "A/B.md",
+        "ambiguous": false
+      },
+      {
+        "link": "X/A/B",
+        "resolves": "X/A/B.md",
+        "ambiguous": false
+      },
+      {
+        "link": "B",
+        "resolves": "A/B.md",
+        "ambiguous": true
+      }
+    ]
+  },
+  {
+    "name": "unique name, ending and case",
+    "docs": [
+      "Manuscript/Part 1/Chapter 1.md",
+      "Manuscript/Part 2/Chapter 1.md",
+      "Manuscript/Epilogue.md"
+    ],
+    "links": [
+      {
+        "link": "Epilogue",
+        "resolves": "Manuscript/Epilogue.md",
+        "ambiguous": false
+      },
+      {
+        "link": "epilogue.md",
+        "resolves": "Manuscript/Epilogue.md",
+        "ambiguous": false
+      },
+      {
+        "link": "Part 2/Chapter 1",
+        "resolves": "Manuscript/Part 2/Chapter 1.md",
+        "ambiguous": false
+      },
+      {
+        "link": "Chapter 1",
+        "resolves": "Manuscript/Part 1/Chapter 1.md",
+        "ambiguous": true
+      },
+      {
+        "link": "Manuscript/Part 2/Chapter 1",
+        "resolves": "Manuscript/Part 2/Chapter 1.md",
+        "ambiguous": false
+      },
+      {
+        "link": "Ghost",
+        "resolves": null,
+        "ambiguous": false
+      }
+    ]
+  },
+  {
+    "name": "shortest path wins an ambiguous tie, then code-point order",
+    "docs": [
+      "Research/Notes.md",
+      "Manuscript/Part 1/Notes.md",
+      "Manuscript/Part 2/Notes.md"
+    ],
+    "links": [
+      {
+        "link": "Notes",
+        "resolves": "Research/Notes.md",
+        "ambiguous": true
+      },
+      {
+        "link": "Part 1/Notes",
+        "resolves": "Manuscript/Part 1/Notes.md",
+        "ambiguous": false
+      }
+    ]
+  }
+]

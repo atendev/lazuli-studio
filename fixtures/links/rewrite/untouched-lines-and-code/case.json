@@ -1,0 +1,8 @@
+{
+  "docs": [
+    {
+      "from": "Manuscript/A.md",
+      "to": "Manuscript/B.md"
+    }
+  ]
+}
