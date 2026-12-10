@@ -2,11 +2,11 @@ import { defineLanguageFacet, Language, LanguageSupport } from "@codemirror/lang
 import type { Input } from "@lezer/common";
 import {
   type BlockContext,
+  parser as baseParser,
   type DelimiterType,
+  GFM,
   type InlineContext,
   type MarkdownConfig,
-  GFM,
-  parser as baseParser,
 } from "@lezer/markdown";
 
 /**
@@ -33,7 +33,8 @@ export function findFrontmatter(text: string): { closeStart: number; closeEnd: n
     let end = text.indexOf("\n", pos);
     if (end < 0) end = text.length;
     const lineEnd = text.charCodeAt(end - 1) === 13 ? end - 1 : end;
-    if (end > pos && text.slice(pos, lineEnd) === "---") return { closeStart: pos, closeEnd: lineEnd };
+    if (end > pos && text.slice(pos, lineEnd) === "---")
+      return { closeStart: pos, closeEnd: lineEnd };
     if (end >= text.length) return null;
     pos = end + 1;
   }
@@ -71,12 +72,7 @@ const Frontmatter: MarkdownConfig = {
 
 const PUNCT = /[!-/:-@[-`{-~\p{P}]/u;
 
-function delimiter(
-  cx: InlineContext,
-  type: DelimiterType,
-  pos: number,
-  len: number,
-): number {
+function delimiter(cx: InlineContext, type: DelimiterType, pos: number, len: number): number {
   const before = cx.slice(pos - 1, pos);
   const after = cx.slice(pos + len, pos + len + 1);
   const spaceBefore = /\s|^$/.test(before);
@@ -118,7 +114,8 @@ const Underline: MarkdownConfig = {
       parse(cx, next, pos) {
         if (next !== 60) return -1;
         const head = cx.slice(pos, pos + 4).toLowerCase();
-        if (head.startsWith("<u>")) return cx.addDelimiter(UnderlineDelim, pos, pos + 3, true, false);
+        if (head.startsWith("<u>"))
+          return cx.addDelimiter(UnderlineDelim, pos, pos + 3, true, false);
         if (head === "</u>") return cx.addDelimiter(UnderlineDelim, pos, pos + 4, false, true);
         return -1;
       },

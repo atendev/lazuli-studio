@@ -86,3 +86,34 @@
   text-indent: 0;
   color: var(--lz-text-secondary);
 }
+
+.lp-strong {
+  font-weight: 700;
+}
+.lp-em {
+  font-style: italic;
+}
+.lp-strike {
+  text-decoration: line-through;
+}
+.lp-underline {
+  text-decoration: underline;
+}
+.lp-highlight {
+  background: var(--lz-highlight-mark);
+  border-radius: 2px;
+}
+.lp-icode {
+  font-family: var(--lz-font-mono);
+  font-size: 0.86em;
+  background: var(--lz-bg-hover);
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+.lp-link {
+  color: var(--lz-text-link);
+}
+.lp-link-ext {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}

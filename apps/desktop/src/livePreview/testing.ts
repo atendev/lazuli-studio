@@ -4,7 +4,10 @@ import type { Tree } from "@lezer/common";
 import { planDecorations } from "./decorations";
 import { lazuliMarkdown } from "./grammar";
 
-export function parseText(text: string, extra: Extension[] = []): { state: EditorState; tree: Tree } {
+export function parseText(
+  text: string,
+  extra: Extension[] = [],
+): { state: EditorState; tree: Tree } {
   const state = EditorState.create({ doc: text, extensions: [lazuliMarkdown(), ...extra] });
   const tree = ensureSyntaxTree(state, state.doc.length, 5000);
   if (!tree) throw new Error("the parse did not finish");
@@ -37,12 +40,82 @@ export function rng(seed: number): () => number {
 }
 
 const PIECES = [
-  "# ", "## ", "###### ", "> ", ">> ", "- ", "* ", "+ ", "1. ", "10) ", "- [ ] ", "---", "***", "* * *", "___",
-  "===", "```", "```js", "~~~", "    ", "\t", "**", "*", "_", "__", "~~", "==", "==🔵", "%%", "%%🔴 ", "^[", "]",
-  "[", "](", ")", "[[", "]]", "![[", "![", "`", "``", "<u>", "</u>", "<mark>", "<b>", "<!--", "-->", "\\", "\\*",
-  "https://example.com/a?b=c", "<https://x.org>", "www.example.com", "[a]: https://x.org", "| a | b |", "|---|---|",
-  "$", "$$", "#tag", "---\ntitle: x\n---", "…", "é", "日本語", "😀", " ", "  ", " ", "\n", "\n\n", "\n", "word",
-  "words", "a", "b c", "Chapter two", "\r", "\u2028",
+  "# ",
+  "## ",
+  "###### ",
+  "> ",
+  ">> ",
+  "- ",
+  "* ",
+  "+ ",
+  "1. ",
+  "10) ",
+  "- [ ] ",
+  "---",
+  "***",
+  "* * *",
+  "___",
+  "===",
+  "```",
+  "```js",
+  "~~~",
+  "    ",
+  "\t",
+  "**",
+  "*",
+  "_",
+  "__",
+  "~~",
+  "==",
+  "==🔵",
+  "%%",
+  "%%🔴 ",
+  "^[",
+  "]",
+  "[",
+  "](",
+  ")",
+  "[[",
+  "]]",
+  "![[",
+  "![",
+  "`",
+  "``",
+  "<u>",
+  "</u>",
+  "<mark>",
+  "<b>",
+  "<!--",
+  "-->",
+  "\\",
+  "\\*",
+  "https://example.com/a?b=c",
+  "<https://x.org>",
+  "www.example.com",
+  "[a]: https://x.org",
+  "| a | b |",
+  "|---|---|",
+  "$",
+  "$$",
+  "#tag",
+  "---\ntitle: x\n---",
+  "…",
+  "é",
+  "日本語",
+  "😀",
+  " ",
+  "  ",
+  " ",
+  "\n",
+  "\n\n",
+  "\n",
+  "word",
+  "words",
+  "a",
+  "b c",
+  "Chapter two",
+  "\r",
+  "\u2028",
 ];
 
 /** Random Markdown-ish text that leans on every delimiter the dialect knows. */
@@ -57,6 +130,7 @@ export function planOf(text: string, cursor = text.length): string[] {
   const { state } = parseText(text);
   const withSel = state.update({ selection: { anchor: cursor } }).state;
   return planDecorations(withSel, [{ from: 0, to: withSel.doc.length }]).map(
-    (p) => `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}`,
+    (p) =>
+      `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}`,
   );
 }

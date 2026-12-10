@@ -12,7 +12,10 @@ function asEditorText(text: string): string {
 function mount(text: string): EditorView {
   const parent = document.createElement("div");
   document.body.append(parent);
-  return new EditorView({ parent, state: EditorState.create({ doc: text, extensions: livePreview() }) });
+  return new EditorView({
+    parent,
+    state: EditorState.create({ doc: text, extensions: livePreview() }),
+  });
 }
 
 test("opening any text in the editor and reading it back returns the same string", () => {

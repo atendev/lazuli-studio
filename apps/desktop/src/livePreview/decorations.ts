@@ -1,6 +1,13 @@
 import { syntaxTree } from "@codemirror/language";
-import { type EditorState, type Range, type SelectionRange } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
+import type { EditorState, Range, SelectionRange } from "@codemirror/state";
+import {
+  Decoration,
+  type DecorationSet,
+  type EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  WidgetType,
+} from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 
 /**
@@ -63,6 +70,18 @@ export const KEPT_BLOCKS = new Set([
   "Frontmatter",
 ]);
 
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** Inline forms that style their text and hide their delimiter nodes while no selection touches them. */
+const INLINE: Record<string, { cls: string; mark: string; descend: boolean }> = {
+  StrongEmphasis: { cls: "lp-strong", mark: "EmphasisMark", descend: true },
+  Emphasis: { cls: "lp-em", mark: "EmphasisMark", descend: true },
+  Strikethrough: { cls: "lp-strike", mark: "StrikethroughMark", descend: true },
+  Underline: { cls: "lp-underline", mark: "UnderlineMark", descend: true },
+  Highlight: { cls: "lp-highlight", mark: "HighlightMark", descend: true },
+  InlineCode: { cls: "lp-icode", mark: "CodeMark", descend: false },
+};
+
 export type Ranges = readonly { from: number; to: number }[];
 
 function touchesRange(sel: readonly SelectionRange[], from: number, to: number): boolean {
@@ -83,7 +102,11 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
   };
 
   /** The first and last line numbers of [from, to] that fall inside the visible ranges. */
-  const eachLine = (from: number, to: number, fn: (lineNo: number, first: boolean, last: boolean) => void): void => {
+  const eachLine = (
+    from: number,
+    to: number,
+    fn: (lineNo: number, first: boolean, last: boolean) => void,
+  ): void => {
     const firstNo = doc.lineAt(from).number;
     const lastNo = doc.lineAt(Math.max(from, to)).number;
     const seen = new Set<number>();
@@ -98,7 +121,10 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     }
   };
 
-  const listLines = new Map<number, { depth: number; markFrom: number; markTo: number; ordered: boolean; first: boolean }>();
+  const listLines = new Map<
+    number,
+    { depth: number; markFrom: number; markTo: number; ordered: boolean; first: boolean }
+  >();
   let listDepth = 0;
   let quoteDepth = 0;
 
@@ -122,9 +148,9 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
         const first = marks[0];
         if (first) hideMark(first.from, first.to, true);
         const last = marks.length > 1 ? marks[marks.length - 1] : undefined;
-        if (last && last.from > first!.to) {
+        if (first && last && last.from > first.to) {
           let from = last.from;
-          while (from > first!.to && doc.sliceString(from - 1, from) === " ") from--;
+          while (from > first.to && doc.sliceString(from - 1, from) === " ") from--;
           out.push({ from, to: last.to, kind: "hide", cls: "" });
         }
       }
@@ -176,7 +202,12 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
         const line = doc.line(n);
         const fence = first || (last && closed);
         const cls = `lp-code ${first ? "lp-code-first" : ""} ${last ? "lp-code-last" : ""} ${fence ? "lp-fence" : ""}`;
-        out.push({ from: line.from, to: line.from, kind: "line", cls: cls.replace(/\s+/g, " ").trim() });
+        out.push({
+          from: line.from,
+          to: line.from,
+          kind: "line",
+          cls: cls.replace(/\s+/g, " ").trim(),
+        });
         if (fence && !touched && line.to > line.from) {
           out.push({ from: line.from, to: line.to, kind: "mark", cls: "lp-fence-hidden" });
         }
@@ -187,7 +218,8 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     if (name === "HorizontalRule") {
       const no = doc.lineAt(node.from).number;
       out.push({ from: doc.line(no).from, to: doc.line(no).from, kind: "line", cls: "lp-scene" });
-      if (!lineTouched(no)) out.push({ from: node.from, to: node.to, kind: "widget", cls: "", widget: "scene" });
+      if (!lineTouched(no))
+        out.push({ from: node.from, to: node.to, kind: "widget", cls: "", widget: "scene" });
       return false;
     }
 
@@ -210,6 +242,71 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
         });
       });
       return;
+    }
+
+    const inline = INLINE[name];
+    if (inline && node.to > node.from) {
+      out.push({ from: node.from, to: node.to, kind: "mark", cls: inline.cls });
+      if (!touchesRange(sel, node.from, node.to)) {
+        for (const m of node.node.getChildren(inline.mark)) hideMark(m.from, m.to, false);
+      }
+      return inline.descend;
+    }
+
+    if (name === "Link") {
+      const marks = node.node.getChildren("LinkMark");
+      const url = node.node.getChild("URL");
+      const label = node.node.getChild("LinkLabel");
+      const open = marks[0];
+      const close = marks[1];
+      if (!open || !close || close.from <= open.to || (!url && !label)) return;
+      if (label && label.to - label.from <= 2) return;
+      const external = url ? SCHEME.test(doc.sliceString(url.from, url.to)) : false;
+      out.push({
+        from: open.to,
+        to: close.from,
+        kind: "mark",
+        cls: external ? "lp-link lp-link-ext" : "lp-link",
+      });
+      if (!touchesRange(sel, node.from, node.to)) {
+        hideMark(open.from, open.to, false);
+        if (node.to > close.from)
+          out.push({ from: close.from, to: node.to, kind: "hide", cls: "" });
+      }
+      return;
+    }
+
+    if (name === "Autolink") {
+      const url = node.node.getChild("URL");
+      if (!url) return false;
+      out.push({ from: url.from, to: url.to, kind: "mark", cls: "lp-link lp-link-ext" });
+      if (!touchesRange(sel, node.from, node.to)) {
+        for (const m of node.node.getChildren("LinkMark")) hideMark(m.from, m.to, false);
+      }
+      return false;
+    }
+
+    if (name === "URL") {
+      const parent = node.node.parent?.name;
+      if (
+        parent === "Paragraph" ||
+        parent === "ListItem" ||
+        parent === "TableCell" ||
+        parent === "Document"
+      ) {
+        out.push({ from: node.from, to: node.to, kind: "mark", cls: "lp-link lp-link-ext" });
+      }
+      return false;
+    }
+
+    if (name === "Escape") {
+      if (!touchesRange(sel, node.from, node.to)) hideMark(node.from, node.from + 1, false);
+      return false;
+    }
+
+    if (name === "HardBreak") {
+      out.push({ from: node.from, to: node.to, kind: "mark", cls: "lp-hardbreak" });
+      return false;
     }
 
     return;
@@ -238,10 +335,12 @@ export function planDecorations(state: EditorState, ranges: Ranges): Piece[] {
     const markStart = info.markFrom >= 0 ? info.markFrom : indentEnd;
     if (markStart > line.from) out.push({ from: line.from, to: markStart, kind: "hide", cls: "" });
     if (info.markFrom >= 0 && !info.ordered) {
-      const end = doc.sliceString(info.markTo, info.markTo + 1) === " " ? info.markTo + 1 : info.markTo;
+      const end =
+        doc.sliceString(info.markTo, info.markTo + 1) === " " ? info.markTo + 1 : info.markTo;
       out.push({ from: info.markFrom, to: end, kind: "widget", cls: "", widget: "bullet" });
     } else if (info.markFrom >= 0) {
-      const end = doc.sliceString(info.markTo, info.markTo + 1) === " " ? info.markTo + 1 : info.markTo;
+      const end =
+        doc.sliceString(info.markTo, info.markTo + 1) === " " ? info.markTo + 1 : info.markTo;
       out.push({ from: info.markFrom, to: end, kind: "mark", cls: "lp-num" });
     }
   }
@@ -259,7 +358,13 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
     } else if (p.to > p.from) {
       if (p.kind === "mark") out.push(Decoration.mark({ class: p.cls }).range(p.from, p.to));
       else if (p.kind === "hide") out.push(Decoration.replace({}).range(p.from, p.to));
-      else out.push(Decoration.replace({ widget: p.widget === "bullet" ? bulletWidget : sceneWidget }).range(p.from, p.to));
+      else
+        out.push(
+          Decoration.replace({ widget: p.widget === "bullet" ? bulletWidget : sceneWidget }).range(
+            p.from,
+            p.to,
+          ),
+        );
     }
   }
   return out;
