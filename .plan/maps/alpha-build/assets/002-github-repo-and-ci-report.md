@@ -28,3 +28,10 @@ Minor problems declined: 2 (floating action major tags `@v4`/`@v2` instead of co
 
 - `gh repo create --private` and the first push of `main` need the user's approval. Then: a real green run on `main` (Linux, Windows core, macOS core), the throwaway-branch red/green test, and the macOS minutes check after two main pushes.
 - Expect a red first Linux run to need fixes (WebKit gates and the tauri-driver smoke suite have never run on a full Ubuntu image).
+
+## Part 2: repo created, CI run (after the user said yes)
+
+9. **Repo and push.** User approved via the master. `gh repo create atendev/lazuli-studio --private` (the `--source .` form failed inside a worktree, so the remote was added by hand), `git push origin main` with no force. By: implementer, on the user's approval.
+10. **First run on `main`** (48465273506): green on the first try. Linux 8 min (WebKit gates and smoke suite ran, not skipped), Windows core 1m50s, macOS core 33s.
+11. **Red/green test.** Throwaway branch `throwaway/ci-red-green`: unformatted line failed `cargo fmt check`, the revert passed, core jobs skipped on the branch. Branch deleted on the remote and locally.
+12. **Minutes.** About 22 minute-equivalents per main push (8 + 10 + 4); about 90 main pushes a month on 2000 free minutes. Based on one push's job durations; the billing API needs the `user` token scope, not requested. Re-check on the billing page after a few more pushes. No ticket raised.
