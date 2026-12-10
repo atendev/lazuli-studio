@@ -1,0 +1,39 @@
+---
+type: task
+blocked_by: ["012", "013"]
+assets: []
+---
+
+## Question
+
+Build the React app shell, the window layout, theme and zoom, the start screen with its dialogs, and the About window.
+
+## Decisions used
+
+- [v0.1.0 feature scope](../../alpha-planning/tickets/007-v010-feature-scope.md): Window, Settings and theme, Help > About.
+- [Core architecture](../../alpha-planning/tickets/008-core-architecture.md): Parts (UI), `prefs_changed`, `project_open` failure kinds.
+- Design: `design-system/` (tokens, components, layout). Dark mode is a first-class mode, not an afterthought.
+
+## Screens
+
+These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. Design them first, light row on top and dark row below. If a visual choice is the user's, build a small HTML mock of the options, publish it as a private artifact and return QUESTIONS with the link, the options and a recommendation. When approved, set the row's status to `done` with its canvas file, then build.
+
+- App window, v0.1.0
+- Start screen
+- New project dialog
+- Open failed dialog
+- About dialog
+
+## Tests
+
+- Vitest browser (WebKit) component tests: the start screen lists recent Projects and shows New project and Open project; each `open failed` kind (`NotAProject`, `Damaged`, `FormatTooNew`) shows its own wording; the New project dialog refuses a blocked name with the hint and enables Create for a good one.
+- Theme: with `prefs.theme = System` the page follows `prefers-color-scheme`; Light and Dark override it; a `prefs_changed` event updates a second mounted window. Zoom changes the editor text size only and survives a reload.
+- Playwright (mocked IPC): start screen to New project to the empty app window shell.
+- A contrast check script runs the light and dark token pairs against 4.5:1 and fails below.
+
+## Done when
+
+- [ ] App window layout in React with the OS title bar kept: Binder column, breadcrumb strip, editor area, status bar. Panels are empty placeholders that the next tickets fill.
+- [ ] Start screen, New project dialog, Open failed dialog and the About window (a small Tauri window loading the React route `/about`, opened from Help > About Lazuli) are built from the approved designs.
+- [ ] Theme and zoom wiring from the View menu through `prefs_changed`.
+- [ ] **Done test:** from the start screen a user creates a Project in a temp folder, the window title shows its name, the empty shell appears in both themes, and an `open failed` dialog appears for a plain folder (Playwright with mocked IPC, plus a manual check in the built app).

@@ -1,0 +1,42 @@
+# Alpha build
+
+## Destination
+
+A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust core, a CodeMirror 6 live preview editor, the Binder, auto-save and outside-change handling, built and tested to the done list in the testing and release decision, with unsigned Linux packages in a private draft release.
+
+## Notes
+
+- This map turns the settled planning map ([alpha-planning](../alpha-planning/map.md)) into build tickets. Every decision is made there. A build ticket names the decision tickets and docs it builds from and does not reopen them. If a build ticket finds a decision wrong, stop and raise it instead of working around it.
+- Source pages: `docs/core-architecture.md`, `docs/project-format.md`, `docs/markdown-dialect.md`, `docs/v010-scope.md`, `docs/needed-screens.md`. The glossary is `CONTEXT.md`. The design system is `design-system/`.
+- Build order: foundations (001 to 003), core modules (004 to 011), desktop shell (012 to 014), UI (015 to 027), end to end and release (028 to 031). The frontier changes as tickets resolve; the order is only a guide.
+- Tickets that touch Rust work test-first (the `tdd` skill) on temp folders with proptest, insta and assert_cmd, run by cargo nextest. UI tickets ship their Vitest browser (WebKit) and mocked Playwright tests in the same commit. Fixtures live in the root `fixtures/` folder and are never written to by tests.
+- **Screens.** A UI ticket that has a `## Screens` section owns those rows of `docs/needed-screens.md` (the Build ticket column says which). It designs them first with a light version on top and a dark version below, takes any visual choice to the user through a private mock artifact, then marks the rows `done` and builds. Agents never use the user's real screen: GUI checks run on a virtual display (see the global rules) or from a localhost URL.
+- **Inputs from the planning map that are still open.** They are not in any ticket's `blocked_by`, because the tickets are in another map.
+  - [Dialect check in Obsidian](../alpha-planning/tickets/012-dialect-check-in-obsidian.md): not a blocker. Tickets 009 and 019 read `docs/markdown-dialect.md` again when they start and build to the corrected page if the check has an Answer. A disagreement found later becomes a follow-up ticket here. The footnote form `^[…]` and the emoji colours are the likeliest to change.
+  - [IME and spellcheck check](../alpha-planning/tickets/013-ime-and-spellcheck-check.md): a blocker for ticket 027 only. Do not claim 027 until that ticket has an Answer. Its result also feeds the manual checklist in ticket 030.
+- Ticket 002 asks the user before it creates the private GitHub repo. Until then, planning and build commits stay local. Ticket 031 asks before pushing the release tag.
+- Skills: `tdd` for core modules. Write user-facing text with unslop.
+
+## Decisions so far
+
+- [Alpha planning](../alpha-planning/map.md) — scope, format, dialect, engine, architecture, testing and release are decided; nothing is reopened here.
+- Map decisions made while charting (2026-12-10, no ticket):
+  - The CLI grows with the core. Each core ticket adds its `lazuli` commands and tests them with assert_cmd, so there is no separate CLI ticket.
+  - Image paste and `attachment_add` are not in v0.1.0 (the scope table does not list them). Project images already in the Project render. The `attachments` module and the `Research/Attachments/` writer come later.
+  - The blank template has empty label and status lists, which the format allows, because v0.1.0 has no inspector to use them.
+  - A Folder's own text is not editable in v0.1.0 (selecting a Folder shows an empty state), so the core never creates the Folder text file in this version.
+  - Formatting commands are keyboard shortcuts only (no toolbar and no Format menu in the scope).
+  - The About dialog is a small window that loads a React route, so its design can be built. Empty Trash is a native confirmation with designed wording.
+  - The UI resolves wikilinks from the Binder tree it holds, with the same rules as the core and a shared `fixtures/links/` parity test. Project images load through the Tauri asset protocol scoped to the open Project.
+
+## Not yet specified
+
+- Core word counter and its parity test with the UI counter. It arrives with the outline and targets, after v0.1.0.
+- Alpha cadence: how many `v0.1.0-alpha.N` builds the user wants before `v0.1.0`. Ticket 029 makes the first one possible; later ones are cut on request.
+- Whether the macOS and Windows 3-OS core run stays inside the free minutes (ticket 002 measures it and may raise a ticket).
+
+## Out of scope
+
+- The Scrivener importer (v0.2.0) and its screens. See the alpha-planning map's Not yet specified.
+- Image paste into a Document, the inspector, corkboard, outline, Scrivenings, split editor, command palette, settings window, project search and snapshot UI. They are listed as later in `docs/v010-scope.md` and `docs/needed-screens.md`.
+- Everything in the alpha-planning map's Out of scope: Obsidian integrations, writing `.scriv` projects, signed macOS and Windows releases, mobile apps.
