@@ -360,7 +360,7 @@ impl From<ParentDto> for Parent {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum OpenResultDto {
     /// This window now shows the Project.
-    Opened { view: ProjectViewDto },
+    Opened { view: Box<ProjectViewDto> },
     /// The Project opened in a window of its own.
     OpenedInNewWindow,
     /// The Project was already open; its window came forward.

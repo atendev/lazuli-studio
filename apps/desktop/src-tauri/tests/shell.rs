@@ -162,7 +162,7 @@ fn the_start_window_is_reused_and_titled_with_the_project_name() {
         .fake
         .calls()
         .contains(&Call::Update("main".into(), "Book".into())));
-    assert_eq!(r.shell.window_project("main"), Some(view));
+    assert_eq!(r.shell.window_project("main"), Some(*view));
 }
 
 #[test]

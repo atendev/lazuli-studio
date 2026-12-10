@@ -59,7 +59,7 @@ struct Inner {
 }
 
 enum Placed {
-    Here { view: ProjectViewDto },
+    Here { view: Box<ProjectViewDto> },
     Elsewhere,
     Focused,
 }
@@ -229,7 +229,9 @@ impl Shell {
             self.host.update_window(&label, &title, size);
             let here = caller == Some(label.as_str());
             return if here {
-                Placed::Here { view }
+                Placed::Here {
+                    view: Box::new(view),
+                }
             } else {
                 Placed::Elsewhere
             };
