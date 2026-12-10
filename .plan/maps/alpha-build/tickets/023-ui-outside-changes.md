@@ -38,12 +38,17 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 
 ## Handoff
 
-Branch `t3/ui-outside-changes`. Paused at the Screens gate: waiting for the user to pick option A or B of the File changed outside Lazuli dialog in `assets/023-screens-mock.html` (artifact https://claude.ai/artifact/3Eyr6pXdetUZcXLV6WFTNn). Council rounds used: 0.
+Branch `t3/ui-outside-changes`, council rounds used: 0, no code written yet. The user approved dialog layout A and the `docs/needed-screens.md` row is `done`.
 
-Findings so far (apps/desktop/src):
-- `editorController.ts` already has `setConflict`, `applyDiskText(text, hash)` (one diff change, out of history), a `conflict` flag that pauses auto-save, and a `Merged` branch that sets `conflict = true` when the writer typed during the save (replace with: save again against the new base). `Missing` from save currently becomes a failed save (`NotFound`).
-- `bindings.ts`: `documentResolve`, `documentRecreate`, `snapshotWrite(id, text, "Deleted")` exist; `SnapshotReasonDto` has no outside-conflict value because the core's `document_resolve` writes the loser snapshot itself. Events `documentChanged` and `documentMissing` exist but `fakeBindings.ts` lacks them and `documentResolve`, `documentRecreate`, `snapshotWrite`.
-- `ProjectWindow.tsx` builds the controller with `open`, `save`, `close`; `EmptyKind` in `EditorPane.tsx` has no missing state. `Modal.tsx` and `.dialog`, `.btns`, `.empty-state` styles exist.
-- Playwright mock: `tests/e2e/editor.spec.ts` pattern, `window.__lazuliEmit` pushes events.
+Read first: `.plan/maps/alpha-build/assets/023-design-notes.md` (full design, edit list, tests) and `apps/desktop/src/editorController.ts`.
 
-Plan: new files `outsideChange.ts` (state machine and IME or drag deferral), `OutsideChangeDialog.tsx`, `outsideChange.test.tsx`, `tests/e2e/outside.spec.ts`; small edits to `editorController.ts`, `ProjectWindow.tsx`, `EditorPane.tsx`, `fakeBindings.ts`, `docs/needed-screens.md` (row to `done`).
+Left, in order:
+1. `outsideChange.ts` (`OutsideChange`, `rebaseMerged`, `busyTracker`) with its Vitest tests.
+2. Small edits to `editorController.ts`, `Modal.tsx`, `fakeBindings.ts`, `styles.css`; new `OutsideChangeDialog.tsx`; small edits to `ProjectWindow.tsx`.
+3. Playwright `outside.spec.ts`, then `LAZULI_BROWSER=chromium bun run ci`.
+4. One bounded built-app attempt on an isolated KWin session (never kill a parent PID, never `pkill kwin`), else narrow the Done test and surface a task blocked by ticket 028.
+5. Council audit (single-mode), decision report `assets/023-ui-outside-changes-report.md`, PR to `wayfinder/alpha-build-master`, `## Answer`, Timing close.
+
+Slices that could become their own ticket: (a) the missing-Document state with Recreate file, (b) the conflict dialog and `resolve`, (c) the clean-reload and Merged-rebase behaviour. Order (c), (b), (a) is the natural build order.
+
+Open audit problems: none yet.
