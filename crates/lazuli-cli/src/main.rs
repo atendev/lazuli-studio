@@ -7,10 +7,13 @@ use lazuli_core::merge::{merge3, Merge};
 use lazuli_core::project::{OpenOutcome, Project, Registry};
 use lazuli_core::reconcile::ReconcileReport;
 use lazuli_core::snapshots::{SnapshotReason, Stored};
+use lazuli_core::watch::{watch, WatchMode, WatchOptions};
 use lazuli_core::CoreError;
+use lazuli_core::{Event, EventSink};
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
 
 #[derive(Parser)]
 #[command(name = "lazuli", version = lazuli_core::VERSION, about = "Drives the Lazuli core from the command line")]
@@ -57,6 +60,14 @@ enum Command {
     },
     /// Open a Project and print what changed on disk while Lazuli was closed.
     Reconcile { project: PathBuf },
+    /// Watch a Project and print a JSON line for each change made from outside, until stopped.
+    Watch {
+        project: PathBuf,
+        /// A Document to hold open (a path or `id:<ULID>`), so its edits and deletion print as
+        /// `document_changed` and `document_missing`.
+        #[arg(long)]
+        document: Option<String>,
+    },
     /// Move an Item to the Trash.
     Trash { project: PathBuf, item: String },
     /// Put an Item in the Trash back where it came from.
@@ -152,6 +163,9 @@ fn run(cli: &Cli) -> Result<u8, CoreError> {
             } else {
                 print!("{}", tree_text(&tree));
             }
+        }
+        Command::Watch { project, document } => {
+            watch_project(&registry, project, document.as_deref())?
         }
         Command::Reconcile { project } => {
             let project = open(&registry, project)?;
@@ -355,6 +369,64 @@ fn print_json<T: serde::Serialize>(value: &T) -> Result<(), CoreError> {
     })?;
     println!("{text}");
     Ok(())
+}
+
+/// Prints one JSON line per outside change until the process is stopped. Another process's saves are told
+/// from edits by the hash cache on disk, so `lazuli save` from a second shell prints nothing.
+fn watch_project(
+    registry: &Registry,
+    path: &std::path::Path,
+    document: Option<&str>,
+) -> Result<(), CoreError> {
+    let mut project = open(registry, path)?;
+    if let Some(spec) = document {
+        let id = project.resolve_item(spec)?;
+        project.document_open(&id)?;
+    }
+    let root = project.root().to_path_buf();
+    let project = Arc::new(Mutex::new(project));
+    let options = WatchOptions {
+        share_index: true,
+        on_report: Some(Arc::new(|report| {
+            let mut line = serde_json::json!({ "event": "outside_change" });
+            if let (Some(line), Ok(serde_json::Value::Object(fields))) =
+                (line.as_object_mut(), serde_json::to_value(report))
+            {
+                line.extend(fields);
+            }
+            print_line(&line);
+        })),
+        ..WatchOptions::default()
+    };
+    let handle = watch(project, Arc::new(PrintSink), options)?;
+    eprintln!(
+        "lazuli: watching {} ({})",
+        root.display(),
+        match handle.mode() {
+            WatchMode::Native => "native",
+            WatchMode::Poll => "polling",
+        }
+    );
+    loop {
+        std::thread::park();
+    }
+}
+
+/// Prints each event as one JSON line.
+struct PrintSink;
+
+impl EventSink for PrintSink {
+    fn emit(&self, event: Event) {
+        if let Ok(line) = serde_json::to_value(&event) {
+            print_line(&line);
+        }
+    }
+}
+
+fn print_line(line: &serde_json::Value) {
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{line}");
+    let _ = out.flush();
 }
 
 fn open(registry: &Registry, path: &std::path::Path) -> Result<Project, CoreError> {
