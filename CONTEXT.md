@@ -47,6 +47,14 @@ _Avoid_: tags
 Free notes about an Item, written beside its text rather than inside it. Hidden from Obsidian.
 _Avoid_: notes (alone), inspector notes. An Annotation is inside the text.
 
+**Snapshot**:
+A saved earlier version of a Document's text, kept beside the Project's Documents and hidden from Obsidian. In v0.1.0 Lazuli makes them only by itself, to keep the losing text of a conflict or a vanished Document.
+_Avoid_: backup, version
+
+**Outside change**:
+A change to a Project's files made by anything other than Lazuli while the Project is open, such as Obsidian, git or a sync tool.
+_Avoid_: external edit, conflict (a conflict is only an outside change that overlaps unsaved edits)
+
 **Manuscript**:
 The Binder section holding the text that becomes the finished work.
 _Avoid_: draft (Scrivener's name for it)
