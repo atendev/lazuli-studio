@@ -1,0 +1,128 @@
+import { EditorView } from "@codemirror/view";
+
+const ui = "var(--lz-font-ui)";
+const control = "26px";
+
+/** Design-system styling for the find card and the search highlights. Colours come from the tokens, so light and dark follow the theme. */
+export const findTheme = EditorView.theme({
+  "&.cm-editor .cm-panels.cm-panels-top": {
+    position: "absolute",
+    top: "8px",
+    right: "12px",
+    left: "auto",
+    width: "min(340px, calc(100% - 24px))",
+    zIndex: "300",
+    background: "var(--lz-bg-raised)",
+    color: "var(--lz-text-primary)",
+    border: "1px solid var(--lz-border-default)",
+    borderRadius: "var(--lz-radius-md)",
+    boxShadow: "var(--lz-shadow-md)",
+    fontFamily: ui,
+    fontSize: "var(--lz-text-sm)",
+  },
+  "&.cm-editor .cm-panels-top .lz-find": {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    padding: "8px",
+  },
+  ".lz-find-row": { display: "flex", alignItems: "center", gap: "4px" },
+  ".lz-find-row[hidden]": { display: "none" },
+  ".lz-find-replace-row": { paddingLeft: "30px" },
+  ".lz-find-field": {
+    flex: "1",
+    minWidth: "0",
+    display: "flex",
+    alignItems: "center",
+    height: control,
+    padding: "0 8px",
+    background: "var(--lz-bg-page)",
+    border: "1px solid var(--lz-border-strong)",
+    borderRadius: "var(--lz-radius-sm)",
+  },
+  ".lz-find-field:focus-within": {
+    borderColor: "var(--lz-accent)",
+    boxShadow: "0 0 0 1px var(--lz-accent)",
+  },
+  ".lz-find-field.lz-find-bad": {
+    borderColor: "var(--lz-danger)",
+    boxShadow: "none",
+  },
+  ".lz-find-input": {
+    flex: "1",
+    minWidth: "0",
+    height: "100%",
+    border: "0",
+    outline: "0",
+    padding: "0",
+    background: "transparent",
+    color: "var(--lz-text-primary)",
+    font: "inherit",
+  },
+  ".lz-find-input::placeholder": { color: "var(--lz-text-tertiary)" },
+  ".lz-find-count": {
+    flex: "none",
+    paddingLeft: "6px",
+    color: "var(--lz-text-tertiary)",
+    fontSize: "var(--lz-text-xs)",
+    whiteSpace: "nowrap",
+  },
+  ".lz-find-bad .lz-find-count": { color: "var(--lz-danger)" },
+  ".lz-find-btn, .lz-find-text-btn": {
+    height: control,
+    minWidth: control,
+    padding: "0 6px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: "1px solid transparent",
+    borderRadius: "var(--lz-radius-sm)",
+    background: "transparent",
+    color: "var(--lz-text-secondary)",
+    font: "500 var(--lz-text-sm) var(--lz-font-ui)",
+    cursor: "pointer",
+  },
+  ".lz-find-btn:hover, .lz-find-text-btn:hover": { background: "var(--lz-bg-hover)" },
+  ".lz-find-btn:focus-visible, .lz-find-text-btn:focus-visible": {
+    outline: "2px solid var(--lz-accent)",
+    outlineOffset: "1px",
+  },
+  ".lz-find-btn svg": {
+    width: "14px",
+    height: "14px",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.6",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  },
+  ".lz-find-chevron svg": { transition: "transform 120ms" },
+  ".lz-find-chevron-open svg": { transform: "rotate(90deg)" },
+  ".lz-find-case": { fontWeight: "600" },
+  ".lz-find-btn.lz-find-on": {
+    background: "var(--lz-accent-subtle)",
+    color: "var(--lz-accent-text)",
+    borderColor: "var(--lz-accent)",
+  },
+  ".lz-find-text-btn": {
+    border: "1px solid var(--lz-border-default)",
+    color: "var(--lz-text-primary)",
+  },
+  ".lz-find-text-btn.lz-find-primary": {
+    background: "var(--lz-accent)",
+    borderColor: "var(--lz-accent)",
+    color: "var(--lz-text-on-accent)",
+  },
+  ".lz-find-text-btn.lz-find-primary:hover": { background: "var(--lz-accent-hover)" },
+  ".cm-searchMatch": {
+    background: "var(--lz-highlight-search)",
+    borderRadius: "2px",
+  },
+  ".cm-searchMatch.cm-searchMatch-selected": {
+    background: "var(--lz-highlight-search)",
+    outline: "1px solid var(--lz-accent)",
+  },
+  "&.cm-editor .cm-content": {
+    paddingTop: "calc(var(--lz-space-7) + var(--lz-find-lift, 0px))",
+  },
+});

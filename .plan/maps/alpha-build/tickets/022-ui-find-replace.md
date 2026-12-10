@@ -31,3 +31,9 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 - [ ] The themed search panel exists in light and dark from the approved design.
 - [ ] **Done test:** the Playwright spec finds a word, replaces all, the save sent holds the replaced text, and undo restores the original in one step.
+
+## Answer
+
+Find and replace is built as a floating card (design B) on `@codemirror/search`: Ctrl/Cmd+F finds with the selection as the query, Ctrl/Cmd+H opens the replace row, F3 and Ctrl/Cmd+G step, Escape closes and refocuses the editor, and Edit > Find and Replace open the same card. Matching is literal with a match case toggle, counts up to 1000, and shows "No matches" with a danger border. The card never covers the current match. Replace and replace all are single undo steps and mark the Document edited so auto-save follows. Search runs on the document text, so matches inside hidden markers are found; ticket 018 must keep that and reveal the source when the selection touches a match. Done test: Playwright `tests/e2e/find.spec.ts` passes. Full local CI passes (395 Rust, 107 Vitest, 17 Playwright). Audit: single-mode, round 2 APPROVE 8. Report: `../assets/022-ui-find-replace-report.md`.
+
+Timing: wall 27m, active 16m, user 0s, wait 11m, blocked 0s | setup 19m, implement 30s, audit 6m (2 rounds) | tools 84 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 145k | cost $2.96 sonnet-5-5 + $0.01 haiku-5-5
