@@ -3,8 +3,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
-import { type DocumentApi, EditorController, SAVE_DELAY_MS } from "./editorController";
 import { EditorPane } from "./EditorPane";
+import { type DocumentApi, EditorController, SAVE_DELAY_MS } from "./editorController";
 import { countLabel } from "./findPanel";
 
 const MOD = /Mac/i.test(navigator.platform) ? "Meta" : "Control";
@@ -153,7 +153,9 @@ test("Escape closes the card and returns focus to the editor", async () => {
   await userEvent.keyboard("lantern");
   await userEvent.keyboard("{Escape}");
   expect(document.querySelector(".lz-find")).toBeNull();
-  expect(document.activeElement).toBe(page.getByRole("textbox", { name: "Document text" }).element());
+  expect(document.activeElement).toBe(
+    page.getByRole("textbox", { name: "Document text" }).element(),
+  );
 });
 
 test("Edit > Find and Edit > Replace open the same card", async () => {

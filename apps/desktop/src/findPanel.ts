@@ -1,5 +1,3 @@
-import { type Extension, type EditorState } from "@codemirror/state";
-import { EditorView, keymap, type Panel, type ViewUpdate } from "@codemirror/view";
 import {
   closeSearchPanel,
   findNext,
@@ -8,11 +6,13 @@ import {
   openSearchPanel,
   replaceAll,
   replaceNext,
-  search,
   SearchQuery,
+  search,
   searchPanelOpen,
   setSearchQuery,
 } from "@codemirror/search";
+import type { EditorState, Extension } from "@codemirror/state";
+import { type EditorView, keymap, type Panel, type ViewUpdate } from "@codemirror/view";
 import { findTheme } from "./findTheme";
 
 const COUNT_CAP = 1000;
@@ -68,7 +68,12 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function button(className: string, label: string, content: string, text = false): HTMLButtonElement {
+function button(
+  className: string,
+  label: string,
+  content: string,
+  text = false,
+): HTMLButtonElement {
   const node = el("button", className, { type: "button", "aria-label": label, title: label });
   if (text) node.textContent = content;
   else node.innerHTML = content;
@@ -231,7 +236,8 @@ class FindPanel implements Panel {
 
   private syncFields() {
     if (this.findInput.value !== this.query.search) this.findInput.value = this.query.search;
-    if (this.replaceInput.value !== this.query.replace) this.replaceInput.value = this.query.replace;
+    if (this.replaceInput.value !== this.query.replace)
+      this.replaceInput.value = this.query.replace;
     this.caseButton.setAttribute("aria-pressed", String(this.query.caseSensitive));
     this.caseButton.classList.toggle("lz-find-on", this.query.caseSensitive);
   }
@@ -271,6 +277,13 @@ class FindPanel implements Panel {
 function step(view: EditorView, direction: "next" | "previous") {
   (direction === "next" ? findNext : findPrevious)(view);
   clearOfCard(view);
+}
+
+function stepCommand(direction: "next" | "previous") {
+  return (view: EditorView) => {
+    step(view, direction);
+    return true;
+  };
 }
 
 /**
@@ -355,13 +368,13 @@ export function findExtensions(): Extension[] {
       },
       {
         key: "F3",
-        shift: (view) => (step(view, "previous"), true),
-        run: (view) => (step(view, "next"), true),
+        shift: stepCommand("previous"),
+        run: stepCommand("next"),
       },
       {
         key: "Mod-g",
-        shift: (view) => (step(view, "previous"), true),
-        run: (view) => (step(view, "next"), true),
+        shift: stepCommand("previous"),
+        run: stepCommand("next"),
         preventDefault: true,
       },
       {
