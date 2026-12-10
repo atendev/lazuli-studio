@@ -1,0 +1,88 @@
+/* Live preview, v0.1.0. Looks follow design-system/components.md, "Live preview, v0.1.0". */
+
+.cm-line.lp-h {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cm-line.lp-h1 {
+  font-size: 1.8em;
+}
+.cm-line.lp-h2 {
+  font-size: 1.45em;
+}
+.cm-line.lp-h3 {
+  font-size: 1.2em;
+}
+.cm-line.lp-h4,
+.cm-line.lp-h5,
+.cm-line.lp-h6 {
+  font-size: 1.05em;
+}
+.cm-line.lp-setext-rule {
+  font-family: var(--lz-font-mono);
+  font-size: 0.84em;
+  color: var(--lz-text-tertiary);
+}
+
+.cm-line.lp-quote {
+  border-left: 3px solid var(--lz-border-default);
+  padding-left: 14px;
+  color: var(--lz-text-secondary);
+}
+.cm-line.lp-quote-deep {
+  padding-left: calc(14px + (var(--lp-quote-depth, 1) - 1) * 17px);
+  box-shadow: inset 17px 0 0 -14px var(--lz-border-default);
+}
+
+.cm-line.lp-code {
+  background: var(--lz-bg-hover);
+  padding-left: 12px;
+  padding-right: 12px;
+  font-family: var(--lz-font-mono);
+  font-size: 0.84em;
+  color: var(--lz-text-primary);
+}
+.cm-line.lp-code-first {
+  padding-top: 8px;
+  border-top-left-radius: var(--lz-radius-sm);
+  border-top-right-radius: var(--lz-radius-sm);
+}
+.cm-line.lp-code-last {
+  padding-bottom: 8px;
+  border-bottom-left-radius: var(--lz-radius-sm);
+  border-bottom-right-radius: var(--lz-radius-sm);
+}
+.cm-line.lp-fence {
+  color: var(--lz-text-tertiary);
+}
+.lp-fence-hidden {
+  color: transparent;
+}
+
+.cm-line.lp-scene {
+  text-align: center;
+  letter-spacing: 0.9em;
+  color: var(--lz-text-tertiary);
+  padding-top: 0.6em;
+  padding-bottom: 0.6em;
+}
+.lp-scene-glyphs {
+  color: var(--lz-text-tertiary);
+}
+
+.cm-line.lp-li {
+  padding-left: calc((var(--lp-depth, 1) - 1) * 1.4em + var(--lp-hang, 1.4em));
+  text-indent: calc(-1 * var(--lp-hang, 1.4em));
+}
+.lp-bullet {
+  display: inline-block;
+  width: 1.4em;
+  text-indent: 0;
+  color: var(--lz-text-secondary);
+}
+.lp-num {
+  display: inline-block;
+  min-width: var(--lp-hang, 1.4em);
+  text-indent: 0;
+  color: var(--lz-text-secondary);
+}

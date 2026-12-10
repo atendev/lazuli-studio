@@ -1,6 +1,7 @@
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
+import { planDecorations } from "./decorations";
 import { lazuliMarkdown } from "./grammar";
 
 export function parseText(text: string, extra: Extension[] = []): { state: EditorState; tree: Tree } {
@@ -49,4 +50,13 @@ export function randomMarkdown(next: () => number, length: number): string {
   let out = "";
   for (let i = 0; i < length; i++) out += PIECES[Math.floor(next() * PIECES.length)];
   return out;
+}
+
+/** The plan for `text` with the cursor at `cursor` (default: the end), one `from-to kind class` string per piece. */
+export function planOf(text: string, cursor = text.length): string[] {
+  const { state } = parseText(text);
+  const withSel = state.update({ selection: { anchor: cursor } }).state;
+  return planDecorations(withSel, [{ from: 0, to: withSel.doc.length }]).map(
+    (p) => `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}`,
+  );
 }
