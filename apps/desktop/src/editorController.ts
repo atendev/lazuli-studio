@@ -3,6 +3,7 @@ import { EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { OpenedDto, SaveOutcomeDto } from "./bindings";
 import { findExtensions, openFind } from "./findPanel";
+import { livePreview } from "./livePreview";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -89,6 +90,7 @@ export class EditorController {
   ) {
     this.extensions = [
       history(),
+      ...livePreview(),
       EditorView.lineWrapping,
       ...findExtensions(),
       keymap.of([

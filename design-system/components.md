@@ -62,6 +62,9 @@ What renders and what shows as source is in `docs/markdown-dialect.md` under "Li
 - **Block quote.** A 3px `--lz-border-default` left rule, 14px inset, text in `--lz-text-secondary`. A callout looks the same, with its `[!type] title` line as source.
 - **Image.** A block under its line, no wider than the text column, `--lz-radius-sm`. It keeps its place when the cursor shows the source line above it.
 - **Frontmatter.** A "Properties" pill in 12px UI text, `--lz-text-secondary`, 1px `--lz-border-default` border, `--lz-radius-full`.
+- **Headings.** Manuscript serif at weight 600, line height 1.25. H1 1.8em, H2 1.45em, H3 1.2em, H4 to H6 1.05em. Approved 2026-12-10.
+- **Code.** Inline code is a chip: `--lz-font-mono` at 0.86em on `--lz-bg-hover` with a 3px radius and 1px 4px padding. A fenced block is a panel: `--lz-bg-hover` fill, `--lz-radius-sm`, 8px by 12px padding, mono at 0.84em in `--lz-text-primary`; the fence lines show as source while the cursor is inside.
+- **Properties open.** With the pill open the YAML shows as a source panel under it: `--lz-bg-hover` fill, mono at 0.82em in `--lz-text-secondary`.
 
 ## Corkboard card
 

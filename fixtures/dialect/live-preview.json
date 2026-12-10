@@ -1,0 +1,201 @@
+{
+  "about": "Each row: a rendered form, the text, the cursor (null = end of text) and the exact decoration plan the live preview produces, in `planOf` format (from-to kind class). Hand-written expectations; see docs/markdown-dialect.md.",
+  "rows": [
+    {
+      "form": "ATX heading",
+      "text": "# Title\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-h lp-h1",
+        "0-2 hide"
+      ]
+    },
+    {
+      "form": "ATX heading, cursor on it",
+      "text": "# Title\n\nend",
+      "cursor": 3,
+      "plan": [
+        "0-0 line lp-h lp-h1"
+      ]
+    },
+    {
+      "form": "setext heading",
+      "text": "Title\n=====\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-h lp-h1",
+        "6-6 line lp-setext-rule"
+      ]
+    },
+    {
+      "form": "bold",
+      "text": "a **b** c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-7 mark lp-strong",
+        "2-4 hide",
+        "5-7 hide"
+      ]
+    },
+    {
+      "form": "bold, cursor inside",
+      "text": "a **b** c\n\nend",
+      "cursor": 5,
+      "plan": [
+        "2-7 mark lp-strong"
+      ]
+    },
+    {
+      "form": "italic",
+      "text": "a *b* c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-5 mark lp-em",
+        "2-3 hide",
+        "4-5 hide"
+      ]
+    },
+    {
+      "form": "bold italic",
+      "text": "a ***b*** c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-9 mark lp-em",
+        "2-3 hide",
+        "8-9 hide",
+        "3-8 mark lp-strong",
+        "3-5 hide",
+        "6-8 hide"
+      ]
+    },
+    {
+      "form": "strikethrough",
+      "text": "a ~~b~~ c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-7 mark lp-strike",
+        "2-4 hide",
+        "5-7 hide"
+      ]
+    },
+    {
+      "form": "inline code",
+      "text": "a `b` c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-5 mark lp-icode",
+        "2-3 hide",
+        "4-5 hide"
+      ]
+    },
+    {
+      "form": "underline",
+      "text": "a <u>b</u> c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-10 mark lp-underline",
+        "2-5 hide",
+        "6-10 hide"
+      ]
+    },
+    {
+      "form": "block quote",
+      "text": "> q\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-quote",
+        "0-2 hide"
+      ]
+    },
+    {
+      "form": "fenced code",
+      "text": "```js\ncode\n```\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-code lp-code-first lp-fence",
+        "0-5 mark lp-fence-hidden",
+        "6-6 line lp-code",
+        "11-11 line lp-code lp-code-last lp-fence",
+        "11-14 mark lp-fence-hidden"
+      ]
+    },
+    {
+      "form": "bullet list, glyph off the cursor line",
+      "text": "- a\n  - b\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-li lp-li-first",
+        "0-2 widget bullet",
+        "4-4 line lp-li lp-li-first",
+        "4-6 hide",
+        "6-8 widget bullet"
+      ]
+    },
+    {
+      "form": "ordered list, numbers as written",
+      "text": "3. a\n4. b\n\nend",
+      "cursor": null,
+      "plan": [
+        "0-0 line lp-li lp-li-first",
+        "0-3 mark lp-num",
+        "5-5 line lp-li lp-li-first",
+        "5-8 mark lp-num"
+      ]
+    },
+    {
+      "form": "scene break",
+      "text": "a\n\n***\n\nend",
+      "cursor": null,
+      "plan": [
+        "3-3 line lp-scene",
+        "3-6 widget scene"
+      ]
+    },
+    {
+      "form": "external link",
+      "text": "a [t](https://x.org) c\n\nend",
+      "cursor": null,
+      "plan": [
+        "3-4 mark lp-link lp-link-ext",
+        "2-3 hide",
+        "4-20 hide"
+      ]
+    },
+    {
+      "form": "bare URL",
+      "text": "a https://x.org c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-15 mark lp-link lp-link-ext"
+      ]
+    },
+    {
+      "form": "reference link",
+      "text": "a [t][r] c\n\n[r]: https://x.org\n\nend",
+      "cursor": null,
+      "plan": [
+        "3-4 mark lp-link",
+        "2-3 hide",
+        "4-8 hide",
+        "12-30 mark lp-kept",
+        "12-30 mark lp-kept-mark"
+      ]
+    },
+    {
+      "form": "backslash escape",
+      "text": "a \\* c\n\nend",
+      "cursor": null,
+      "plan": [
+        "2-3 hide"
+      ]
+    },
+    {
+      "form": "hard break",
+      "text": "a  \nb\n\nend",
+      "cursor": null,
+      "plan": [
+        "1-4 mark lp-hardbreak"
+      ]
+    }
+  ]
+}
