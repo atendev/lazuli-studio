@@ -25,6 +25,7 @@ enum Call {
 struct Fake {
     calls: Mutex<Vec<Call>>,
     events: Mutex<Vec<(Target, Event)>>,
+    shell_events: Mutex<Vec<(Target, ShellEvent)>>,
     /// Where this stand-in for the UI answers `flush_request`; it always saves fine.
     board: OnceLock<Arc<FlushBoard>>,
 }
@@ -44,6 +45,9 @@ impl Fake {
     }
     fn events(&self) -> Vec<(Target, Event)> {
         self.events.lock().unwrap().clone()
+    }
+    fn shell_events(&self) -> Vec<(Target, ShellEvent)> {
+        self.shell_events.lock().unwrap().clone()
     }
 }
 
@@ -88,7 +92,9 @@ impl Outbox for Fake {
         }
         self.events.lock().unwrap().push((target, event));
     }
-    fn emit_shell(&self, _: Target, _: ShellEvent) {}
+    fn emit_shell(&self, target: Target, event: ShellEvent) {
+        self.shell_events.lock().unwrap().push((target, event));
+    }
 }
 
 struct Rig {
@@ -310,12 +316,47 @@ fn a_second_launch_with_a_new_path_opens_it_and_without_a_path_focuses() {
 }
 
 #[test]
-fn a_second_launch_that_cannot_open_is_reported() {
+fn a_second_launch_that_cannot_open_tells_the_start_window_once() {
     let r = rig();
     r.shell.launch(None);
+    let bad = r.work.path().join("not-a-project");
+    r.shell.second_launch(Some(bad.clone()));
+    let shown: Vec<_> = r
+        .fake
+        .shell_events()
+        .into_iter()
+        .filter_map(|(target, event)| match event {
+            ShellEvent::OpenFailed(failure) => Some((target, failure)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].0, Target::Window("main".to_string()));
+    assert_eq!(shown[0].1.path, bad.to_string_lossy());
+    assert_eq!(
+        r.fake.calls().last(),
+        Some(&Call::Focus("main".to_string()))
+    );
+    assert!(
+        r.shell.launch_report().is_empty(),
+        "a failure the window was told about is not left for a reload"
+    );
+}
+
+#[test]
+fn a_second_launch_that_cannot_open_opens_a_start_window_when_none_is_open() {
+    let r = rig();
+    let a = make_project(r.work.path(), "A");
+    r.shell.launch(Some(a));
     r.shell
         .second_launch(Some(r.work.path().join("not-a-project")));
-    assert_eq!(r.shell.launch_report().len(), 1);
+    assert_eq!(r.fake.creates(), vec!["project-1", "main"]);
+    assert_eq!(
+        r.shell.launch_report().len(),
+        1,
+        "the new window reads it on load"
+    );
+    assert!(r.shell.launch_report().is_empty());
 }
 
 #[test]
