@@ -42,22 +42,18 @@ From 013: the native Empty Trash confirmation uses placeholder wording. Replace 
 
 ## Handoff
 
-Branch `t3/ui-binder-016`, pushed. No PR yet. Audit round 0 (no council run). Council: Claude seat only (single-mode), Gemini and GPT are out of quota.
+Branch `t3/ui-binder-016-finish2` (pushed, from `8438402`). No PR yet. Audit round 0 (no council run). Council: Claude seat only (single-mode), Gemini and GPT are out of quota. Screens approved by the user earlier (icons as drawn, "+" header menu, inline rename hint, Empty Trash wording C); do not ask again. Do not read the `*-screens-mock.html` files.
 
-User approved the screens (mock `.plan/maps/alpha-build/assets/016-screens-mock.html`): icons as drawn (inline SVG, `file-question` for other files, no new dependency); Q2 option A (a "+" menu on the Manuscript and Research headers); Q3 option A (inline red hint under the row); Q4 wording C, button "Empty Trash".
-
-Done and pushed:
-- `docs/needed-screens.md` rows marked done.
-- Rust: `shell.rs` Empty Trash title, message and button replaced, and `tests/menu.rs` pins the message (menu tests pass).
-- `apps/desktop/src/binderModel.ts` (row kinds, `visibleRows`, `renameProblem`, `dropTarget`), `Icons.tsx`, `Binder.tsx` (tree, rename with hints, drag, menus, keys). Written but never type-checked, linted or run. `npx tsc` is not usable here; use `bun run` scripts (see `bun run ci`) after `bun install`.
+Done and pushed (tsc, Biome and `bun run test:browser` with `LAZULI_BROWSER=chromium` all pass, 71 tests):
+- Rust: `trash_empty_ask` (shell.rs, commands.rs, lib.rs), a test in `tests/menu.rs`, `bindings.ts` regenerated.
+- `Binder.tsx`, `binderModel.ts`, `Icons.tsx`, `ProjectWindow.tsx` (state, `binder_changed`, expanded and width restore, width drag and keys, `beforeBinderAction` and `onFailure` props), `App.tsx`, `styles.css`, `fakeBindings.ts`.
+- Tests: `binderModel.test.ts`, `Binder.test.tsx`.
+- Decisions to put in the report: a drop on the Trash trashes the Item with `item_trash` because the core refuses `item_move` into Trash; `item_move` gets the final index (a move down in one parent subtracts one); Enter on an invalid name keeps the field open; section rows carry `aria-label`; Escape closes menus; Biome a11y ignores on tree rows have reasons.
 
 Left, in order:
-1. Type-check and lint (Biome) the three new files and fix.
-2. Add a Rust command, for example `trash_empty_ask(window)`, that calls `host.confirm` with the `EMPTY_TRASH_*` constants and then `trash_empty`. Regenerate `bindings.ts` (the CI gate checks it). The Binder's `api.emptyTrash` calls it.
-3. Wire `Binder` into `ProjectWindow.tsx` (replace the placeholder column): hold the tree in state, replace it wholesale on the `binderChanged` event while keeping the selection and expanded set, restore the expanded set and `binderWidth` from `view.restore`, add the width drag (clamped, saved with `restoreStateSet`) and hide through `binderHidden`. Build the `BinderApi` from `commands` with a `beforeBinderAction` hook prop that defaults to a no-op (ticket 017 registers the flush). Show failures through the existing error path.
-4. Styles in `styles.css` (classes used: `.tree .brow .sec .sel .drop .dim .chev .ic .bt .plus .menu .ctx .rename .bad .hint .dropline`) from the mock, with a light and a dark check. Add the Binder commands to `fakeBindings.ts`.
-5. Tests from the ticket's Tests section: Vitest browser, Playwright with mocked IPC, plus unit tests for `binderModel.ts`.
-6. Built-app Done test: one bounded attempt on a virtual KWin, per 014's report, else narrow it and surface a task blocked by 028-end-to-end-suites.
-7. Run the local gates, the Claude-seat council audit (up to five rounds), the decision report at `assets/016-ui-binder-report.md`, the timing close, the `## Answer`, the PR against `wayfinder/alpha-build-master`, and DONE.
+1. Playwright e2e in `tests/e2e/binder.spec.ts`: add `emit` from `@tauri-apps/api/event` to `mock-entry.ts`, a stateful in-page mock (`mockIPC(cb, {shouldMockEvents:true})`, item_create/rename/move/trash/put_back, emit `binder-changed` with the whole tree). Cover add, rename, reorder, trash, put back, and a `binder_changed` that keeps the selection. Keep tests free of `mv`/`sed`/`cp`.
+2. Built-app Done test: one bounded attempt (about 25 calls), per `assets/014-ipc-document-and-events-report.md`; otherwise narrow it and surface a task blocked by 028-end-to-end-suites.
+3. Local gates: `cargo fmt --check; cargo clippy --workspace --all-targets -- -D warnings; cargo nextest run --workspace --no-fail-fast` (nextest is at `.tools/bin`), then `LAZULI_BROWSER=chromium bun run ci`. Check light and dark once (virtual display only).
+4. Claude-seat council audit (up to five rounds), the report `assets/016-ui-binder-report.md` (no unslop), `wf-time.py close`, `## Answer` in this ticket (delete this Handoff section), push, PR against `wayfinder/alpha-build-master`, link it, return DONE.
 
-Read first: this section, `Binder.tsx`, `binderModel.ts`, `ProjectWindow.tsx`, `App.tsx` lines 30 to 120.
+Read first: this section, `ProjectWindow.tsx`, `tests/e2e/mock.ts`, `tests/e2e/app.spec.ts` lines 1 to 30.
