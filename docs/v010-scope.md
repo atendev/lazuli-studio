@@ -24,6 +24,40 @@ Already settled before this ticket: native Projects only, New Project with one b
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
 - **Help**: About Lazuli.
 
+The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere). `menu: x` sends `menu { action: x }` to the focused window for the UI to handle; `rust` is handled by the desktop shell; `native` is the OS's own clipboard item. Items marked "project" are disabled while the focused window shows the start screen. A test checks the menu against this table.
+
+| Menu | Item | Shortcut | Handled by | Project |
+|---|---|---|---|---|
+| File | New Project | CmdOrCtrl+Alt+N | rust: new_project | |
+| File | Open Project | CmdOrCtrl+O | rust: open_project | |
+| File | Open Recent | | rust: open_recent | |
+| File | New Document | CmdOrCtrl+N | menu: new_document | project |
+| File | New Folder | CmdOrCtrl+Shift+N | menu: new_folder | project |
+| File | Save | CmdOrCtrl+S | menu: save | project |
+| File | Close Window | CmdOrCtrl+W | rust: close_window | |
+| File | Quit | CmdOrCtrl+Q | rust: quit | |
+| Edit | Undo | CmdOrCtrl+Z | menu: undo | project |
+| Edit | Redo | CmdOrCtrl+Shift+Z | menu: redo | project |
+| Edit | Cut | CmdOrCtrl+X | native | |
+| Edit | Copy | CmdOrCtrl+C | native | |
+| Edit | Paste | CmdOrCtrl+V | native | |
+| Edit | Find | CmdOrCtrl+F | menu: find | project |
+| Edit | Replace | CmdOrCtrl+H | menu: replace | project |
+| Edit | Rename | F2 | menu: rename | project |
+| Edit | Move to Trash | | menu: move_to_trash | project |
+| Edit | Empty Trash | | rust: empty_trash | project |
+| View | Focus mode | F11 | menu: focus_mode | project |
+| View | Hide Binder | CmdOrCtrl+\ | menu: hide_binder | project |
+| View | Theme > System | | rust: theme_system | |
+| View | Theme > Light | | rust: theme_light | |
+| View | Theme > Dark | | rust: theme_dark | |
+| View | Zoom in | CmdOrCtrl+= | rust: zoom_in | |
+| View | Zoom out | CmdOrCtrl+- | rust: zoom_out | |
+| View | Actual size | CmdOrCtrl+0 | rust: zoom_reset | |
+| Help | About Lazuli | | rust: about | |
+
+Move to Trash has no shortcut because Delete and Backspace belong to the editor.
+
 The core architecture ticket picked auto-save (`docs/core-architecture.md`). File also has **Save** (Ctrl+S), which saves at once. The close with unsaved changes prompt stays later. The file changed outside Lazuli dialog is v0.1.0.
 
 ## Binder

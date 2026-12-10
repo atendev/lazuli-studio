@@ -25,6 +25,16 @@ Build the native menu bar and the Rust-handled menu items.
 
 ## Done when
 
-- [ ] The menu bar matches the scope table, with the Edit and View items sending `menu { action }` for the UI to handle.
-- [ ] New Project and Open Project use native dialogs and then open a window; the New Project name dialog itself is a UI screen built in ticket 015.
-- [ ] **Done test:** on a virtual display, the app shows the menu bar items in the scope order (read through the AT-SPI tree or the window's menu model), and Theme > Dark flips `prefs.theme` in `state.json`.
+- [x] The menu bar matches the scope table, with the Edit and View items sending `menu { action }` for the UI to handle.
+- [x] New Project and Open Project use native dialogs and then open a window; the New Project name dialog itself is a UI screen built in ticket 015.
+- [x] **Done test:** on a virtual display, the app shows the menu bar items in the scope order (read through the AT-SPI tree or the window's menu model), and Theme > Dark flips `prefs.theme` in `state.json`.
+
+## Answer
+
+The native menu bar is built and runs. `menu.rs` holds the bar as a data table and `native_menu.rs` builds the Tauri menu from it. A Rust test parses the accelerator table in `docs/v010-scope.md` and checks every item, shortcut, action and Project-needed state against it. File, Edit, View and Help are in the scope order. The Edit and View items that the UI handles send `menu { action }`. New Project and Open Project use native dialogs (`tauri-plugin-dialog`): Open Project opens a window, and New Project sends `new_project_requested` to the UI, because the name dialog is built in ticket 015. Open Recent lists recents, and a missing Project sends `open_failed`, leaves the open list and stays in recents. Theme and Zoom write prefs, send `prefs_changed` to every window and survive a restart. Empty Trash confirms first (placeholder wording for ticket 016) and Cancel changes nothing. About calls a no-op `WindowHost::show_about` until ticket 015. A new `project_attached` event lets a reused start window load its Project. Move to Trash has no shortcut (Delete belongs to the editor) and Undo and Redo go through `menu` events for CodeMirror.
+
+Done test, on an isolated virtual KWin through the AT-SPI tree: the bar read File, Edit, View, Help with the items in scope order, and clicking Theme > Dark changed `prefs.theme` in `state.json` from `system` to `dark`. `bun run ci` passes (331 tests). Council: single seat (Gemini and GPT out of quota), round 3 APPROVE 9. Report: [013 decision report](../assets/013-native-menu-report.md).
+
+Surface for ticket 015: listen for `menu`, `new_project_requested`, `open_failed`, `project_attached` and `action_failed`, and build About and the New Project name dialog. Ticket 016 replaces the Empty Trash wording.
+
+Timing: wall 18m, active 18m, user 0s, wait 2s, blocked 0s | implement 15m, audit 2m (3 rounds), record 30s | tools 93 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $3.30 sonnet-5-5 + $0.02 haiku-5-5

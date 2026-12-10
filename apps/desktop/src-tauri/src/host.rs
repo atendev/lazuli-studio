@@ -1,11 +1,15 @@
 //! The Tauri side of the shell: real windows and real events.
 
-use crate::dto::{BinderDto, ThemeDto};
-use crate::shell::{Outbox, Target, WindowHost};
+use crate::dto::{BinderDto, CoreErrorDto, MenuActionDto, OpenFailureDto, ThemeDto};
+use crate::menu::MenuState;
+use crate::native_menu::MenuHandles;
+use crate::shell::{Outbox, ShellEvent, Target, WindowHost};
 use lazuli_core::Event;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::path::PathBuf;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_specta::Event as _;
 
 /// After any reconcile or binder action; the whole tree. Sent to the window that holds the Project.
@@ -19,6 +23,35 @@ pub struct BinderChanged {
 pub struct PrefsChanged {
     pub theme: ThemeDto,
     pub zoom: f64,
+}
+
+/// A menu item the UI handles. Sent to the focused window.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct MenuChosen {
+    pub action: MenuActionDto,
+}
+
+/// The writer picked a folder for a new Project; the UI asks for its name.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct NewProjectRequested {
+    pub parent_dir: String,
+}
+
+/// A Project chosen from the menu would not open.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct OpenFailed {
+    pub failure: OpenFailureDto,
+}
+
+/// The start screen's window now holds a Project.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ProjectAttached;
+
+/// A menu action failed.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ActionFailed {
+    pub error: CoreErrorDto,
 }
 
 /// The real windowing system and event bus.
@@ -66,6 +99,37 @@ impl WindowHost for TauriHost {
     fn exit(&self) {
         self.app.exit(0);
     }
+
+    fn pick_folder(&self, title: &str) -> Option<PathBuf> {
+        self.app
+            .dialog()
+            .file()
+            .set_title(title)
+            .blocking_pick_folder()
+            .and_then(|path| path.into_path().ok())
+    }
+
+    fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool {
+        self.app
+            .dialog()
+            .message(message)
+            .title(title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                ok_label.to_string(),
+                "Cancel".to_string(),
+            ))
+            .blocking_show()
+    }
+
+    fn refresh_menu(&self, state: &MenuState) {
+        let Some(handles) = self.app.try_state::<MenuHandles>() else {
+            return;
+        };
+        if let Err(err) = handles.apply(&self.app, state) {
+            eprintln!("could not update the menu: {err}");
+        }
+    }
 }
 
 fn theme_of(name: &str) -> ThemeDto {
@@ -88,8 +152,29 @@ impl Outbox for TauriHost {
                 zoom,
             }
             .emit(&self.app),
-            // The other events (document, menu, flush) arrive with the tickets that send them.
+            (Event::Menu { action }, Target::Window(label)) => MenuChosen {
+                action: action.into(),
+            }
+            .emit_to(&self.app, label),
+            // The other events (document, flush) arrive with the tickets that send them.
             _ => Ok(()),
+        };
+        if let Err(err) = sent {
+            eprintln!("could not send an event: {err}");
+        }
+    }
+
+    fn emit_shell(&self, target: Target, event: ShellEvent) {
+        let Target::Window(label) = target else {
+            return;
+        };
+        let sent = match event {
+            ShellEvent::NewProjectRequested { parent_dir } => {
+                NewProjectRequested { parent_dir }.emit_to(&self.app, label)
+            }
+            ShellEvent::OpenFailed(failure) => OpenFailed { failure }.emit_to(&self.app, label),
+            ShellEvent::ProjectAttached => ProjectAttached.emit_to(&self.app, label),
+            ShellEvent::ActionFailed { error } => ActionFailed { error }.emit_to(&self.app, label),
         };
         if let Err(err) = sent {
             eprintln!("could not send an event: {err}");

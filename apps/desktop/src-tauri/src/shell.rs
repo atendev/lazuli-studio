@@ -3,9 +3,10 @@
 //! [`Outbox`], and the integration tests use recording fakes.
 
 use crate::dto::{
-    BinderDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, ParentDto, PrefsDto,
-    ProjectViewDto, RestorePatchDto, ThemeDto,
+    BinderDto, CoreErrorDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, ParentDto,
+    PrefsDto, ProjectViewDto, RestorePatchDto, ThemeDto,
 };
+use crate::menu::{self, Handler, MenuState};
 use lazuli_core::app_state::AppState;
 use lazuli_core::binder::Trasher;
 use lazuli_core::project::{OpenOutcome, Project, Registry};
@@ -26,9 +27,23 @@ pub enum Target {
     All,
 }
 
+/// Events only the shell sends, beyond the core's six.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShellEvent {
+    /// New Project picked a folder; the UI asks for the name and calls `project_create`.
+    NewProjectRequested { parent_dir: String },
+    /// A Project chosen from the menu would not open; the UI shows the open failed dialog.
+    OpenFailed(OpenFailureDto),
+    /// The start screen's window now holds a Project; the UI loads it with `window_project`.
+    ProjectAttached,
+    /// A menu action failed after the shell started it.
+    ActionFailed { error: CoreErrorDto },
+}
+
 /// Where the shell sends events. The Tauri side forwards them to windows.
 pub trait Outbox: Send + Sync {
     fn emit(&self, target: Target, event: Event);
+    fn emit_shell(&self, target: Target, event: ShellEvent);
 }
 
 /// What the shell asks of the windowing system.
@@ -40,7 +55,23 @@ pub trait WindowHost: Send + Sync {
     fn focus(&self, label: &str);
     fn close(&self, label: &str);
     fn exit(&self);
+    /// A native folder picker. `None` when the writer cancels.
+    fn pick_folder(&self, title: &str) -> Option<PathBuf>;
+    /// A native yes/no question. `false` when the writer cancels.
+    fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool;
+    /// Makes the menu bar show `state`.
+    fn refresh_menu(&self, state: &MenuState);
+    /// Opens the About window (built with its screen in a later ticket).
+    fn show_about(&self) {}
 }
+
+/// The Empty Trash question. A placeholder until the Binder ticket designs the wording.
+pub const EMPTY_TRASH_TITLE: &str = "Empty Trash";
+pub const EMPTY_TRASH_MESSAGE: &str = "Empty the Trash? Its items move to your system trash.";
+pub const EMPTY_TRASH_OK: &str = "Empty Trash";
+
+/// How much Zoom in and Zoom out change the zoom factor.
+pub const ZOOM_STEP: f64 = 0.1;
 
 type Shared = Arc<Mutex<Project>>;
 
@@ -56,6 +87,8 @@ struct Inner {
     next: u32,
     quitting: bool,
     failures: Vec<OpenFailureDto>,
+    focused: Option<String>,
+    recents: Vec<String>,
 }
 
 enum Placed {
@@ -150,6 +183,7 @@ impl Shell {
         }
         self.host
             .create_window(START_LABEL, "Lazuli", Some(DEFAULT_SIZE));
+        self.sync_menu();
     }
 
     /// The Open results the last launch could not open. Reading them clears the list.
@@ -200,6 +234,12 @@ impl Shell {
     /// Puts an opened Project in a window: the start screen's if one is showing (the caller's first), else
     /// a new one.
     fn place(&self, project: Project, caller: Option<&str>) -> Placed {
+        let placed = self.place_in_window(project, caller);
+        self.sync_menu();
+        placed
+    }
+
+    fn place_in_window(&self, project: Project, caller: Option<&str>) -> Placed {
         let path = project.root().to_path_buf();
         let restore = lock(&self.state).restore_for(&path);
         let view = ProjectViewDto::from(&project.view(restore.clone()));
@@ -233,6 +273,8 @@ impl Shell {
                     view: Box::new(view),
                 }
             } else {
+                self.outbox
+                    .emit_shell(Target::Window(label), ShellEvent::ProjectAttached);
                 Placed::Elsewhere
             };
         }
@@ -271,6 +313,9 @@ impl Shell {
             let Some(entry) = inner.windows.remove(label) else {
                 return;
             };
+            if inner.focused.as_deref() == Some(label) {
+                inner.focused = None;
+            }
             let last = inner.windows.is_empty();
             if last {
                 inner.quitting = true;
@@ -289,6 +334,8 @@ impl Shell {
         drop(entry);
         if last {
             self.host.exit();
+        } else {
+            self.sync_menu();
         }
     }
 
@@ -343,6 +390,7 @@ impl Shell {
                 zoom: prefs.zoom,
             },
         );
+        self.sync_menu();
         Ok(dto)
     }
 
@@ -443,5 +491,157 @@ impl Shell {
             |p| p.trash_empty(trasher.as_ref()).map(crate::dto::to_u32),
             true,
         )
+    }
+}
+
+/// The menu bar: which window it acts on, what it shows and what its items do.
+impl Shell {
+    /// A window took focus. Menu items act on the focused window.
+    pub fn window_focused(&self, label: &str) {
+        {
+            let mut inner = lock(&self.inner);
+            if !inner.windows.contains_key(label) {
+                return;
+            }
+            inner.focused = Some(label.to_string());
+        }
+        self.sync_menu();
+    }
+
+    /// The focused window, or the first one when no focus event has arrived yet.
+    fn focused_window(&self) -> Option<String> {
+        let inner = lock(&self.inner);
+        inner
+            .focused
+            .clone()
+            .filter(|l| inner.windows.contains_key(l))
+            .or_else(|| inner.windows.keys().next().cloned())
+    }
+
+    /// What the menu bar shows for the focused window.
+    pub fn menu_state(&self) -> MenuState {
+        let has_project = self
+            .focused_window()
+            .is_some_and(|w| self.bound(&w).is_ok());
+        let (theme, recents) = {
+            let state = lock(&self.state);
+            let recents: Vec<String> = state
+                .recent_projects()
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect();
+            (ThemeDto::from(state.prefs_get().theme), recents)
+        };
+        MenuState {
+            has_project,
+            theme,
+            recents: menu::recent_entries(&recents),
+        }
+    }
+
+    /// Pushes the current menu state to the window host.
+    fn sync_menu(&self) {
+        let state = self.menu_state();
+        lock(&self.inner).recents = state.recents.iter().map(|r| r.path.clone()).collect();
+        self.host.refresh_menu(&state);
+    }
+
+    /// Runs the menu item with this id on the focused window. A disabled item does nothing.
+    pub fn menu_invoke(&self, id: &str) {
+        let Some(window) = self.focused_window() else {
+            return;
+        };
+        let target = Target::Window(window.clone());
+        if let Some(index) = menu::recent_index(id) {
+            let path = lock(&self.inner).recents.get(index).cloned();
+            if let Some(path) = path {
+                self.open_from_menu(&PathBuf::from(path), &window);
+            }
+            return;
+        }
+        let Some(item) = menu::find(id) else {
+            return;
+        };
+        if item.needs_project && self.bound(&window).is_err() {
+            return;
+        }
+        match item.handler {
+            Handler::Ui(action) => self.outbox.emit(target, Event::Menu { action }),
+            Handler::NewProject => {
+                if let Some(dir) = self.host.pick_folder("Choose where to make the Project") {
+                    self.outbox.emit_shell(
+                        target,
+                        ShellEvent::NewProjectRequested {
+                            parent_dir: dir.to_string_lossy().into_owned(),
+                        },
+                    );
+                }
+            }
+            Handler::OpenProject => {
+                if let Some(dir) = self.host.pick_folder("Open Project") {
+                    self.open_from_menu(&dir, &window);
+                }
+            }
+            Handler::CloseWindow => self.project_close(&window),
+            Handler::Quit => self.quit(),
+            Handler::Theme(theme) => self.menu_prefs(&target, Some(theme), None),
+            Handler::ZoomIn => self.menu_zoom(&target, |z| z + ZOOM_STEP),
+            Handler::ZoomOut => self.menu_zoom(&target, |z| z - ZOOM_STEP),
+            Handler::ZoomReset => self.menu_zoom(&target, |_| 1.0),
+            Handler::EmptyTrash => {
+                if self
+                    .host
+                    .confirm(EMPTY_TRASH_TITLE, EMPTY_TRASH_MESSAGE, EMPTY_TRASH_OK)
+                {
+                    if let Err(error) = self.trash_empty(&window) {
+                        self.outbox.emit_shell(
+                            target,
+                            ShellEvent::ActionFailed {
+                                error: error.into(),
+                            },
+                        );
+                    }
+                }
+            }
+            Handler::About => self.host.show_about(),
+            Handler::Native(_) => {}
+        }
+    }
+
+    fn menu_zoom(&self, target: &Target, change: impl FnOnce(f64) -> f64) {
+        let zoom = lock(&self.state).prefs_get().zoom;
+        let next = (change(zoom) * 100.0).round() / 100.0;
+        self.menu_prefs(target, None, Some(next));
+    }
+
+    fn menu_prefs(&self, target: &Target, theme: Option<ThemeDto>, zoom: Option<f64>) {
+        if let Err(error) = self.prefs_set(theme, zoom) {
+            self.outbox.emit_shell(
+                target.clone(),
+                ShellEvent::ActionFailed {
+                    error: error.into(),
+                },
+            );
+        }
+    }
+
+    /// Opens a Project the writer picked from the menu. A failure goes to the window that asked, and the
+    /// path leaves the open list like a failed launch reopen.
+    fn open_from_menu(&self, path: &Path, window: &str) {
+        match self.registry.open(path) {
+            Ok(outcome) => {
+                self.place_outcome(outcome, None);
+            }
+            Err(error) => {
+                let _ = lock(&self.state).note_closed(path);
+                self.outbox.emit_shell(
+                    Target::Window(window.to_string()),
+                    ShellEvent::OpenFailed(OpenFailureDto {
+                        path: path.to_string_lossy().into_owned(),
+                        error: error.into(),
+                    }),
+                );
+            }
+        }
     }
 }
