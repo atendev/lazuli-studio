@@ -78,13 +78,13 @@ fn is_temp_name(name: &str) -> bool {
 }
 
 #[cfg(unix)]
-fn sync_dir(dir: &Path) -> Result<(), CoreError> {
+pub(crate) fn sync_dir(dir: &Path) -> Result<(), CoreError> {
     fs::File::open(dir)?.sync_all()?;
     Ok(())
 }
 
 /// Windows can't open a folder to sync it; the rename is durable there once the file is.
 #[cfg(not(unix))]
-fn sync_dir(_dir: &Path) -> Result<(), CoreError> {
+pub(crate) fn sync_dir(_dir: &Path) -> Result<(), CoreError> {
     Ok(())
 }
