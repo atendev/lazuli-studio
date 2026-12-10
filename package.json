@@ -1,0 +1,14 @@
+{
+  "name": "lazuli-studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "tauri": "bun run --cwd apps/desktop tauri",
+    "ci": "bun run scripts/ci.ts",
+    "test:scripts": "bun test scripts"
+  }
+}

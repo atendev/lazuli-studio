@@ -29,3 +29,10 @@ tmp/
 # OS
 .DS_Store
 Thumbs.db
+
+# Test output and local tools
+test-results/
+playwright-report/
+.playwright/
+.tools/
+apps/desktop/src-tauri/gen/

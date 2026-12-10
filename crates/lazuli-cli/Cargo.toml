@@ -1,0 +1,18 @@
+[package]
+name = "lazuli-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The lazuli command line: drives the core."
+
+[[bin]]
+name = "lazuli"
+path = "src/main.rs"
+
+[dependencies]
+lazuli-core = { path = "../lazuli-core" }
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"

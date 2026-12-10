@@ -1,0 +1,16 @@
+//! Lazuli core. Owns every disk read and write for a Project and has no Tauri dependency.
+
+/// The core's version, the same as the workspace version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_is_a_semver_triplet() {
+        let parts: Vec<&str> = VERSION.split('.').collect();
+        assert_eq!(parts.len(), 3);
+        assert!(parts.iter().all(|p| p.parse::<u64>().is_ok()));
+    }
+}

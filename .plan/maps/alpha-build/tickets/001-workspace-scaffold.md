@@ -34,3 +34,17 @@ Create the Cargo workspace, the Tauri 2 desktop shell and the React app so that 
 ## Notes
 
 The `.gitignore` already exists. The prototype in `.plan/maps/alpha-planning/assets/002-editor-prototype/` is a reference for the Tauri and bun wiring, not code to copy wholesale.
+
+## Handoff
+
+Branch `t3/alpha-build-workspace-scaffold`; the `wip:` commit holds all work (SHA via `git log -1`). Last audit round: 0 (council not run yet).
+
+**Done:** Cargo workspace (`lazuli-core`, `lazuli-cli`, `apps/desktop/src-tauri`), `rust-toolchain.toml` 1.98.0, tauri-specta pinned `=2.0.0-rc.30` (specta `=2.0.0-rc.29`, specta-typescript `=0.0.16`), typed `app_version` command with generated `apps/desktop/src/bindings.ts`, React/Vite app, icons from `design-system/logo/app-icon`, `scripts/ci.ts` (all gates in order), `scripts/bump-version` with bun test, `wizard.sh`, `fixtures/README.md`, `CHANGELOG.md`, README pointer, biome.json. Placeholder tests: core unit, assert_cmd, Vitest browser, Playwright with real `mockIPC` via `addInitScript`, wdio smoke.
+**Verified here:** `LAZULI_BROWSER=chromium bun run ci` passes (smoke skipped with notice, no Xvfb/WebKitWebDriver/tauri-driver). `tauri dev` opened the window on an isolated virtual KWin and showed "Version 0.0.0" over typed IPC.
+**Known gap:** Playwright WebKit cannot run on this Arch host (needs Ubuntu libicu74, libxml2.so.2, libjxl 0.8, libbacktrace). Plain `bun run ci` stops at the Vitest WebKit gate here. Smoke suite is unrun (wdio 9.33.1 pinned; tauri-driver not installed). Say both in the report; the master's CI on Ubuntu runs them.
+**Left, in order:**
+1. Run `council-audit` (round 1) on the diff against Done when. Check: wdio config `tauri:options` and `tauri-driver` use are right, `scripts/ci.ts` stays on `.tools/bin` PATH for nextest (`.tools/` is gitignored; download nextest from get.nexte.st), Cargo bundle config.
+2. Fix problems, loop to APPROVE (max 5 rounds).
+3. Write decision report to `.plan/maps/alpha-build/assets/001-workspace-scaffold-report.md` (skip unslop).
+4. Run the Timing close, write `## Answer`, delete this Handoff section, commit. No push (no remote).
+**Read first:** `scripts/ci.ts`, `apps/desktop/wdio.conf.ts`, `apps/desktop/src-tauri/src/lib.rs`, `apps/desktop/vitest.config.ts`.
