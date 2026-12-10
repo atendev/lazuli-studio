@@ -156,14 +156,12 @@ class FindPanel implements Panel {
   }
 
   mount() {
-    this.view.dom.classList.add("lz-find-open");
     this.setReplaceShown(replaceShown.get(this.view) ?? false);
     this.findInput.select();
     this.view.requestMeasure();
   }
 
   destroy() {
-    this.view.dom.classList.remove("lz-find-open");
     this.view.dom.style.removeProperty(LIFT_VAR);
     panels.delete(this.view);
   }

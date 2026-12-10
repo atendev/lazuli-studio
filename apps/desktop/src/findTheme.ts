@@ -122,7 +122,7 @@ export const findTheme = EditorView.theme({
     background: "var(--lz-highlight-search)",
     outline: "1px solid var(--lz-accent)",
   },
-  "&.lz-find-open .cm-content": {
+  "&.cm-editor .cm-content": {
     paddingTop: "calc(var(--lz-space-7) + var(--lz-find-lift, 0px))",
   },
 });
