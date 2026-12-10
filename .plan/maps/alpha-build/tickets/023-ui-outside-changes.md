@@ -36,17 +36,14 @@ The missing-Document empty state with its Recreate file action is part of the Ed
 - [ ] The dialog, the missing-Document state and the reload behaviour are built from the approved designs.
 - [ ] **Done test:** in the built app with a real Project, editing the open Document in another editor reloads silently; an overlapping edit shows the dialog; each choice leaves the chosen text on disk and a snapshot of the other in `.lazuli/snapshots/`.
 
-## Handoff
+## Answer
 
-Branch `t3/ui-outside-changes-1` (new, from `ce7ef4a`), council rounds used: 0. Layout A approved, screens row `done`.
+Built: the File changed outside Lazuli dialog (layout A), the `Changed outside Lazuli` save state, `document_resolve` with the last shown disk hash for both choices, the missing-Document pane with Recreate file, and the `document_changed` and `document_missing` listeners. Logic lives in `apps/desktop/src/outsideChange.ts`; the UI in `OutsideChangeDialog.tsx`.
 
-Done and pushed (slice 1, commit `7a37bc0` and the next wiring commit): `apps/desktop/src/outsideChange.ts` (`OutsideChange`, `rebaseMerged`, `BusyTracker`, `diffChange` moved here), `outsideChange.test.tsx` (8 tests), small edits to `editorController.ts` (`outside` instance, `sent` changes, Merged now rebases instead of raising a conflict, `edit()` works with no view), `OutsideChangeDialog.tsx` (only `useOutsideEvents` so far), `fakeBindings.ts` events. All 198 Vitest tests, tsc and biome pass (`LAZULI_BROWSER=chromium`).
+- A `Merged` save rebases the text typed during the save over the merged text instead of saving again (the core keeps one base, so a second save would overwrite the outside edits).
+- A dirty editor on `document_missing` keeps its text, sends `snapshot_write(id, text, Deleted)` once, and Recreate file saves that text to the recreated file.
+- Tests: 210 Vitest (11 new), 21 Playwright (4 new in `tests/e2e/outside.spec.ts`), 407 Rust.
+- Built-app Done test narrowed to Rust, Vitest and Playwright proof (xdotool cannot drive the built app; no tauri-driver). A task blocked by ticket 028 carries the check.
+- Audit: Claude seat only, 2 rounds, APPROVE 8 and 8. Report: `assets/023-ui-outside-changes-report.md`.
 
-Left, in order (design in `assets/023-design-notes.md`):
-1. Slice 2, conflict dialog: `DocumentApi` gains `resolve`, `recreate`, `snapshot`; `OutsideChange` gets `conflict`, `openConflict`, `resolve(choice)`, `outsideError`; replace `setConflict` and the `conflict` boolean in the controller (a `Conflict` save result and `Conflict` resolve answer call it); `Modal.tsx` `[data-autofocus]`; the dialog component (layout A text in the mock, Keep mine primary and focused, Escape closes nothing); `fakeBindings` `documentResolve`, `documentRecreate`, `snapshotWrite`; Vitest.
-2. Slice 3, missing Document: `markMissing`, `recreate`, the `MissingDocument` pane with Recreate file, `isEditing` false when missing, `useOutsideEvents` also listens to `documentMissing`; Vitest.
-3. Playwright `tests/e2e/outside.spec.ts`, then `LAZULI_BROWSER=chromium bun run ci`.
-4. One bounded built-app attempt, else narrow the Done test and surface a task blocked by ticket 028.
-5. Council audit (single-mode), report `assets/023-ui-outside-changes-report.md`, `## Answer`, Timing close.
-
-Slices 2 and 3 could each be their own ticket. Open audit problems: none.
+Timing: wall 1h29m, active 22m, user 0s, wait 1h06m, blocked 0s | setup 36s, implement 1h25m, audit 1m (2 rounds) | tools 115 (5 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 166k | cost $5.08 sonnet-5-5 + $0.02 haiku-5-5

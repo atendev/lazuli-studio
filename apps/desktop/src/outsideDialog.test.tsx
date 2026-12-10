@@ -221,3 +221,28 @@ test("the file coming back clears the missing state and reloads a clean editor",
   await vi.waitFor(() => expect(controller.getSnapshot().missing).toBe(false));
   await vi.waitFor(() => expect(controller.text()).toBe("alpha is back"));
 });
+
+test("a resolve that finishes after the Document was reset leaves a newer resolve running", async () => {
+  const { api, controller } = setup();
+  await conflicted(api, controller);
+  const late: Array<(o: { result: "Resolved"; text: string; hash: string }) => void> = [];
+  api.resolve.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        late.push(resolve);
+      }),
+  );
+  const first = controller.outside.resolve("KeepMine");
+  expect(controller.outside.working).toBe(true);
+  controller.outside.reset();
+  controller.outside.openConflict("alpha again", "h-d5");
+  const second = controller.outside.resolve("KeepMine");
+  late[0]?.({ result: "Resolved", text: "alpha!", hash: "h-late" });
+  await first;
+  expect(controller.outside.working).toBe(true);
+  expect(controller.outside.conflict).not.toBeNull();
+  late[1]?.({ result: "Resolved", text: "alpha!", hash: "h-kept" });
+  await second;
+  expect(controller.outside.working).toBe(false);
+  expect(controller.outside.conflict).toBeNull();
+});

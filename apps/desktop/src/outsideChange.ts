@@ -123,6 +123,8 @@ export class OutsideChange {
   private resolving = false;
   private recreating = false;
   private snapshotted = false;
+  /** Bumped when the open Document changes, so a call still running for the old one stands down. */
+  private epoch = 0;
   /** Set while the File changed outside Lazuli dialog is open. There is never more than one. */
   conflict: ConflictState | null = null;
   /** True while the open Document's file is gone. */
@@ -182,11 +184,13 @@ export class OutsideChange {
     if (!shown || !id || this.resolving) return;
     this.resolving = true;
     this.error = null;
+    const epoch = this.epoch;
     this.host.publish();
     let outcome: ResolveOutcomeDto;
     try {
       outcome = await this.api.resolve(id, shown.diskHash, this.host.text(), choice);
     } catch (error) {
+      if (epoch !== this.epoch) return;
       this.resolving = false;
       if (this.host.currentId() === id) {
         this.error = error;
@@ -194,6 +198,7 @@ export class OutsideChange {
       }
       return;
     }
+    if (epoch !== this.epoch) return;
     this.resolving = false;
     if (this.host.currentId() !== id) return;
     switch (outcome.result) {
@@ -239,11 +244,13 @@ export class OutsideChange {
     if (!id || !this.missing || this.recreating) return;
     this.recreating = true;
     this.error = null;
+    const epoch = this.epoch;
     this.host.publish();
     let opened: OpenedDto;
     try {
       opened = await this.api.recreate(id);
     } catch (error) {
+      if (epoch !== this.epoch) return;
       this.recreating = false;
       if (this.host.currentId() === id) {
         this.error = error;
@@ -251,6 +258,7 @@ export class OutsideChange {
       }
       return;
     }
+    if (epoch !== this.epoch) return;
     this.recreating = false;
     if (this.host.currentId() !== id) return;
     const dirty = this.host.isDirty();
@@ -283,6 +291,7 @@ export class OutsideChange {
 
   /** The open Document changed: nothing waiting, open or missing belongs to the new one. */
   reset() {
+    this.epoch++;
     this.waiting = null;
     this.conflict = null;
     this.resolving = false;
