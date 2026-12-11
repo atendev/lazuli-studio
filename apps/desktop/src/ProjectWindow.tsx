@@ -10,7 +10,7 @@ import {
   pathOf,
   titleOf,
 } from "./binderModel";
-import { type BinderDto, commands, events, type ProjectViewDto } from "./bindings";
+import { type BinderDto, commands, events, type NodeDto, type ProjectViewDto } from "./bindings";
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
 import { useFocusMode } from "./focusMode";
@@ -88,7 +88,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
 
   useEvent(events.binderChanged, ({ tree: next }) => {
     setTree(next);
-    setSelectedId((current) => (current && findNode(next, current) ? current : null));
+    // The core sends document_missing, then the tree without that Document (it moved to `missing`).
+    // The selection stays so the missing pane and the typed text survive until Recreate file.
+    const keepMissing = (id: string) =>
+      controller.getSnapshot().missing && next.missing.some((item) => item.id === id);
+    setSelectedId((current) =>
+      current && (findNode(next, current) || keepMissing(current)) ? current : null,
+    );
     setExpanded((current) => {
       const live = new Set(folderIds(next));
       const kept = [...current].filter((id) => live.has(id));
@@ -96,7 +102,17 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     });
   });
 
-  const selected = selectedId ? findNode(tree, selectedId) : null;
+  const live = selectedId ? findNode(tree, selectedId) : null;
+  // The last live node of a selected Document that has since moved to `missing`.
+  const lastLive = useRef<NodeDto | null>(null);
+  if (live) lastLive.current = live;
+  const selected =
+    live ??
+    (selectedId &&
+    lastLive.current?.id === selectedId &&
+    tree.missing.some((m) => m.id === selectedId)
+      ? lastLive.current
+      : null);
   const selectedKind = selected ? kindOf(selected) : null;
   const { afterShow, restoredFailed, saveState } = useRestoreState({
     controller,

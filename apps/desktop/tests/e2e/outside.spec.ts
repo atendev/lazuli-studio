@@ -170,3 +170,44 @@ test("a missing Document keeps the typed text, snapshots it and Recreate file wr
     text: "The lantern swung. Mine.",
   });
 });
+
+test("the core's binder-changed after document-missing keeps the missing pane and the typed text", async ({
+  page,
+}) => {
+  const { box } = await conflict(page);
+  await emit(page, "document-missing", { id: "doc1" });
+  await expect(page.getByRole("button", { name: "Recreate file" })).toBeVisible();
+
+  // The core follows document_missing with the reconciled tree: the Document left the Manuscript
+  // list and joined `missing`.
+  await emit(page, "binder-changed", {
+    tree: {
+      manuscript: [],
+      research: [],
+      trash: [],
+      missing: [{ id: "doc1", path: "Manuscript/Chapter 3.md", parent: "manuscript", index: 0 }],
+    },
+  });
+  await expect(page.getByRole("treeitem", { name: "Chapter 3", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Recreate file" })).toBeVisible();
+  await expect(page.getByText("Chapter 3.md is missing")).toBeVisible();
+  expect(await calls(page, "document_close")).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Recreate file" }).click();
+  expect(await calls(page, "document_recreate")).toHaveLength(1);
+  // The file is back, so the core reconciles it into the tree under the same id.
+  await emit(page, "binder-changed", {
+    tree: {
+      manuscript: [{ id: "doc1", name: "Chapter 3.md", children: null }],
+      research: [],
+      trash: [],
+      missing: [],
+    },
+  });
+  await expect(box).toContainText("The lantern swung. Mine.");
+  await expect(page.getByRole("button", { name: "Recreate file" })).toHaveCount(0);
+  await expect(page.getByRole("treeitem", { name: "Chapter 3", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
