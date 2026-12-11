@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser } from "@wdio/globals";
 import { chapter } from "./chapter";
-import { innerSize, scrollTo, scrollTop } from "./previewPage";
+import { innerSize, scrollTo, scrollTop, settledScrollTop } from "./previewPage";
 import { findOwnProcess, hasExited } from "./proc";
 import {
   buildProject,
@@ -121,7 +121,11 @@ describe("window state comes back after a restart in the built app", () => {
       await $('[aria-label="Document text"]').click();
       await browser.keys(["Control", "Home"]);
       for (let page = 0; page < 3; page++) await browser.keys(["PageDown"]);
-      const scrolled = await browser.execute(scrollTo, (await browser.execute(scrollTop)) + 300);
+      // The page-downs scroll in CodeMirror's next measure, so wait for them to finish, scroll on,
+      // and wait again: the saved offset is then the one the editor holds.
+      const paged = (await browser.executeAsync(settledScrollTop, 3)) as number;
+      await browser.execute(scrollTo, paged + 300);
+      const scrolled = (await browser.executeAsync(settledScrollTop, 3)) as number;
       assert.ok(scrolled > 300, `the editor scrolled (${scrolled})`);
 
       await browser.setWindowSize(plan.size.width, plan.size.height);
