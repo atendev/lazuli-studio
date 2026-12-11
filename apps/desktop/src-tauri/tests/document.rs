@@ -415,6 +415,7 @@ fn a_read_only_project_fails_the_save_and_close_anyway_leaves_a_rescue_snapshot(
     let probe = file.parent().unwrap().join("probe");
     if std::fs::write(&probe, "x").is_ok() {
         lock_project(&root, &file, &id, 0o755);
+        eprintln!("skipped: this process ignores folder permissions (root)");
         return;
     }
 
