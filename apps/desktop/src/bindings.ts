@@ -26,6 +26,8 @@ export const commands = {
 	prefsGet: (options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_get", undefined, options),
 	/** Changes the theme or zoom for every window. */
 	prefsSet: (theme: ThemeDto | null, zoom: number | null, options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_set", { theme, zoom }, options),
+	/** Enters or leaves focus mode: full screen, with the menu bar hidden where the platform has one in the window. */
+	focusModeSet: (on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("focus_mode_set", { on }, options),
 	/** Saves what this Project remembers between runs. */
 	restoreStateSet: (patch: RestorePatchDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("restore_state_set", { patch }, options),
 	binderGet: (options?: InvokeOptions) => __TAURI_INVOKE<BinderDto>("binder_get", undefined, options),

@@ -369,6 +369,24 @@ code {
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-text-secondary);
 }
+.focus-footer {
+  height: var(--lz-focus-footer-height, 32px);
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--lz-text-tertiary);
+  background: var(--lz-bg-page);
+}
+.focus-hint {
+  transition: opacity var(--lz-focus-hint-fade, 400ms) var(--lz-ease-out);
+}
+.focus-hint[data-faded="true"] {
+  opacity: 0;
+}
 
 .logo {
   width: 56px;
@@ -591,4 +609,69 @@ code {
   margin-top: var(--lz-space-3);
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-text-tertiary);
+}
+
+.shortcuts {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--lz-space-5) 20px var(--lz-space-6);
+  background: var(--lz-bg-raised);
+  color: var(--lz-text-primary);
+}
+.shortcuts h1 {
+  font: 600 var(--lz-text-lg) var(--lz-font-ui);
+}
+.shortcuts h2 {
+  margin-top: 14px;
+  font: 600 var(--lz-text-xs) var(--lz-font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lz-text-secondary);
+}
+.shortcuts .note {
+  margin-top: 2px;
+  font: 400 var(--lz-text-sm) / 1.4 var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+}
+.shortcuts ul {
+  list-style: none;
+  padding: 0;
+  margin-top: var(--lz-space-2);
+}
+.shortcuts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lz-space-4);
+  min-height: 26px;
+  border-bottom: 1px solid var(--lz-border-subtle);
+  font: 400 var(--lz-text-md) var(--lz-font-ui);
+}
+.shortcuts li:last-child {
+  border-bottom: 0;
+}
+.shortcuts .keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+.shortcuts .joiner {
+  margin: 0 var(--lz-space-1);
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+}
+.shortcuts kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--lz-border-default);
+  border-bottom-width: 2px;
+  border-radius: var(--lz-radius-sm);
+  background: var(--lz-bg-sidebar);
+  color: var(--lz-text-primary);
+  font: 500 var(--lz-text-xs) / 1 var(--lz-font-ui);
 }

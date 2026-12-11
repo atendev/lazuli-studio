@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyboard Shortcuts</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1b1d22;--mute:#585e69}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e8ec;--mute:#a3a9b4;color-scheme:dark}}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:1000px;margin:auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 2px}
+.sub{color:var(--mute);margin:0 0 10px;max-width:74ch}
+.pair{display:block;margin:8px 0}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 4px}
+.win{border:1px solid var(--bs);border-radius:6px;overflow:hidden;width:min(100%,420px);height:540px;background:var(--r);color:var(--t);display:flex;flex-direction:column;box-sizing:border-box}
+.l{--r:#fff;--t:#1b1d22;--t2:#585e69;--t3:#646a75;--bs:#e3e6eb;--bd:#c9ced6;--kb:#f0f2f5;--ac:#2450b8}
+.d{--r:#23262c;--t:#e6e8ec;--t2:#a3a9b4;--t3:#8a909b;--bs:#24272d;--bd:#3a3e46;--kb:#1b1e23;--ac:#7f9bea}
+.ttl{height:32px;border-bottom:1px solid var(--bs);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--t2);flex:none}
+.body{padding:16px 20px;overflow:hidden;flex:1}
+.body h3{margin:0 0 2px;font:600 15px Inter,sans-serif}
+.note{margin:0 0 10px;font-size:12px;color:var(--t2)}
+.grp{margin:14px 0 4px;font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--t2)}
+.r{display:flex;justify-content:space-between;align-items:center;min-height:26px;border-bottom:1px solid var(--bs);font-size:13px}
+.r:last-child{border-bottom:0}
+.k{display:inline-flex;gap:3px}
+kbd{font:500 11px/1 Inter,sans-serif;min-width:18px;height:20px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-bottom-width:2px;border-radius:4px;background:var(--kb);color:var(--t)}
+.fine{font-size:12px;color:var(--t2);margin:10px 0 0}
+</style>
+<main>
+<h1>Keyboard shortcuts</h1>
+<p class="sub">Help &gt; Keyboard Shortcuts opens a small window of its own, like About. It lists every formatting shortcut from the same table the editor binds, grouped as in <code>docs/formatting-shortcuts.md</code>. Keys show as <kbd>Ctrl</kbd> on Windows and Linux and as <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>⇧</kbd> on macOS. The window scrolls when it is shorter than the list. Escape closes it. Designed in auto mode, so no user has reviewed it yet.</p>
+<p class="sub">Not chosen: a panel inside the editor window (it would cover the text, need focus handling in the editor and be missing when no Project is open) and a Format menu (the scope says formatting stays keyboard only).</p>
+<div class="pair">
+<div><div class="lab">Light</div>
+<div class="win l"><div class="ttl">Keyboard Shortcuts</div><div class="body">
+<h3>Formatting</h3><p class="note">Select text first. Press a key again to take the mark off.</p>
+<div class="grp">Inline</div>
+<div class="r"><span>Bold</span><span class="k"><kbd>Ctrl</kbd><kbd>B</kbd></span></div>
+<div class="r"><span>Italic</span><span class="k"><kbd>Ctrl</kbd><kbd>I</kbd></span></div>
+<div class="r"><span>Bold italic</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>B</kbd></span></div>
+<div class="r"><span>Strikethrough</span><span class="k"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd></span></div>
+<div class="r"><span>Underline</span><span class="k"><kbd>Ctrl</kbd><kbd>U</kbd></span></div>
+<div class="grp">Blocks</div>
+<div class="r"><span>Heading 1 to 6</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>1</kbd> to <kbd>6</kbd></span></div>
+<div class="r"><span>Block quote</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Q</kbd></span></div>
+</div></div></div>
+<div><div class="lab">Dark</div>
+<div class="win d"><div class="ttl">Keyboard Shortcuts</div><div class="body">
+<h3>Formatting</h3><p class="note">Select text first. Press a key again to take the mark off.</p>
+<div class="grp">Inline</div>
+<div class="r"><span>Bold</span><span class="k"><kbd>Ctrl</kbd><kbd>B</kbd></span></div>
+<div class="r"><span>Italic</span><span class="k"><kbd>Ctrl</kbd><kbd>I</kbd></span></div>
+<div class="r"><span>Bold italic</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>B</kbd></span></div>
+<div class="r"><span>Strikethrough</span><span class="k"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd></span></div>
+<div class="r"><span>Underline</span><span class="k"><kbd>Ctrl</kbd><kbd>U</kbd></span></div>
+<div class="grp">Blocks</div>
+<div class="r"><span>Heading 1 to 6</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>1</kbd> to <kbd>6</kbd></span></div>
+<div class="r"><span>Block quote</span><span class="k"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Q</kbd></span></div>
+</div></div></div>
+</div>
+<div class="lab">macOS keys (same rows and layout in both themes, light shown)</div>
+<div class="win l" style="height:auto"><div class="ttl">Keyboard Shortcuts</div><div class="body" style="padding-top:8px;padding-bottom:8px">
+<div class="r"><span>Bold italic</span><span class="k"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>B</kbd></span></div>
+<div class="r"><span>Strikethrough</span><span class="k"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>X</kbd></span></div>
+<div class="r"><span>Heading 1 to 6</span><span class="k"><kbd>⌘</kbd><kbd>⌥</kbd><kbd>1</kbd> to <kbd>6</kbd></span></div>
+</div></div>
+<p class="fine">Groups: Inline, Blocks, Lists. The Lists group shows Enter, Tab and Shift-Tab with a line saying they act inside a list item only. Window opens 420 by 540. It can be resized (smallest 360 by 320) and it cannot be maximised or minimised.</p>
+</main>

@@ -2,6 +2,8 @@
 
 v0.1.0 has no toolbar and no Format menu, so formatting is keyboard only. `Mod` is Cmd on macOS and Ctrl elsewhere. Every command is an ordinary edit, so Undo takes it back in one step. A command never changes a line outside the selection, and never touches code, math, HTML, tables or frontmatter.
 
+Help > Keyboard Shortcuts opens a window with this list (`apps/desktop/src/ShortcutHelp.tsx`). It reads the same command table, so it cannot drift.
+
 A test (`apps/desktop/src/formatting/shortcuts.test.ts`) keeps this table equal to the commands in `apps/desktop/src/formatting/index.ts`, and checks that no key here equals a menu accelerator in `docs/v010-scope.md`.
 
 ## Inline

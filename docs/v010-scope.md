@@ -22,7 +22,7 @@ Already settled before this ticket: native Projects only, New Project with one b
 - **File**: New Project, Open Project, Open Recent, New Document, New Folder, Save, Close Window, Quit.
 - **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Rename, Move to Trash, Empty Trash.
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
-- **Help**: About Lazuli.
+- **Help**: Keyboard Shortcuts, About Lazuli. Keyboard Shortcuts opens a small window listing the formatting shortcuts (`docs/formatting-shortcuts.md`), built from the keys the editor binds.
 
 The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere). `menu: x` sends `menu { action: x }` to the focused window for the UI to handle; `rust` is handled by the desktop shell; `native` is the OS's own clipboard item. Items marked "project" are disabled while the focused window shows the start screen. A test checks the menu against this table.
 
@@ -54,6 +54,7 @@ The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl`
 | View | Zoom in | CmdOrCtrl+= | rust: zoom_in | |
 | View | Zoom out | CmdOrCtrl+- | rust: zoom_out | |
 | View | Actual size | CmdOrCtrl+0 | rust: zoom_reset | |
+| Help | Keyboard Shortcuts | | rust: shortcuts | |
 | Help | About Lazuli | | rust: about | |
 
 Move to Trash has no shortcut because Delete and Backspace belong to the editor.

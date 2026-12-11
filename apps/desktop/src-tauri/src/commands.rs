@@ -69,6 +69,23 @@ pub async fn recent_projects(shell: Shared<'_>) -> Res<Vec<String>> {
     Ok(shell.recent_projects())
 }
 
+/// Enters or leaves focus mode: full screen, with the menu bar hidden where the platform has one in the window.
+#[tauri::command]
+pub async fn focus_mode_set(window: WebviewWindow, on: bool) -> Res<()> {
+    window.set_fullscreen(on).map_err(|e| {
+        CoreErrorDto::from(lazuli_core::CoreError::Io {
+            message: e.to_string(),
+        })
+    })?;
+    // The menu bar may not exist on this platform (macOS keeps it in the screen's bar), so a failure is not one.
+    let _ = if on {
+        window.hide_menu()
+    } else {
+        window.show_menu()
+    };
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn prefs_get(shell: Shared<'_>) -> Res<PrefsDto> {
     Ok(shell.prefs_get())

@@ -155,3 +155,14 @@ test("the /about route shows the About content", async ({ page }) => {
   await expect(page.getByTestId("version")).toHaveText("Version 9.9.9");
   await expect(page.getByRole("button", { name: "New project…" })).toHaveCount(0);
 });
+
+test("the /shortcuts route lists the formatting shortcuts", async ({ page }) => {
+  await mockTauri(page, start);
+  await page.goto("/shortcuts");
+  for (const name of ["Inline", "Blocks", "Lists"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(page.getByText("Bold italic", { exact: true })).toBeVisible();
+  await expect(page.getByText("Heading 1 to 6", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project…" })).toHaveCount(0);
+});

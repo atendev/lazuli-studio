@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
@@ -10,18 +10,25 @@ vi.mock("./bindings", async () => {
   const m = await import("./fakeBindings");
   return { commands: m.commands, events: m.events };
 });
+const closeWindow = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: closeWindow }) }));
 vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
 
 import { App } from "./App";
 
 beforeEach(() => {
   fake.resetFakes();
+  closeWindow.mockClear();
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.style.removeProperty("--lz-ms-size");
 });
 
 afterEach(() => {
-  window.history.replaceState(null, "", window.location.pathname.replace(/\/about$/, "") || "/");
+  window.history.replaceState(
+    null,
+    "",
+    window.location.pathname.replace(/\/(about|shortcuts)$/, "") || "/",
+  );
 });
 
 const theme = () => document.documentElement.getAttribute("data-theme");
@@ -236,4 +243,23 @@ test("the /about route shows the About content with the version", async () => {
   await expect.element(page.getByRole("heading", { name: "Lazuli" })).toBeVisible();
   await expect.element(page.getByTestId("version")).toHaveTextContent("Version 9.9.9");
   expect(page.getByRole("button", { name: "New project…" }).elements()).toHaveLength(0);
+});
+
+test("the /shortcuts route shows the groups and their keys", async () => {
+  window.history.replaceState(null, "", "/shortcuts");
+  render(<App />);
+  await expect.element(page.getByRole("heading", { name: "Inline" })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Blocks" })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Lists" })).toBeVisible();
+  await expect.element(page.getByText("Bold italic", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("Heading 1 to 6", { exact: true })).toBeVisible();
+  expect(page.getByRole("button", { name: "New project…" }).elements()).toHaveLength(0);
+});
+
+test("Escape closes the Keyboard Shortcuts window", async () => {
+  window.history.replaceState(null, "", "/shortcuts");
+  render(<App />);
+  await expect.element(page.getByRole("heading", { name: "Inline" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(closeWindow).toHaveBeenCalledOnce());
 });
