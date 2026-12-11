@@ -30,6 +30,7 @@ pub enum Handler {
     ZoomReset,
     EmptyTrash,
     About,
+    Shortcuts,
     Native(Native),
 }
 
@@ -253,7 +254,16 @@ const VIEW: &[Row] = &[
     ),
 ];
 
-const HELP: &[Row] = &[item("about", "About Lazuli", None, Handler::About, false)];
+const HELP: &[Row] = &[
+    item(
+        "shortcuts",
+        "Keyboard Shortcuts",
+        None,
+        Handler::Shortcuts,
+        false,
+    ),
+    item("about", "About Lazuli", None, Handler::About, false),
+];
 
 /// The menu bar, in order.
 pub const MENUS: &[Menu] = &[

@@ -26,6 +26,7 @@ struct Fake {
     folder: Mutex<Option<PathBuf>>,
     answer: Mutex<bool>,
     asked: Mutex<Vec<String>>,
+    shortcut_windows: Mutex<u32>,
 }
 
 impl WindowHost for Fake {
@@ -44,6 +45,9 @@ impl WindowHost for Fake {
     fn confirm(&self, _: &str, message: &str, _: &str) -> bool {
         self.asked.lock().unwrap().push(message.into());
         *self.answer.lock().unwrap()
+    }
+    fn show_shortcuts(&self) {
+        *self.shortcut_windows.lock().unwrap() += 1;
     }
     fn refresh_menu(&self, state: &MenuState) {
         self.states.lock().unwrap().push(state.clone());
@@ -651,12 +655,24 @@ fn close_window_on_the_last_window_quits_and_quit_keeps_the_open_list() {
 }
 
 #[test]
-fn about_and_the_native_clipboard_items_send_nothing_to_the_ui() {
+fn about_shortcuts_and_the_native_clipboard_items_send_nothing_to_the_ui() {
     let r = rig();
     r.shell.launch(None);
-    for id in ["about", "cut", "copy", "paste"] {
+    for id in ["about", "shortcuts", "cut", "copy", "paste"] {
         r.shell.menu_invoke(id);
     }
     assert!(r.fake.events().is_empty());
     assert!(r.fake.shell_events().is_empty());
+}
+
+#[test]
+fn keyboard_shortcuts_opens_its_window_from_the_start_screen_too() {
+    let r = rig();
+    r.shell.launch(None);
+    r.shell.menu_invoke("shortcuts");
+    r.shell.menu_invoke("shortcuts");
+    assert_eq!(*r.fake.shortcut_windows.lock().unwrap(), 2);
+    let item = menu::find("shortcuts").unwrap();
+    assert!(!item.needs_project);
+    assert_eq!(item.label, "Keyboard Shortcuts");
 }
