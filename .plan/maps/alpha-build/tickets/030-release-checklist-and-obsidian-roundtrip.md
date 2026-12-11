@@ -29,3 +29,22 @@ Write `docs/release-checklist.md`, run it on Arch with the user, and rerun the O
 - [ ] `docs/release-checklist.md` exists and every row has a recorded result in the ticket.
 - [ ] Any failure becomes a new ticket on this map, blocked-by nothing, and the release ticket waits for it.
 - [ ] **Done test:** every checklist row passes on Arch, light and dark, and the round-trip diff is empty.
+
+## Run 1 results (2026-12-11)
+
+Run by the user on Arch (KDE Wayland, Krohnkite) on a **local** build of commit `a9b4bd3` plus the checklist: the AppImage at `target/release/bundle/appimage/Lazuli_0.0.0_amd64.AppImage` and the raw binary. Not the release draft, so setup step 1 (checksums) was skipped. The scratch Project was `~/Documents/Writing/test`.
+
+| Rows | Result |
+|---|---|
+| 1 to 3 | **Fail in the AppImage**: no underlines. Cause found, ticket 052. The raw binary passed in ticket 027. |
+| 4 to 8 | Pass in the AppImage: preedit inline, popup under the cursor, one clean commit, inside `**bold**` and a heading, Escape clears. |
+| 9, 10 | Not run (row 9 waits on 052; no GNOME or X11 desktop tried for the IME). |
+| 11 to 15 | Pass: About, Keyboard Shortcuts, Save a copy… from the Save failed dialog, focus mode by menu and F11 in light and dark, full screen with the menu bar hidden. |
+| 16, 17, 18 | Pass: window size kept on Wayland, position restored under `GDK_BACKEND=x11` and untouched after a normal launch, the 10k chapter opens quickly. |
+| 19 | **Fail**: scroll stutters, in the AppImage and the raw binary, light and dark. Recording `/home/aten/Videos/Screencasts/Screencast_20261211_105300.webm` holds still for 0.78 s at 8.2 s. Ticket 054. |
+| 20 | **Fail**: clicking in the middle of the chapter jumps to the top and selects from the click to near the top. Same builds and themes. Ticket 053, a data-loss risk. |
+| 21 | Open: no GPU fallback switch was ever built. The user decides whether to build it or drop the row. |
+| 22 to 25 | Pass. Obsidian's edits changed only Scene A's first line and Scene B's frontmatter (comment dropped, quotes and the flow list normalised, key order and body kept). Lazuli then renamed and edited Scene C. The diff showed only those three Documents, Lazuli's `.lazuli/binder.json` and `index.json` (new name and hashes), and the `.obsidian/` folder. `.lazuli/` was unchanged after Obsidian. Scene D and Chapter 10k are byte-identical. |
+| 26 | Waiting on the user's report that all three Documents show correctly in Lazuli. |
+
+030 stays open. Its Done test needs every row to pass, so rows 1 to 3, 19 and 20 are rerun after tickets 052 to 054 land, and row 21 is decided.
