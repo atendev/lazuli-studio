@@ -1,10 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser } from "@wdio/globals";
 import { type ImageState, imageStates, type LinkMark, linkMarks, statusMessage } from "./formsPage";
 import { findOwnProcess, hasExited } from "./proc";
-import { editorText, emitEvent, projectsDir, read, row, until } from "./support";
+import {
+  buildProject,
+  dataDir,
+  editorText,
+  emitEvent,
+  invokeCommand,
+  projectsDir,
+  read,
+  row,
+  until,
+} from "./support";
 
 // Two Projects built on disk by this spec, then opened by path the way the Open dialog would. The
 // first folder name has no spaces, the second has some, and the asset protocol scope must cover both.
@@ -18,61 +28,6 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-
-/**
- * Writes a Project the way the core lays one out (docs/project-format.md): the marker, an empty
- * Binder and the three sections, then the given files. The app has not seen it yet, so opening it
- * is what indexes the files and gives them their ids.
- */
-function buildProject(root: string, files: Record<string, string | Buffer>): void {
-  const write = (path: string, data: string | Buffer) => {
-    const full = join(root, path);
-    mkdirSync(join(full, ".."), { recursive: true });
-    writeFileSync(full, data);
-  };
-  for (const section of ["Manuscript", "Research", "Trash"]) {
-    mkdirSync(join(root, section), { recursive: true });
-  }
-  write(".lazuli/project.json", `${JSON.stringify({ format: 1, labels: [], statuses: [] })}\n`);
-  write(
-    ".lazuli/binder.json",
-    `${JSON.stringify({ manuscript: [], research: [], trash: [], missing: [] })}\n`,
-  );
-  for (const [path, data] of Object.entries(files)) write(path, data);
-}
-
-/** Calls a Rust command from the page the way the generated bindings do. */
-async function invokeCommand(cmd: string, args: Record<string, unknown>): Promise<unknown> {
-  const outcome = await browser.executeAsync(
-    (
-      name: string,
-      payload: Record<string, unknown>,
-      done: (result: { ok: boolean; value: unknown }) => void,
-    ) => {
-      const internals = (
-        window as unknown as {
-          __TAURI_INTERNALS__: {
-            invoke: (command: string, data: Record<string, unknown>) => Promise<unknown>;
-          };
-        }
-      ).__TAURI_INTERNALS__;
-      internals.invoke(name, payload).then(
-        (value) => done({ ok: true, value }),
-        (error) => done({ ok: false, value: String(JSON.stringify(error) ?? error) }),
-      );
-    },
-    cmd,
-    args,
-  );
-  if (!outcome.ok) throw new Error(`${cmd} failed: ${String(outcome.value)}`);
-  return outcome.value;
-}
-
-const dataDir = (): string => {
-  const dir = process.env.LAZULI_DATA_DIR;
-  if (!dir) throw new Error("LAZULI_DATA_DIR is not set; run the suite through wdio.conf.ts");
-  return dir;
-};
 
 const loadedImages = async (count: number): Promise<ImageState[]> => {
   let last: ImageState[] = [];

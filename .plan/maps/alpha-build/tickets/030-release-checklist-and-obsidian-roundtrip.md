@@ -21,6 +21,8 @@ Write `docs/release-checklist.md`, run it on Arch with the user, and rerun the O
 - The AppImage launches on Arch.
 
 - Rows the smoke suite cannot prove, from the built-app checks: Help > About opens the small About window (size, title, focus); File > Save a copy… opens the native GTK save dialog and writes the chosen file (ticket 048 proved the command and the file through a stub, not the dialog or its `dialog:allow-save` capability); Help > Keyboard Shortcuts and View > Focus mode open from the real native menu.
+- Focus mode rows the smoke suite cannot prove (ticket 049; its `focus.spec.ts` proves the layout, the hint, the footer count, Esc, light and dark, and the Rust `is_fullscreen` state through the `menu-chosen` event): (1) the native View > Focus mode row and the real F11 key both enter it (WebDriver's F11 may not reach the native accelerator, in which case the F11 test is skipped, not passed); (2) the window really fills the screen on a real window manager (CI's Xvfb has none, and `is_fullscreen` only reads the requested state); (3) the menu bar is hidden while in focus mode and returns on Esc (no command reads menu visibility); each in light and dark.
+- Window and preview rows the smoke suite cannot prove (tickets 041 and 042): (1) on Wayland with the window floating, resize, quit and relaunch, and the window keeps its saved size (record the display scale and the saved and measured sizes); (2) with `GDK_BACKEND=x11`, the window position is restored; (3) known limitation to print on the checklist: "Window position is not restored on Wayland; tiling compositors and scripts set tiled windows' size"; (4) on the laptop, the 10k-word chapter opens within the 100 ms target (the smoke suite only checks a 500 ms bound on CI).
 
 ## Done when
 
