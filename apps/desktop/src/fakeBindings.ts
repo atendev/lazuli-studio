@@ -25,6 +25,7 @@ export const commands = {
   launchReport: vi.fn<() => Promise<OpenFailureDto[]>>(),
   recentProjects: vi.fn<() => Promise<string[]>>(),
   prefsGet: vi.fn<() => Promise<PrefsDto>>(),
+  focusModeSet: vi.fn<(on: boolean) => Promise<null>>(),
   projectOpen: vi.fn(),
   projectCreate: vi.fn(),
   restoreStateSet: vi.fn(),
@@ -98,6 +99,7 @@ export function resetFakes() {
   commands.launchReport.mockReset().mockResolvedValue([]);
   commands.recentProjects.mockReset().mockResolvedValue([]);
   commands.prefsGet.mockReset().mockResolvedValue({ theme: "system", zoom: null });
+  commands.focusModeSet.mockReset().mockResolvedValue(null);
   commands.projectOpen.mockReset();
   commands.projectCreate.mockReset();
   commands.restoreStateSet.mockReset().mockResolvedValue(null);

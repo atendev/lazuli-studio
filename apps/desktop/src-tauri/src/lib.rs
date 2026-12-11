@@ -35,6 +35,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::recent_projects,
             commands::prefs_get,
             commands::prefs_set,
+            commands::focus_mode_set,
             commands::restore_state_set,
             commands::binder_get,
             commands::item_create,
@@ -139,6 +140,9 @@ pub fn run() {
                     std::thread::spawn(move || shell.window_closed(&label));
                 }
                 WindowEvent::Focused(true) => shell.window_focused(window.label()),
+                // A full-screen size and position are not where the writer put the window.
+                WindowEvent::Resized(_) | WindowEvent::Moved(_)
+                    if window.is_fullscreen().unwrap_or(false) => {}
                 WindowEvent::Resized(size) => {
                     let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
                     shell.window_resized(
