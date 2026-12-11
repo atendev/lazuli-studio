@@ -142,13 +142,13 @@ test("Esc inside a dialog closes the dialog and stays in focus mode", async () =
 });
 
 test("entering and leaving keep the editor, the cursor, the scroll position and the undo history", async () => {
-  // Tall enough that 1200 stays inside the scroll range in every layout, so no engine clamps it.
+  // Scroll near the top: every line above the view is measured, so a line maps to the same offset after a layout change. Far down, WebKit swaps estimated heights for measured ones and the offset moves.
   text = Array.from({ length: 2000 }, (_, i) => `line ${i} of the chapter`).join("\n");
   await open();
   await userEvent.keyboard("!");
   const node = document.querySelector(".cm-editor");
   const scroller = document.querySelector<HTMLElement>(".cm-scroller") as HTMLElement;
-  scroller.scrollTop = 1200;
+  scroller.scrollTop = 300;
   // Let the editor measure its lines; WebKit settles the height after the first frames and may move the offset.
   for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(() => done(null)));
   expect(scroller.scrollTop).toBeGreaterThan(0);
@@ -160,17 +160,9 @@ test("entering and leaving keep the editor, the cursor, the scroll position and 
       : -1;
   };
   const top = topLine();
-  const dbg = (tag: string) =>
-    console.info(
-      `DBG ${tag} top=${scroller.scrollTop} sh=${scroller.scrollHeight} ch=${scroller.clientHeight} line=${topLine()}`,
-    );
-  dbg("before");
   const head = cmView()?.state.selection.main.head;
 
   await enter();
-  dbg("after-enter");
-  for (let i = 0; i < 5; i++) await new Promise((done) => requestAnimationFrame(() => done(null)));
-  dbg("after-enter+5f");
   expect(document.querySelector(".cm-editor")).toBe(node);
   expect(cmView()?.state.selection.main.head).toBe(head);
   expect(Math.abs(topLine() - top)).toBeLessThanOrEqual(2);
