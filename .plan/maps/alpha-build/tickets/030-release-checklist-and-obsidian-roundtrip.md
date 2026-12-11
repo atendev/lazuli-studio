@@ -20,6 +20,8 @@ Write `docs/release-checklist.md`, run it on Arch with the user, and rerun the O
 - Obsidian round-trip: a Lazuli Project opened as a vault is edited in both apps (a body edit and a Properties edit in Obsidian, a rename and a body edit in Lazuli) and a byte diff against the expected result shows no damaged file.
 - The AppImage launches on Arch.
 
+- Rows the smoke suite cannot prove, from the built-app checks: Help > About opens the small About window (size, title, focus); File > Save a copy… opens the native GTK save dialog and writes the chosen file (ticket 048 proved the command and the file through a stub, not the dialog or its `dialog:allow-save` capability); Help > Keyboard Shortcuts and View > Focus mode open from the real native menu.
+
 ## Done when
 
 - [ ] `docs/release-checklist.md` exists and every row has a recorded result in the ticket.
