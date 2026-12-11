@@ -78,6 +78,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 
 - [Skip window position on Wayland](./tickets/050-skip-window-position-on-wayland.md) — a pure function reads the GDK display type name (not the session type), so a forced `GDK_BACKEND=x11` run still saves position. `Shell::with_window_positions(false)` makes `window_moved` return early, so a Wayland run leaves a saved position unchanged. The live check is a row in ticket 030.
 - [Built-app multi-window restore check](./tickets/051-built-app-multi-window-restore-check.md) — `restore2.spec.ts` asks the driver for both Project windows and checks restore on both. On CI the driver followed both windows and the spec passed (run 14 of 14 smoke specs green), so no ticket 030 row is needed.
+- [Webview text input](./tickets/027-webview-text-input.md) — Linux windows turn on IME preedit and spellcheck at startup, languages from the locale with `en_US` as the fallback; Backspace, Delete and Enter on plain text go to the browser so spellcheck marks stay; the `.deb` recommends `hunspell-en-us`; the AppImage dictionary lookup is untested. Done test passed on the built app (KDE Wayland, fcitx5 and Mozc).
 
 ## Not yet specified
 
