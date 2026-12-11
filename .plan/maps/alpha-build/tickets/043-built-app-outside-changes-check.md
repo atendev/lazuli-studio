@@ -25,3 +25,11 @@ Check the outside-change handling in the built app with a real Project: editing 
 ## Notes
 
 Surfaced by ticket 023. Fold into ticket 028's smoke suite or ticket 030's manual checklist, like tickets 036 to 038.
+
+## Answer
+
+`apps/desktop/tests/smoke/outside.spec.ts` covers the checks in the built app, in one new file with no change to `support.ts`, `smoke.ts` or any other spec. It runs a silent reload of an outside edit, an overlapping edit with the File changed outside Lazuli dialog and both choices (Keep mine leaves my text on disk and the outside text in a snapshot; Use the outside version keeps the outside text and snapshots mine; each snapshot is found by Item id and carries the reason `outside-conflict`), and delete then Recreate file on the missing-Document pane. The overlap needs the outside write to land within the 1 s auto-save, which is the margin of one WebDriver round trip; the timeout message names that cause. The dirty-then-delete snapshot stays with the mocked Playwright test, because that order races the auto-save. Titles avoid doubled letters. The selectors and the in-page script were proved on the mocked UI in Chromium; CI's Linux job is the first real run. Excluded: the release checklist, since the spec covers every check.
+
+Report: [043-built-app-outside-changes-check-report.md](../assets/043-built-app-outside-changes-check-report.md)
+
+Timing: wall 43m, active 6m, user 37m, wait 0s, blocked 0s | implement 40m, audit 2m (4 rounds), fix 34s | tools 53 (10 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 140k | cost $1.79 sonnet-5-5 + $0.03 haiku-5-5
