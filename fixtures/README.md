@@ -7,3 +7,4 @@ Test inputs shared by the core, the CLI and the UI. The rules:
 - The 10k-word chapter used for performance and save tests is generated at test time. It is not stored here.
 - A test copies a fixture into a temp folder and works on the copy. No test ever writes to `fixtures/`.
 - `obsidian-renamed/` is a Project as Obsidian leaves it after a writer renamed `Part 1` to `Act One`, renamed `Epilogue.md`, rewrote the frontmatter of `Chapter 2.md` in the Properties panel and renamed it to `Chapter Two.md` (so it is a rename plus an edit: a new Item, and the old one goes missing), and deleted `Chapter 3.md`, all while Lazuli was closed. Its `.lazuli/` files describe the state before those changes. The reconcile tests expect the result in `crates/lazuli-core/tests/reconcile.rs`.
+- `word-count/` holds Documents with hand-counted word counts in their file names, for the UI counter now and the core counter later. Its README has the counting rules.

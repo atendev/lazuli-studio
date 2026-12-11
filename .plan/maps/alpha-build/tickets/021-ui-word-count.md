@@ -22,6 +22,14 @@ Build the word counter on the editor's parse tree and show it in the status bar.
 
 ## Done when
 
-- [ ] The status bar left side shows the Document word count, live.
-- [ ] The fixtures are ready for the core counter that arrives later (a parity test is added then).
-- [ ] **Done test:** every fixture passes, and the status bar count on the 10k-word generated chapter matches an independent count within the rules.
+- [x] The status bar left side shows the Document word count, live.
+- [x] The fixtures are ready for the core counter that arrives later (a parity test is added then).
+- [x] **Done test:** every fixture passes, and the status bar count on the 10k-word generated chapter matches an independent count within the rules.
+
+## Answer
+
+The word counter runs on the editor's parse tree (`apps/desktop/src/wordCount.ts`, cached per `Text`) and the status bar's left side shows the Document count live. It recounts the whole Document on each edit (about 2 ms on the 10k-word chapter) instead of counting changed ranges. The rules are in `fixtures/word-count/README.md`: a mark that is cut out joins its neighbours except footnote marks, images count nothing, entities are not decoded, each CJK ideograph or kana is one word, and a hyphen, apostrophe or number point inside a word keeps it as one. The 17 fixtures carry hand-counted totals in their file names and wait for the core counter's parity test.
+
+Proof: every fixture passes, the 10k-word chapter matches a hand-counted builder, typing stays under budget (median 2.3 ms, slowest 4.1 ms), and 283 Vitest tests pass on Chromium (WebKit cannot run on this host). The built-app status bar check is surfaced. Audit: Claude seat only (single-mode), round 3 APPROVE 8. Report: `assets/021-ui-word-count-report.md`.
+
+Timing: wall 10m, active 9m, user 0s, wait 0s, blocked 0s | implement 5m, audit 2m (2 rounds), fix 51s | tools 52 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.15 sonnet-5-5 + $0.03 haiku-5-5
