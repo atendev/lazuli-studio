@@ -64,6 +64,12 @@ async function openAndEdit(name: string) {
   await expect.element(page.getByText("Edited")).toBeVisible();
 }
 
+/** A failing save opens the Save failed dialog, which covers the window. Shuts it so the test can use the Binder. */
+async function dismissSaveFailed() {
+  await expect.element(page.getByRole("dialog", { name: "Save failed" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+}
+
 async function focusTree() {
   (page.getByRole("tree", { name: "Binder" }).element() as HTMLElement).focus();
 }
@@ -80,6 +86,7 @@ test("trash, rename and move are cancelled when the open Document cannot be save
     />,
   );
   await openAndEdit("A");
+  await dismissSaveFailed();
 
   await focusTree();
   await userEvent.keyboard("{Delete}");
@@ -126,6 +133,7 @@ test("switching Documents is refused while the save of the open one fails", asyn
     />,
   );
   await openAndEdit("A");
+  await dismissSaveFailed();
   await row("B").click();
   await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
   expect(fake.commands.documentOpen).not.toHaveBeenCalledWith("b");
