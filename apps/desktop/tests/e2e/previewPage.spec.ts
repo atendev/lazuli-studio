@@ -7,6 +7,7 @@ import {
   scrollThrough,
   scrollTo,
   scrollTop,
+  settledScrollTop,
   timeOpen,
 } from "../smoke/previewPage";
 import { MOCK_BUNDLE } from "./global-setup";
@@ -136,12 +137,16 @@ test("the restore spec's keys move the cursor and the scroll, and both reach res
   await box.click();
   await page.keyboard.press("Control+Home");
   for (let n = 0; n < 3; n++) await page.keyboard.press("PageDown");
-  const before = await page.evaluate(scrollTop);
+  // The page-downs scroll in CodeMirror's next measure, and a long Document keeps adjusting its
+  // line heights, so each read waits for the scroll to hold still.
+  const before = await runAsync<number>(page, settledScrollTop, 3);
   expect(before).toBeGreaterThan(0);
-  const after = await page.evaluate(scrollTo, before + 300);
+  await page.evaluate(scrollTo, before + 300);
+  const after = await runAsync<number>(page, settledScrollTop, 3);
   expect(after).toBeGreaterThan(before);
 
-  // The saver waits 2 s for more changes, then sends the whole patch.
+  // The saver waits 2 s for more changes, then sends the whole patch, which holds the scroll the
+  // editor settled on.
   await expect
     .poll(
       async () => {
