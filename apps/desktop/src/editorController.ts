@@ -11,6 +11,7 @@ import type {
 import { findExtensions, openFind } from "./findPanel";
 import { livePreview } from "./livePreview";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
+import { countWords } from "./wordCount";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -70,12 +71,6 @@ type Entry = {
   /** The hash of that text's file bytes. */
   hash: string;
 };
-
-/** Counts words by whitespace. A placeholder: ticket 021 replaces it with the real counter. */
-export function countWords(text: string): number {
-  const found = text.match(/\S+/g);
-  return found ? found.length : 0;
-}
 
 /**
  * Holds one `EditorState` per Document, saves the open one and reports the save state.
@@ -506,7 +501,7 @@ export class EditorController {
     return {
       id: cur.id,
       saveState,
-      words: countWords(this.docText()),
+      words: countWords(this.view?.state ?? cur.entry.state),
       error: this.error,
       conflict,
       missing: this.outside.missing,
