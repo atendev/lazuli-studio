@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { $, browser } from "@wdio/globals";
 import { emitEvent, exists, projectsDir, until } from "./support";
 import {
@@ -24,7 +25,7 @@ const plainFolder = () => join(projectsDir(), "Plain Folder");
 
 // The app's version is the workspace version in the root Cargo.toml (lazuli-core reads it at build).
 const workspaceVersion = (): string => {
-  const cargo = readFileSync(resolve(process.cwd(), "../../Cargo.toml"), "utf8");
+  const cargo = readFileSync(resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../Cargo.toml"), "utf8");
   const found = /^version\s*=\s*"([^"]+)"/m.exec(cargo);
   if (!found?.[1]) throw new Error("no version in the workspace Cargo.toml");
   return found[1];
@@ -77,7 +78,7 @@ describe("the start window, the About page and a new Project in the built app", 
     assert.equal(facts.recentEmpty, "Projects you open or create appear here.");
     assert.deepEqual(facts.recentRows, []);
     assert.ok(facts.logoShown, "the logo has no size");
-    assert.equal((await browser.getTitle()), "Lazuli");
+    assert.equal(await browser.getTitle(), "Lazuli");
   });
 
   it("the start window looks right in the light and the dark theme", async () => {
