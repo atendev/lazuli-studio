@@ -13,6 +13,7 @@ import {
 import { type BinderDto, commands, events, type ProjectViewDto } from "./bindings";
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
 import { EditorController } from "./editorController";
+import { useFocusMode } from "./focusMode";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
 import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
@@ -168,8 +169,14 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     };
   }, [controller, selectedId, selectedKind, afterShow, restoredFailed]);
 
+  const focus = useFocusMode(
+    () => controller.focus(),
+    (error) => hold.current.onFailure?.(error),
+  );
+
   useEvent(events.menuChosen, ({ action }) => {
-    if (action === "save") controller.saveNow().catch(() => {});
+    if (action === "focus_mode") focus.toggle();
+    else if (action === "save") controller.saveNow().catch(() => {});
     else if (action === "undo") controller.undo();
     else if (action === "redo") controller.redo();
     else if (action === "find") controller.openFind(false);
@@ -238,9 +245,9 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           : "cannot-show";
 
   return (
-    <div className="window" data-project={view.name}>
+    <div className="window" data-project={view.name} data-focus={focus.focused ? "on" : undefined}>
       <div className="shell">
-        {binderHidden ? null : (
+        {binderHidden || focus.focused ? null : (
           <aside
             className="binder"
             aria-label="Binder"
@@ -278,14 +285,16 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           </aside>
         )}
         <main className="editor">
-          <nav className="crumb" aria-label="Path">
-            {(selectedId ? pathOf(tree, selectedId) : null)?.map((part, at) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat along a path
-              <span key={at} className="crumb-part">
-                {part}
-              </span>
-            ))}
-          </nav>
+          {focus.focused ? null : (
+            <nav className="crumb" aria-label="Path">
+              {(selectedId ? pathOf(tree, selectedId) : null)?.map((part, at) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat along a path
+                <span key={at} className="crumb-part">
+                  {part}
+                </span>
+              ))}
+            </nav>
+          )}
           <div className="pane">
             {isEditing && editor.missing ? (
               <MissingDocument controller={controller} name={selected?.name ?? ""} state={editor} />
@@ -299,16 +308,25 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       </div>
       <OutsideChangeLayer controller={controller} name={selected?.name ?? ""} state={editor} />
       <SaveFailedLayer controller={controller} name={selected?.name ?? ""} state={editor} />
-      <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
-        <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
-        <span role="status">
-          {linkNote !== null && !(isEditing && SAVE_PROBLEMS.has(editor.saveState))
-            ? linkNote
-            : isEditing && !editor.missing
-              ? SAVE_LABEL[editor.saveState]
-              : null}
-        </span>
-      </footer>
+      {focus.focused ? (
+        <footer className="focus-footer">
+          <span className="focus-hint" data-faded={focus.hint ? undefined : "true"}>
+            Esc to leave focus mode
+          </span>
+          <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
+        </footer>
+      ) : (
+        <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
+          <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
+          <span role="status">
+            {linkNote !== null && !(isEditing && SAVE_PROBLEMS.has(editor.saveState))
+              ? linkNote
+              : isEditing && !editor.missing
+                ? SAVE_LABEL[editor.saveState]
+                : null}
+          </span>
+        </footer>
+      )}
     </div>
   );
 }
