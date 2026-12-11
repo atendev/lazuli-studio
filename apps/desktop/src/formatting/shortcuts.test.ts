@@ -19,13 +19,18 @@ function normal(combo: string): string {
 
 const formatKeys = [...FORMAT_COMMANDS.map((c) => c.key), ...LIST_KEYS.map((c) => c.key)];
 
-const menuKeys = [...menu.matchAll(/Some\("(CmdOrCtrl[^"]*)"\)/g)].map((m) => m[1] as string);
+/** Every accelerator string in menu.rs: the `Some("…")` arguments, whatever modifier they start with. */
+const menuKeys = [...menu.matchAll(/Some\("([^"]+)"\)/g)].map((m) => m[1] as string);
 const scopeKeys = [...scope.matchAll(/\|\s*(CmdOrCtrl\+[^|\s]+)\s*\|/g)].map((m) => m[1] as string);
 
 test("the menu table has accelerators to compare against", () => {
   expect(menuKeys.length).toBeGreaterThan(10);
   expect(scopeKeys.length).toBeGreaterThan(10);
   expect(menuKeys.map(normal)).toContain("Mod+Shift+Z");
+});
+
+test("the menu table holds no accelerator that is neither CmdOrCtrl nor a function key", () => {
+  expect(menuKeys.filter((k) => !/^(CmdOrCtrl\+|F\d+$)/.test(k))).toEqual([]);
 });
 
 test("no formatting key equals a menu accelerator", () => {
