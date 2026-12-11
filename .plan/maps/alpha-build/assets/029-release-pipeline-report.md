@@ -27,10 +27,9 @@ Minor problems:
 - `docs/releasing.md` cites files not in the diff. Checked: `docs/v010-scope.md`, `CHANGELOG.md` and `bun run ci` exist. `docs/release-checklist.md` does not yet, so the text now says ticket 030 writes it. Fixed.
 - `check-release-tag` parses `bump-version --check` output by string slicing. Declined: five bun tests cover it, including a mismatch and a disagreeing-files case.
 
-## Not done
+## Done test
 
-The Done test (throwaway tag run, draft release with AppImage, .deb and `SHA256SUMS`, both install jobs green, then delete the draft and tag) needs a pushed tag, which is outward-facing. It waits for the master's answer.
-Unproven until a real run: tauri-action with bun in a workspace, the AppImage launched by tauri-driver, the `dpkg -L` binary lookup, and the `tauri-driver` cache on a tag ref.
+The user approved the dry run through the master. Tag `v0.1.0-dryrun.1` on branch `release-dryrun-029` (cut from `b10d4c5` plus one bump commit, never merged). Run 48726381090: all three jobs green on the first try, so the workflow needed no fixes. The draft held the AppImage, the .deb and `SHA256SUMS`; both install jobs ran 2 of 2 smoke spec files. The shell guard held the cleanup, the user approved it, and the draft release, the tag and the branch were then deleted by exact name. The earlier unknowns (tauri-action with bun, the AppImage under tauri-driver, the `dpkg -L` lookup) all worked.
 
 ## Checks run
 
