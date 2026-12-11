@@ -1,0 +1,85 @@
+{
+  "_": "Every v0.1.0 flow and the mocked Playwright test that covers it. scripts/e2e-flows.test.ts checks each test title exists.",
+  "flows": [
+    {
+      "flow": "New project",
+      "spec": "app.spec.ts",
+      "test": "start screen to New project to the empty app window shell"
+    },
+    {
+      "flow": "Open project",
+      "spec": "flows.spec.ts",
+      "test": "Open project picks a folder, opens the Project in this window and lists it as recent"
+    },
+    {
+      "flow": "Open project (recent, already open)",
+      "spec": "flows.spec.ts",
+      "test": "a recent Project opens from the start screen, and one already open keeps the start screen"
+    },
+    {
+      "flow": "Open project (not a Project)",
+      "spec": "app.spec.ts",
+      "test": "opening a plain folder shows the open failed dialog"
+    },
+    {
+      "flow": "Binder add, rename, reorder, trash",
+      "spec": "binder.spec.ts",
+      "test": "add, rename, reorder, trash and put back a Document"
+    },
+    {
+      "flow": "Put back",
+      "spec": "binder.spec.ts",
+      "test": "add, rename, reorder, trash and put back a Document"
+    },
+    {
+      "flow": "Empty Trash",
+      "spec": "flows.spec.ts",
+      "test": "Empty Trash asks the native confirmation and the Trash empties"
+    },
+    {
+      "flow": "Edit and save",
+      "spec": "editor.spec.ts",
+      "test": "open a Document, type, and see the save sent, the status bar and the breadcrumb"
+    },
+    {
+      "flow": "Switch Documents",
+      "spec": "flows.spec.ts",
+      "test": "switching Documents saves the typed text first, then shows the other Document"
+    },
+    {
+      "flow": "Find and replace",
+      "spec": "find.spec.ts",
+      "test": "find a word, replace all, the save holds the replaced text, and one undo restores the original"
+    },
+    {
+      "flow": "Conflict dialog",
+      "spec": "outside.spec.ts",
+      "test": "Keep mine sends the shown disk hash and leaves the typed text saved"
+    },
+    {
+      "flow": "Save failed dialog",
+      "spec": "saveFailed.spec.ts",
+      "test": "a failed save keeps the typed text and shows one Save failed dialog"
+    },
+    {
+      "flow": "Focus mode",
+      "spec": "focus.spec.ts",
+      "test": "focus mode matches the approved design in"
+    },
+    {
+      "flow": "Theme",
+      "spec": "app.spec.ts",
+      "test": "a saved Light or Dark theme overrides the OS setting"
+    },
+    {
+      "flow": "Zoom",
+      "spec": "app.spec.ts",
+      "test": "a saved zoom survives a reload and changes only the editor text size"
+    },
+    {
+      "flow": "Theme and zoom from the menu",
+      "spec": "flows.spec.ts",
+      "test": "a theme and zoom chosen in the menu reach the open window without a reload"
+    }
+  ]
+}

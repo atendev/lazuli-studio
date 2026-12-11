@@ -66,8 +66,7 @@ if (missing.length > 0) {
   run({ name: "build the app", cmd: ["cargo", "build", "-p", "lazuli-desktop"] });
   run({
     name: "smoke suite under Xvfb",
-    cmd: ["xvfb-run", "-a", "bun", "run", "test:smoke"],
-    cwd: desktop,
+    cmd: ["xvfb-run", "-a", "bun", "run", "scripts/smoke.ts"],
   });
 }
 
