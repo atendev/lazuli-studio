@@ -71,9 +71,50 @@ async function mockCore(page: Page) {
       },
       { shouldMockEvents: true },
     );
-    // Tauri defines `invoke` as a read-only property; make the mock's the same.
-    const internals = w.__TAURI_INTERNALS__ as { invoke: unknown };
-    Object.defineProperty(internals, "invoke", { value: internals.invoke });
+    // Make the mock the shape Tauri 2 has on Linux: `window.__TAURI_INTERNALS__` and its `invoke` are
+    // read-only and cannot be redefined, and `invoke` reaches Rust through a bare `fetch` to
+    // `ipc://localhost/<encoded command>` whose answer is a response with a `Tauri-Response` header.
+    // Here the page's own fetch answers those requests from the mock.
+    const internals = w.__TAURI_INTERNALS__ as {
+      invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+    };
+    const mockInvoke = internals.invoke.bind(internals);
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith("ipc://localhost/")) return realFetch(input, init);
+      const cmd = decodeURIComponent(url.slice("ipc://localhost/".length));
+      const args = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      const reply = (ok: boolean) => (value: unknown) =>
+        new Response(JSON.stringify(value ?? null), {
+          headers: {
+            "Content-Type": "application/json",
+            "Tauri-Response": ok ? "ok" : "err",
+          },
+        });
+      return mockInvoke(cmd, args).then(reply(true), reply(false));
+    };
+    const viaFetch = (cmd: string, args: Record<string, unknown> = {}) =>
+      window
+        .fetch(`ipc://localhost/${encodeURIComponent(cmd)}`, {
+          method: "POST",
+          body: JSON.stringify(args),
+        })
+        .then(async (response) => {
+          const value = await response.json();
+          if (response.headers.get("Tauri-Response") === "ok") return value;
+          throw value;
+        });
+    Object.defineProperty(internals, "invoke", {
+      value: viaFetch,
+      writable: false,
+      configurable: false,
+    });
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      value: internals,
+      writable: false,
+      configurable: false,
+    });
   }, view);
 }
 
@@ -83,7 +124,7 @@ const calls = (page: Page, cmd: string) =>
     cmd,
   );
 
-test("the helpers read the Save failed dialog, and the stub answers only the save dialog", async ({
+test("the helpers read the Save failed dialog, and the stub answers only the save dialog request", async ({
   page,
 }) => {
   await mockCore(page);
