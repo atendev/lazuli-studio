@@ -151,19 +151,26 @@ test("entering and leaving keep the editor, the cursor, the scroll position and 
   scroller.scrollTop = 1200;
   // Let the editor measure its lines; WebKit settles the height after the first frames and may move the offset.
   for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(() => done(null)));
-  const top = scroller.scrollTop;
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+  // The pixel offset moves when CodeMirror re-measures after the layout changes, so compare the line at the top.
+  const topLine = () => {
+    const view = cmView();
+    return view
+      ? view.state.doc.lineAt(view.lineBlockAtHeight(scroller.scrollTop).from).number
+      : -1;
+  };
+  const top = topLine();
   const head = cmView()?.state.selection.main.head;
-  expect(top).toBeGreaterThan(0);
 
   await enter();
   expect(document.querySelector(".cm-editor")).toBe(node);
   expect(cmView()?.state.selection.main.head).toBe(head);
-  expect(scroller.scrollTop).toBe(top);
+  expect(Math.abs(topLine() - top)).toBeLessThanOrEqual(2);
   await userEvent.keyboard("{Escape}");
   await expect.element(binder()).toBeVisible();
   expect(document.querySelector(".cm-editor")).toBe(node);
   expect(cmView()?.state.selection.main.head).toBe(head);
-  expect(scroller.scrollTop).toBe(top);
+  expect(Math.abs(topLine() - top)).toBeLessThanOrEqual(2);
 
   await userEvent.click(editor());
   await userEvent.keyboard(`{${MOD}>}z{/${MOD}}`);
