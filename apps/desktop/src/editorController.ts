@@ -9,6 +9,7 @@ import type {
   SnapshotReasonDto,
 } from "./bindings";
 import { findExtensions, openFind } from "./findPanel";
+import { formatting } from "./formatting";
 import { livePreview } from "./livePreview";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
 
@@ -125,6 +126,7 @@ export class EditorController {
       history(),
       this.outside.busy.extension(),
       ...livePreview(),
+      formatting(),
       EditorView.lineWrapping,
       ...findExtensions(),
       keymap.of([
