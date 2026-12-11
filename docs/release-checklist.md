@@ -62,11 +62,9 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 19 | Scroll from the top to the bottom and back with the wheel and with Page Down. | Smooth, no stutter or blank areas. | ☐ |
 | 20 | Type a word in the middle of the chapter. | The text appears with no visible delay. | ☐ |
 
-### GPU fallback switch
+### Row 21: dropped
 
-| # | Step | Expected | Pass |
-|---|---|---|---|
-| 21 | The planning decision called for a hidden Linux renderer-fallback switch. No ticket built one, so there is nothing to test yet. | Decide first: build the switch (new ticket) or drop this row. | ☐ |
+The planning decision called for a hidden Linux renderer-fallback switch. No ticket built one, and the user dropped the row on 2026-12-11 because nobody has hit a GPU problem. If ticket 054 finds the scroll stutter is in WebKitGTK's compositing, it may bring a switch back.
 
 ### Obsidian round-trip (done-list item 4)
 

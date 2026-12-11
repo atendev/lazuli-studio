@@ -43,8 +43,8 @@ Run by the user on Arch (KDE Wayland, Krohnkite) on a **local** build of commit 
 | 16, 17, 18 | Pass: window size kept on Wayland, position restored under `GDK_BACKEND=x11` and untouched after a normal launch, the 10k chapter opens quickly. |
 | 19 | **Fail**: scroll stutters, in the AppImage and the raw binary, light and dark. Recording `/home/aten/Videos/Screencasts/Screencast_20261211_105300.webm` holds still for 0.78 s at 8.2 s. Ticket 054. |
 | 20 | **Fail**: clicking in the middle of the chapter jumps to the top and selects from the click to near the top. Same builds and themes. Ticket 053, a data-loss risk. |
-| 21 | Open: no GPU fallback switch was ever built. The user decides whether to build it or drop the row. |
+| 21 | Dropped by the user: no GPU fallback switch was ever built, and nobody has hit a GPU problem. Ticket 054 may bring a switch back. |
 | 22 to 25 | Pass. Obsidian's edits changed only Scene A's first line and Scene B's frontmatter (comment dropped, quotes and the flow list normalised, key order and body kept). Lazuli then renamed and edited Scene C. The diff showed only those three Documents, Lazuli's `.lazuli/binder.json` and `index.json` (new name and hashes), and the `.obsidian/` folder. `.lazuli/` was unchanged after Obsidian. Scene D and Chapter 10k are byte-identical. |
-| 26 | Waiting on the user's report that all three Documents show correctly in Lazuli. |
+| 26 | Pass: the user reopened the Project in Lazuli and all three Documents showed correctly. |
 
-030 stays open. Its Done test needs every row to pass, so rows 1 to 3, 19 and 20 are rerun after tickets 052 to 054 land, and row 21 is decided.
+030 stays open. Its Done test needs every row to pass, so rows 1 to 3, 19 and 20 are rerun after tickets 052 to 054 land.
