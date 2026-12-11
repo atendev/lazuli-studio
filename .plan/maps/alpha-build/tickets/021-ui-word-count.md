@@ -22,21 +22,14 @@ Build the word counter on the editor's parse tree and show it in the status bar.
 
 ## Done when
 
-- [ ] The status bar left side shows the Document word count, live.
-- [ ] The fixtures are ready for the core counter that arrives later (a parity test is added then).
-- [ ] **Done test:** every fixture passes, and the status bar count on the 10k-word generated chapter matches an independent count within the rules.
+- [x] The status bar left side shows the Document word count, live.
+- [x] The fixtures are ready for the core counter that arrives later (a parity test is added then).
+- [x] **Done test:** every fixture passes, and the status bar count on the 10k-word generated chapter matches an independent count within the rules.
 
-## Handoff
+## Answer
 
-Branch `t3/ui-word-count`. Tag `wfm-alpha-build-021-1796956780`. Context limit hit after audit round 3 (council: single mode, claude haiku seat only; gemini and gpt skipped for quota).
+The word counter runs on the editor's parse tree (`apps/desktop/src/wordCount.ts`, cached per `Text`) and the status bar's left side shows the Document count live. It recounts the whole Document on each edit (about 2 ms on the 10k-word chapter) instead of counting changed ranges. The rules are in `fixtures/word-count/README.md`: a mark that is cut out joins its neighbours except footnote marks, images count nothing, entities are not decoded, each CJK ideograph or kana is one word, and a hyphen, apostrophe or number point inside a word keeps it as one. The 17 fixtures carry hand-counted totals in their file names and wait for the core counter's parity test.
 
-**Done and APPROVED (round 3: APPROVE 8).** Counter `apps/desktop/src/wordCount.ts` (visibleText + countVisibleWords + `countWords(state)` cached per Text), wired in `editorController.ts` (placeholder removed), tests `wordCount.test.ts`, helper `wordCountTesting.ts` (hand-counted 10k chapter builder), two status-bar tests at the end of `ProjectWindow.test.tsx`, 17 fixtures plus README rules in `fixtures/word-count/`, one line in `fixtures/README.md`. 283 Vitest pass on Chromium (WebKit cannot run on this host); biome and tsc clean. Typing test: median 2.3 ms, slowest 4.1 ms; asserts p90 < 5 ms and slowest < 16.7 ms.
+Proof: every fixture passes, the 10k-word chapter matches a hand-counted builder, typing stays under budget (median 2.3 ms, slowest 4.1 ms), and 283 Vitest tests pass on Chromium (WebKit cannot run on this host). The built-app status bar check is surfaced. Audit: Claude seat only (single-mode), round 3 APPROVE 8. Report: `assets/021-ui-word-count-report.md`.
 
-**Audit ledger.** R1 DISAPPROVE 6, R2 DISAPPROVE 6, R3 APPROVE 8. Fixed: typing budget tightened (blocking, twice), false JSDoc, per-edit count asserts, null-tree fallback. Rebutted: html fixture unverified (passes), removed export (grep and tsc clean), status bar not in evidence (ProjectWindow tests), "independent count" (builder uses hand-counted constants). Declined minor: single-sample max can flake on CI (4x margin, deliberate), builder agreement shown only on 7 forms (the 10k test checks the whole mix).
-
-**Left, in order.**
-1. Write `.plan/maps/alpha-build/assets/021-ui-word-count-report.md` (decisions: counting rules in `fixtures/word-count/README.md`; counts in file names; cached per Text; whole-doc recount ~2 ms instead of changed-range counting; footnote marks leave a gap, other marks join; images count nothing; entities not decoded).
-2. Add `## Answer` to this ticket, delete this Handoff section, run the Timing close (`wf-time.py close --slug alpha-build --ticket 021 ...`), commit all (no co-author line other than the harness one), push without force, open a PR against `wayfinder/alpha-build-master` and link it.
-3. Return DONE. Surface: built-app status bar check (ticket 038 or similar), core counter parity test later (already in map's Not yet specified).
-
-Files to read first: `apps/desktop/src/wordCount.ts`, `fixtures/word-count/README.md`.
+Timing: wall 10m, active 9m, user 0s, wait 0s, blocked 0s | implement 5m, audit 2m (2 rounds), fix 51s | tools 52 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.15 sonnet-5-5 + $0.03 haiku-5-5
