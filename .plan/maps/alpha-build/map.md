@@ -13,7 +13,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - **Screens.** A UI ticket that has a `## Screens` section owns those rows of `docs/needed-screens.md` (the Build ticket column says which). It designs them first with a light version on top and a dark version below, takes any visual choice to the user through a private mock artifact, then marks the rows `done` and builds. Agents never use the user's real screen: GUI checks run on a virtual display (see the global rules) or from a localhost URL.
 - **Inputs from the planning map that are still open.** They are not in any ticket's `blocked_by`, because the tickets are in another map.
   - [Dialect check in Obsidian](../alpha-planning/tickets/012-dialect-check-in-obsidian.md): not a blocker. Tickets 009 and 019 read `docs/markdown-dialect.md` again when they start and build to the corrected page if the check has an Answer. A disagreement found later becomes a follow-up ticket here. The footnote form `^[…]` and the emoji colours are the likeliest to change.
-  - [IME and spellcheck check](../alpha-planning/tickets/013-ime-and-spellcheck-check.md): a blocker for ticket 027 only. Do not claim 027 until that ticket has an Answer. Its result also feeds the manual checklist in ticket 030.
+  - [IME and spellcheck check](../alpha-planning/tickets/013-ime-and-spellcheck-check.md): resolved. It was a blocker for ticket 027 only; 027 now builds to its Answer. Its manual steps feed the checklist in ticket 030.
 - Ticket 002 asks the user before it creates the private GitHub repo. Until then, planning and build commits stay local. Ticket 031 asks before pushing the release tag.
 - Skills: `tdd` for core modules. Write user-facing text with unslop.
 
