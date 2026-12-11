@@ -7,3 +7,11 @@ export async function chooseFolder(title: string): Promise<string | null> {
   });
   return typeof picked === "string" ? picked : null;
 }
+
+/** The native Save a copy dialog. Null when the writer cancels. */
+export async function chooseSavePath(title: string, defaultName: string): Promise<string | null> {
+  const picked = await invoke<string | null>("plugin:dialog|save", {
+    options: { title, defaultPath: defaultName },
+  });
+  return typeof picked === "string" ? picked : null;
+}
