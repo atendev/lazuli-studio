@@ -65,7 +65,8 @@ export const events = {
 export const chooseFolder = vi.fn<(title: string) => Promise<string | null>>();
 
 /** The native Save a copy dialog. */
-export const chooseSavePath = vi.fn<(title: string, defaultName: string) => Promise<string | null>>();
+export const chooseSavePath =
+  vi.fn<(title: string, defaultName: string) => Promise<string | null>>();
 
 /** How many live listeners an event has, so a test can tell that a window is subscribed. */
 export function listenerCount(name: string): number {

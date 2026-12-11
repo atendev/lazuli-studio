@@ -16,8 +16,8 @@ import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
 import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
-import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { chooseSavePath } from "./native";
+import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 import { SaveFailedLayer, useFailureEvents } from "./SaveFailedDialog";
 

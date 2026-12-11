@@ -386,6 +386,72 @@ fn a_snapshot_of_text_only_the_window_holds_is_kept() {
     assert_eq!(kept, vec!["unsaved words\n".to_string()]);
 }
 
+/// Makes the Project's folders read-only, as a mounted read-only disk or a permission change would.
+#[cfg(unix)]
+fn lock_project(root: &Path, file: &Path, id: &str, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    let set = |dir: &Path| {
+        if dir.exists() {
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
+    let snaps = root.join(".lazuli/snapshots");
+    set(&snaps.join(id));
+    set(&snaps);
+    set(&root.join(".lazuli"));
+    set(file.parent().unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_read_only_project_fails_the_save_and_close_anyway_leaves_a_rescue_snapshot() {
+    let r = sleepy_rig();
+    let (id, file) = open_with_document(&r, "disk\n");
+    let opened = r.shell.document_open(WINDOW, &id).unwrap();
+    let root = r.work.path().join("Book");
+    lock_project(&root, &file, &id, 0o555);
+
+    // A process that ignores permissions (root) cannot make a folder read-only; nothing to prove then.
+    let probe = file.parent().unwrap().join("probe");
+    if std::fs::write(&probe, "x").is_ok() {
+        lock_project(&root, &file, &id, 0o755);
+        return;
+    }
+
+    let result = r
+        .shell
+        .document_save(WINDOW, &id, &opened.hash, "disk\ntyped words\n");
+    assert!(result.is_err(), "a save into a read-only folder fails");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "disk\n");
+
+    // Save a copy goes to a place that can be written.
+    let copy = r.work.path().join("copy.md");
+    r.shell
+        .save_copy(WINDOW, "disk\ntyped words\n", &copy)
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&copy).unwrap(),
+        "disk\ntyped words\n"
+    );
+
+    // Close anyway: the Project cannot hold the snapshot, so it lands in the app-data rescue folder.
+    r.shell
+        .snapshot_write(
+            WINDOW,
+            &id,
+            "disk\ntyped words\n",
+            SnapshotReasonDto::CloseAnyway,
+        )
+        .unwrap();
+    lock_project(&root, &file, &id, 0o755);
+    let rescued: Vec<String> = std::fs::read_dir(r._data.path().join("rescue/Book"))
+        .expect("the rescue folder for the Project")
+        .flatten()
+        .map(|e| std::fs::read_to_string(e.path()).unwrap())
+        .collect();
+    assert_eq!(rescued, vec!["disk\ntyped words\n".to_string()]);
+}
+
 #[test]
 fn recreate_and_save_copy_work_through_the_shell() {
     let r = sleepy_rig();

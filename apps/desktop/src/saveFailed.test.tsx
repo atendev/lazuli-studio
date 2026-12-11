@@ -97,6 +97,7 @@ test("auto-save keeps retrying, and the dialog stays shut until a success and a 
   await expect.element(dialog()).not.toBeInTheDocument();
 
   api.save.mockRejectedValue(DISK_FULL);
+  await userEvent.click(page.getByRole("textbox", { name: "Document text" }));
   await userEvent.keyboard("?");
   await tick(SAVE_DELAY_MS);
   await expect.element(dialog()).toBeVisible();
@@ -126,7 +127,9 @@ test("Retry that fails says so and leaves the dialog open without a second one",
   const { api, controller } = setup();
   await failing(api, controller);
   await button("Retry").click();
-  await expect.element(page.getByRole("alert")).toHaveTextContent("Still can’t save");
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("Still can’t save. Lazuli will keep trying.");
   expect(page.getByRole("dialog").elements().length).toBe(1);
 });
 
@@ -155,7 +158,9 @@ test("a copy that cannot be written shows an error", async () => {
   await failing(api, controller);
   failure.saveCopy.mockRejectedValue(DISK_FULL);
   await button("Save a copy…").click();
-  await expect.element(page.getByRole("alert")).toHaveTextContent("couldn’t write the copy");
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("Lazuli couldn’t write the copy. Pick another place.");
 });
 
 test("a stopped close adds Close anyway, which snapshots then closes the window", async () => {

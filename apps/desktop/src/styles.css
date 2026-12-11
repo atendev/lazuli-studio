@@ -496,9 +496,6 @@ code {
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-text-secondary);
 }
-.dialog .body .err {
-  margin-top: var(--lz-space-3);
-}
 .btns .sp {
   flex: 1;
 }
@@ -551,6 +548,9 @@ code {
 .err {
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-danger);
+}
+.dialog .body .err {
+  margin-top: var(--lz-space-3);
 }
 .preview {
   margin-top: 14px;

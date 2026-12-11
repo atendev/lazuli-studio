@@ -31,9 +31,7 @@ export function SaveFailedLayer({
     <Modal title="Save failed" narrow onCancel={() => f.dismiss()}>
       <div className="body">
         {noRescue ? (
-          <p>
-            Lazuli couldn’t save “{name}” or keep a snapshot of it, so the window stays open.
-          </p>
+          <p>Lazuli couldn’t save “{name}” or keep a snapshot of it, so the window stays open.</p>
         ) : closing ? (
           <p>Lazuli couldn’t save “{name}”, so the window is still open.</p>
         ) : (
