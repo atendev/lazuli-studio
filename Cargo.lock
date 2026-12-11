@@ -2208,6 +2208,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-specta",
  "tempfile",
+ "webkit2gtk",
 ]
 
 [[package]]
