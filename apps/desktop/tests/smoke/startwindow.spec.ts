@@ -3,7 +3,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser } from "@wdio/globals";
-import { emitEvent, exists, projectsDir, until } from "./support";
 import {
   type AboutFacts,
   aboutFacts,
@@ -18,6 +17,7 @@ import {
   shellFacts,
   startFacts,
 } from "./startwindowPage";
+import { emitEvent, exists, projectsDir, until } from "./support";
 
 const name = "Blank Book";
 const project = () => join(projectsDir(), name);
@@ -25,7 +25,10 @@ const plainFolder = () => join(projectsDir(), "Plain Folder");
 
 // The app's version is the workspace version in the root Cargo.toml (lazuli-core reads it at build).
 const workspaceVersion = (): string => {
-  const cargo = readFileSync(resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../Cargo.toml"), "utf8");
+  const cargo = readFileSync(
+    resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../../Cargo.toml"),
+    "utf8",
+  );
   const found = /^version\s*=\s*"([^"]+)"/m.exec(cargo);
   if (!found?.[1]) throw new Error("no version in the workspace Cargo.toml");
   return found[1];
