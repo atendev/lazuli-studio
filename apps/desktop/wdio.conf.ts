@@ -14,7 +14,10 @@ const application = process.env.LAZULI_APP
 
 // One scratch folder per run. The launcher makes it first, and the workers it starts inherit the
 // variable. The app reads LAZULI_DATA_DIR, so a run never touches the real app state.
-process.env.LAZULI_SMOKE_DIR ??= mkdtempSync(join(tmpdir(), "lazuli-smoke-"));
+if (!process.env.LAZULI_SMOKE_DIR) {
+  process.env.LAZULI_SMOKE_DIR = mkdtempSync(join(tmpdir(), "lazuli-smoke-"));
+  process.env.LAZULI_SMOKE_OWNED = "1";
+}
 const smokeDir = process.env.LAZULI_SMOKE_DIR;
 const dataDir = join(smokeDir, "data");
 process.env.LAZULI_DATA_DIR = dataDir;
@@ -77,7 +80,8 @@ export const config = {
     driver?.removeAllListeners("exit");
     driver?.kill();
     // A failed run keeps its Projects so the files can be looked at.
-    if (exitCode === 0) rmSync(smokeDir, { recursive: true, force: true });
-    else console.error(`smoke files kept in ${smokeDir}`);
+    if (exitCode === 0) {
+      if (process.env.LAZULI_SMOKE_OWNED) rmSync(smokeDir, { recursive: true, force: true });
+    } else console.error(`smoke files kept in ${smokeDir}`);
   },
 };
