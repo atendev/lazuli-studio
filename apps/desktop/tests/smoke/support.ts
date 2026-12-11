@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser } from "@wdio/globals";
 
@@ -101,4 +101,76 @@ export async function renameRow(target: ReturnType<typeof row>, title: string): 
   await browser.keys(title);
   await browser.keys("Enter");
   await row(title).waitForExist({ timeout: 10_000 });
+}
+
+/**
+ * Writes a Project the way the core lays one out (docs/project-format.md): the marker, an empty
+ * Binder and the three sections, then the given files. The app has not seen it yet, so opening it
+ * is what indexes the files and gives them their ids.
+ */
+export function buildProject(root: string, files: Record<string, string | Buffer>): void {
+  const write = (path: string, data: string | Buffer) => {
+    const full = join(root, path);
+    mkdirSync(join(full, ".."), { recursive: true });
+    writeFileSync(full, data);
+  };
+  for (const section of ["Manuscript", "Research", "Trash"]) {
+    mkdirSync(join(root, section), { recursive: true });
+  }
+  write(".lazuli/project.json", `${JSON.stringify({ format: 1, labels: [], statuses: [] })}\n`);
+  write(
+    ".lazuli/binder.json",
+    `${JSON.stringify({ manuscript: [], research: [], trash: [], missing: [] })}\n`,
+  );
+  for (const [path, data] of Object.entries(files)) write(path, data);
+}
+
+/** Calls a Rust command from the page the way the generated bindings do. */
+export async function invokeCommand(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+  const outcome = await browser.executeAsync(
+    (
+      name: string,
+      payload: Record<string, unknown>,
+      done: (result: { ok: boolean; value: unknown }) => void,
+    ) => {
+      const internals = (
+        window as unknown as {
+          __TAURI_INTERNALS__: {
+            invoke: (command: string, data: Record<string, unknown>) => Promise<unknown>;
+          };
+        }
+      ).__TAURI_INTERNALS__;
+      internals.invoke(name, payload).then(
+        (value) => done({ ok: true, value }),
+        (error) => done({ ok: false, value: String(JSON.stringify(error) ?? error) }),
+      );
+    },
+    cmd,
+    args,
+  );
+  if (!outcome.ok) throw new Error(`${cmd} failed: ${String(outcome.value)}`);
+  return outcome.value;
+}
+
+export const dataDir = (): string => {
+  const dir = process.env.LAZULI_DATA_DIR;
+  if (!dir) throw new Error("LAZULI_DATA_DIR is not set; run the suite through wdio.conf.ts");
+  return dir;
+};
+
+/**
+ * Opens a Project by path in the window the driver sees, the way the Open dialog's answer would. The
+ * folder picker is native, so the call goes to the command it feeds. The start window takes the
+ * Project, and the shell's own attach event makes the page read it.
+ */
+export async function openProjectByPath(root: string, title: string): Promise<void> {
+  await $("button=New project…").waitForExist({ timeout: 30_000 });
+  const opened = (await invokeCommand("project_open", { path: root })) as { kind: string };
+  if (opened.kind !== "opened") throw new Error(`project_open answered ${opened.kind}`);
+  await emitEvent("project-attached", null);
+  await $('[role="tree"][aria-label="Binder"]').waitForExist({ timeout: 20_000 });
+  await browser.waitUntil(async () => (await browser.getTitle()) === title, {
+    timeout: 10_000,
+    timeoutMsg: "the window never took the Project's name",
+  });
 }
