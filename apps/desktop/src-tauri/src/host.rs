@@ -130,8 +130,9 @@ impl WindowHost for TauriHost {
                 .title(title)
                 .inner_size(f64::from(w), f64::from(h))
                 .build();
-        if let Err(err) = built {
-            eprintln!("could not open window {label}: {err}");
+        match built {
+            Ok(window) => crate::webview_input::apply(&window),
+            Err(err) => eprintln!("could not open window {label}: {err}"),
         }
     }
 

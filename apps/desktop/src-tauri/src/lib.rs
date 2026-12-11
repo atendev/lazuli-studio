@@ -8,6 +8,7 @@ pub mod native_menu;
 pub mod shell;
 #[cfg(unix)]
 pub mod signals;
+pub mod webview_input;
 pub mod window_geometry;
 
 use host::{

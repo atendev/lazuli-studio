@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
+import { history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { ChangeSet, EditorState, type Extension, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type {
@@ -11,6 +11,7 @@ import type {
 import { findExtensions, openFind } from "./findPanel";
 import { formatting } from "./formatting";
 import { livePreview } from "./livePreview";
+import { editingKeymap } from "./nativeEditing";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
 import { type FailureApi, type FailureView, SaveFailure } from "./saveFailure";
 import { countWords } from "./wordCount";
@@ -150,7 +151,7 @@ export class EditorController {
             return true;
           },
         },
-        ...defaultKeymap,
+        ...editingKeymap(),
         ...historyKeymap,
       ]),
       EditorView.updateListener.of((update) => {
