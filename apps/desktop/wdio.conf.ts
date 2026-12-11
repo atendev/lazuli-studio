@@ -1,10 +1,23 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { connect } from "node:net";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const application = resolve(here, "../../target/debug/lazuli-desktop");
+// The app under test. `bun run scripts/smoke.ts <path>` sets LAZULI_APP, so ticket 029 can point the
+// same suite at the installed .deb or the AppImage. The default is the debug build.
+const application = process.env.LAZULI_APP
+  ? resolve(process.env.LAZULI_APP)
+  : resolve(here, "../../target/debug/lazuli-desktop");
+
+// One scratch folder per run. The launcher makes it first, and the workers it starts inherit the
+// variable. The app reads LAZULI_DATA_DIR, so a run never touches the real app state.
+process.env.LAZULI_SMOKE_DIR ??= mkdtempSync(join(tmpdir(), "lazuli-smoke-"));
+const smokeDir = process.env.LAZULI_SMOKE_DIR;
+const dataDir = join(smokeDir, "data");
+process.env.LAZULI_DATA_DIR = dataDir;
 let driver: ChildProcess | undefined;
 
 // tauri-driver listens on 4444 once it is ready; fail early with a clear message if it never does.
@@ -29,7 +42,7 @@ function waitForPort(port: number, timeoutMs: number): Promise<void> {
 
 export const config = {
   runner: "local",
-  specs: ["./tests/smoke/**/*.ts"],
+  specs: ["./tests/smoke/*.spec.ts"],
   maxInstances: 1,
   hostname: "127.0.0.1",
   port: 4444,
@@ -55,8 +68,16 @@ export const config = {
     });
     await waitForPort(4444, 20_000);
   },
-  onComplete: () => {
+  // Each spec file starts the app fresh, so the saved state of the one before must not reopen.
+  beforeSession: () => {
+    rmSync(dataDir, { recursive: true, force: true });
+    mkdirSync(dataDir, { recursive: true });
+  },
+  onComplete: (exitCode: number) => {
     driver?.removeAllListeners("exit");
     driver?.kill();
+    // A failed run keeps its Projects so the files can be looked at.
+    if (exitCode === 0) rmSync(smokeDir, { recursive: true, force: true });
+    else console.error(`smoke files kept in ${smokeDir}`);
   },
 };
