@@ -83,7 +83,10 @@ async function matches(dir: Section): Promise<string[]> {
 /** The ids and names binder.json holds for a section, as `Part 1/Chapter Two.md` paths. */
 function inBinderFile(dir: "manuscript" | "research" | "trash"): string[] {
   type Node = { name: string; children?: Node[] };
-  const file = JSON.parse(read(join(project(), ".lazuli", "binder.json"))) as Record<string, Node[]>;
+  const file = JSON.parse(read(join(project(), ".lazuli", "binder.json"))) as Record<
+    string,
+    Node[]
+  >;
   const walk = (nodes: Node[], prefix: string): string[] =>
     nodes.flatMap((node) => {
       const path = prefix ? `${prefix}/${node.name}` : node.name;
