@@ -107,7 +107,8 @@ async function addFolder(title: string): Promise<void> {
 
 /**
  * Opens the right-click menu of a row and picks an entry. The page gets the contextmenu event the
- * mouse would send, so no native menu is involved, and the item is a real click.
+ * mouse would send, so no native menu is involved, and the item is a real click. An item with a
+ * key hint holds a <kbd> ("Move to Trash" + "Delete"), so the label is matched on its own text.
  */
 async function chooseFromMenu(target: Pointed, label: string): Promise<void> {
   await browser.execute((el: HTMLElement) => {
@@ -121,7 +122,7 @@ async function chooseFromMenu(target: Pointed, label: string): Promise<void> {
       }),
     );
   }, target);
-  const item = $(`//*[@role="menu"]//*[@role="menuitem"][normalize-space()="${label}"]`);
+  const item = $(`//*[@role="menu"]//*[@role="menuitem"][normalize-space(text()[1])="${label}"]`);
   await item.waitForExist({ timeout: 5_000 });
   await item.click();
 }
