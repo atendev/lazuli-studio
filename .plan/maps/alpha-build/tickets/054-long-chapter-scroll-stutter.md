@@ -11,7 +11,7 @@ Scrolling the 10k-word chapter stutters. Find where the frames go and bring it t
 ## What is known
 
 - Ticket 018's measurements ran on a software-rendered virtual compositor and the smoke suite only bounds the worst scroll step at 300 ms, so neither would catch a 0.2 s to 0.8 s hitch on a real GPU.
-- Not yet known: whether it stutters in the raw binary, in light and dark, with the live preview's decorations off, or on a shorter chapter; whether it is the WebKitGTK compositing path on this machine (a Krohnkite floating window at a high-DPI scale) or our editor.
+- The user sees it in the AppImage and in the raw binary, in light and in dark, so it is not one package or theme. Not yet known: whether it stutters with the live preview's decorations off, or on a shorter chapter; whether it is the WebKitGTK compositing path on this machine (a Krohnkite floating window at a high-DPI scale) or our editor.
 - A hidden renderer-fallback switch was part of the planning decision (`alpha-planning` 006 and 009) and was never built. It may be the quickest way to tell GPU compositing from our code; deciding that belongs here.
 
 ## Tests

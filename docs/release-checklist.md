@@ -84,11 +84,11 @@ Open the scratch Project as an Obsidian vault and edit it in both apps. Use a co
 
 | # | Expected | Pass |
 |---|---|---|
-| 22 | Only the four Documents you touched differ (two edited in Obsidian, one renamed and edited in Lazuli). Nothing else. | ☐ |
+| 22 | Only the three Documents you touched differ (two edited in Obsidian, one renamed and edited in Lazuli), plus Lazuli's own `.lazuli/binder.json` and `index.json` and the `.obsidian/` folder Obsidian adds. Nothing else. | ☐ |
 | 23 | The Obsidian body edit changed only that line. The Properties edit rewrote only that file's frontmatter (comments and quoting may be normalised; key order and unknown keys stay). | ☐ |
 | 24 | `.lazuli/` shows no change made by Obsidian. | ☐ |
 | 25 | Every untouched Document is byte-identical: `diff -q` prints nothing for it. | ☐ |
-| 26 | Reopening `/tmp/rt-work` in Lazuli shows all four Documents correctly, with no error and no missing item. | ☐ |
+| 26 | Reopening `/tmp/rt-work` in Lazuli shows all three Documents correctly, with no error and no missing item. | ☐ |
 
 ## Recording a result
 
