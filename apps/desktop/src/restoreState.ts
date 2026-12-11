@@ -171,6 +171,7 @@ export function useRestoreState(inputs: Inputs) {
         await controller.flush();
       } catch {
         ok = false;
+        controller.failure.closeStopped(false);
       }
       const now = latest.current;
       const view = controller.getView();
