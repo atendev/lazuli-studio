@@ -41,6 +41,8 @@ export const commands = {
   documentResolve: vi.fn(),
   documentRecreate: vi.fn(),
   snapshotWrite: vi.fn(),
+  saveCopy: vi.fn(),
+  projectClose: vi.fn(),
 };
 
 export const events = {
@@ -49,6 +51,7 @@ export const events = {
   documentChanged: fakeEvent("document-changed"),
   documentMissing: fakeEvent("document-missing"),
   flushRequest: fakeEvent("flush-request"),
+  flushTimedOut: fakeEvent("flush-timed-out"),
   menuChosen: fakeEvent("menu-chosen"),
   newProjectRequested: fakeEvent("new-project-requested"),
   openFailed: fakeEvent("open-failed"),
@@ -60,6 +63,9 @@ export const events = {
 
 /** The native folder picker. */
 export const chooseFolder = vi.fn<(title: string) => Promise<string | null>>();
+
+/** The native Save a copy dialog. */
+export const chooseSavePath = vi.fn<(title: string, defaultName: string) => Promise<string | null>>();
 
 /** How many live listeners an event has, so a test can tell that a window is subscribed. */
 export function listenerCount(name: string): number {
@@ -107,5 +113,8 @@ export function resetFakes() {
   commands.documentResolve.mockReset();
   commands.documentRecreate.mockReset();
   commands.snapshotWrite.mockReset().mockResolvedValue(null);
+  commands.saveCopy.mockReset().mockResolvedValue(null);
+  commands.projectClose.mockReset().mockResolvedValue(null);
   chooseFolder.mockReset().mockResolvedValue(null);
+  chooseSavePath.mockReset().mockResolvedValue(null);
 }

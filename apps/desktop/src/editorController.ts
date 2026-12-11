@@ -11,6 +11,7 @@ import type {
 import { findExtensions, openFind } from "./findPanel";
 import { livePreview } from "./livePreview";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
+import { type FailureApi, type FailureView, SaveFailure } from "./saveFailure";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -50,6 +51,8 @@ export type Snapshot = {
   working: boolean;
   /** The error of the last failed resolve or recreate. */
   outsideError: unknown;
+  /** The Save failed dialog, or null while it is shut. */
+  failure: FailureView | null;
 };
 
 const NO_DOC: Snapshot = {
@@ -61,6 +64,7 @@ const NO_DOC: Snapshot = {
   missing: false,
   working: false,
   outsideError: null,
+  failure: null,
 };
 
 type Entry = {
@@ -98,6 +102,7 @@ export class EditorController {
   /** The changes since the save in flight was sent, or null when none is. */
   private sent: { text: string; changes: ChangeSet } | null = null;
   readonly outside: OutsideChange;
+  readonly failure: SaveFailure;
   private listeners = new Set<() => void>();
   private snap: Snapshot = NO_DOC;
   private readonly extensions: Extension[];
@@ -105,6 +110,7 @@ export class EditorController {
   constructor(
     private readonly api: DocumentApi,
     extra: Extension[] = [],
+    failureApi?: FailureApi,
   ) {
     this.outside = new OutsideChange(
       {
@@ -120,6 +126,17 @@ export class EditorController {
         publish: () => this.publish(),
       },
       api,
+    );
+    this.failure = new SaveFailure(
+      {
+        currentId: () => this.current?.id ?? null,
+        text: () => this.text(),
+        saveFailed: () => this.failed,
+        retry: () => this.saveNow(),
+        snapshot: (id, text, reason) => api.snapshot(id, text, reason),
+        publish: () => this.publish(),
+      },
+      failureApi,
     );
     this.extensions = [
       history(),
@@ -323,6 +340,7 @@ export class EditorController {
     this.showSaving = false;
     this.failed = false;
     this.error = null;
+    this.failure.reset();
     this.view?.setState(EditorState.create({ doc: "", extensions: this.extensions }));
     this.publish();
   }
@@ -399,6 +417,7 @@ export class EditorController {
         if (this.failed) {
           this.failed = false;
           this.error = null;
+          this.failure.succeeded();
           this.publish();
         }
         return;
@@ -455,6 +474,7 @@ export class EditorController {
     }
     this.failed = false;
     this.error = null;
+    this.failure.succeeded();
     if (this.dirty()) this.schedule();
     this.publish();
     return !this.conflict;
@@ -483,6 +503,7 @@ export class EditorController {
     if (this.current?.id !== id) return false;
     this.failed = true;
     this.error = error;
+    this.failure.failed();
     if (!this.retry) {
       this.retry = setTimeout(() => {
         this.retry = null;
@@ -512,6 +533,7 @@ export class EditorController {
       missing: this.outside.missing,
       working: this.outside.working,
       outsideError: this.outside.error,
+      failure: this.failure.view,
     };
   }
 
@@ -526,7 +548,8 @@ export class EditorController {
       prev.conflict === next.conflict &&
       prev.missing === next.missing &&
       prev.working === next.working &&
-      prev.outsideError === next.outsideError
+      prev.outsideError === next.outsideError &&
+      prev.failure === next.failure
     )
       return;
     this.snap = next;
