@@ -32,6 +32,8 @@ test("every v0.1.0 flow has a mocked Playwright spec", () => {
 test("each named test exists in its spec file", () => {
   for (const { flow, spec, test: title } of manifest.flows) {
     const source = readFileSync(resolve(dir, spec), "utf8");
-    expect(source.includes(title), `${flow}: "${title}" is not in ${spec}`).toBe(true);
+    // A title counts only where a string starts with it, so a comment cannot satisfy the check.
+    const found = source.includes(`"${title}`) || source.includes(`\`${title}`);
+    expect(found, `${flow}: "${title}" is not a test title in ${spec}`).toBe(true);
   }
 });

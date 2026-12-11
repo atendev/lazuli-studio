@@ -45,14 +45,8 @@ async function mockCore(page: Page, answers: Answers, texts: Record<string, stri
           if (cmd === "document_open") return { text: bodies[args.id as string] ?? "", hash: "h0" };
           if (cmd === "document_save") return { result: "Saved", hash: `h${++saves}` };
           if (cmd === "trash_empty_ask") {
-            void w.__lazuliEmit("binder-changed", {
-              tree: {
-                manuscript: [],
-                research: [],
-                trash: [],
-                missing: [],
-              },
-            });
+            const tree = (fixed.window_project as { tree: Record<string, unknown> }).tree;
+            void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash: [] } });
             return 1;
           }
           const answer = fixed[cmd];
@@ -136,7 +130,8 @@ test("Empty Trash asks the native confirmation and the Trash empties", async ({ 
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
   await expect.poll(async () => (await calls(page, "trash_empty_ask")).length).toBe(1);
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toHaveCount(0);
-  await expect(page.getByRole("treeitem", { name: "Chapter 1" })).toHaveCount(0);
+  await expect(page.getByRole("treeitem", { name: "Chapter 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("treeitem", { name: "Chapter 2", exact: true })).toBeVisible();
 });
 
 test("switching Documents saves the typed text first, then shows the other Document", async ({
