@@ -57,6 +57,24 @@ export const row = (title: string) =>
 export const editorText = (): Promise<string> =>
   browser.execute(() => document.querySelector('[aria-label="Document text"]')?.textContent ?? "");
 
+/**
+ * Puts text into the editor as one input event. WebKitWebDriver drops the second key of a doubled
+ * letter ("Writen" for "Written"), so typing a sentence key by key cannot be trusted. insertText
+ * goes through the same beforeinput path as real typing, so CodeMirror and auto-save see an
+ * ordinary edit. The wait confirms the editor holds exactly the text before the caller checks disk.
+ */
+export async function typeIntoEditor(text: string): Promise<void> {
+  const editor = $('[aria-label="Document text"]');
+  await editor.click();
+  const inserted = await browser.execute((value: string) => {
+    const target = document.querySelector<HTMLElement>('[aria-label="Document text"]');
+    target?.focus();
+    return document.execCommand("insertText", false, value);
+  }, text);
+  if (!inserted) throw new Error("the editor refused the inserted text");
+  await until("the editor to hold the typed text", async () => (await editorText()) === text);
+}
+
 /** Adds a Document at the top of Manuscript and renames it, the way a writer would. */
 export async function addDocument(title: string): Promise<void> {
   await $('button[aria-label="New in Manuscript"]').click();
