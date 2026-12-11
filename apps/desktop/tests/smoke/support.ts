@@ -75,12 +75,19 @@ export async function typeIntoEditor(text: string): Promise<void> {
   await until("the editor to hold the typed text", async () => (await editorText()) === text);
 }
 
-/** Adds a Document at the top of Manuscript and renames it, the way a writer would. */
+/**
+ * Adds a Document at the top of Manuscript and renames it, the way a writer would. A new Document
+ * is selected and opened, and the editor takes focus once it shows. That focus change blurs a
+ * rename field and closes it, so the rename starts only after the editor holds the focus.
+ */
 export async function addDocument(title: string): Promise<void> {
   await $('button[aria-label="New in Manuscript"]').click();
   await $('//*[@role="menuitem"][normalize-space()="New Document"]').click();
   const untitled = row("Untitled");
   await untitled.waitForExist({ timeout: 10_000 });
+  await until("the new Document to open with the editor focused", () =>
+    browser.execute(() => document.activeElement?.matches('[aria-label="Document text"]') ?? false),
+  );
   await renameRow(untitled, title);
 }
 

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Usage: scripts/check-release-tag <tag>   (for example v0.1.0-alpha.1)
+# Exits 0 only when the tag is a release tag and every versioned file already carries that version.
+# The release workflow runs it before it builds. Set LAZULI_ROOT to run against another tree.
+set -euo pipefail
+
+tag="${1:-}"
+if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+  echo "not a release tag: '$tag' (expected v<major>.<minor>.<patch>[-pre])" >&2
+  exit 2
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+listing="$("$here/bump-version" --check)" || {
+  echo "the versioned files disagree with each other" >&2
+  exit 1
+}
+version="${listing%%$'\n'*}"
+version="${version##*: }"
+
+if [[ "v$version" != "$tag" ]]; then
+  echo "tag $tag does not match the version $version in the source; run scripts/bump-version ${tag#v}, commit, and tag again" >&2
+  exit 1
+fi
+echo "tag $tag matches version $version"
