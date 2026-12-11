@@ -24,3 +24,11 @@ Build the end-to-end suites: mocked Playwright flows for every v0.1.0 flow, and 
 
 - [ ] Every flow in the v0.1.0 scope has a mocked spec, and the smoke suite covers the four disk checks.
 - [ ] **Done test:** `bun run ci` passes locally with Xvfb and WebKitWebDriver installed, and the same job is green on GitHub.
+
+## Answer
+
+Added `apps/desktop/tests/e2e/flows.spec.ts` (Open project, recent and already open, Empty Trash, switch Documents, live theme and zoom) beside the existing specs, and `flows.json` with `scripts/e2e-flows.test.ts` so a flow without a real test fails the scripts gate. The smoke suite (`tests/smoke/project.spec.ts`, helpers in `support.ts`) drives one real Project and checks the disk for the new Project folder, a saved edit, an outside edit reloading, and a rename that renames the file and rewrites a link. `scripts/smoke.ts [app path]` takes the app, and `bun run ci` runs it under `xvfb-run`. The folder picker is native, so the test sends the `new-project-requested` event and uses the real dialog. Mocked specs pass 36 on Chromium; the smoke suite and WebKit did not run here (no Xvfb, WebKitWebDriver or tauri-driver), so the first run is on CI. Report: `assets/028-end-to-end-suites-report.md`.
+
+- Audit: Claude seat only, 2 rounds, APPROVE 8.
+
+Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | implement 3m, audit 1m (2 rounds) | tools 45 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 152k | cost $1.76 sonnet-5-5 + $0.02 haiku-5-5
