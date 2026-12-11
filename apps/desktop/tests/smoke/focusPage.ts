@@ -28,7 +28,9 @@ export const focusLayout = (): FocusLayout => {
   const editor = document.querySelector('[aria-label="Document text"]');
   const box = editor?.getBoundingClientRect();
   const hint = document.querySelector(".focus-hint");
-  const count = document.querySelector("footer.focus-footer > span:last-child, footer.status > span:first-child");
+  const count = document.querySelector(
+    "footer.focus-footer > span:last-child, footer.status > span:first-child",
+  );
   return {
     focus: document.querySelector(".window")?.getAttribute("data-focus") ?? null,
     binder: present("aside.binder"),

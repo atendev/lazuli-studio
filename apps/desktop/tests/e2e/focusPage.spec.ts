@@ -129,9 +129,11 @@ test("the smoke spec's helpers read the layout, the footer, the caret and the wi
   expect(look.hint).not.toBe(look.page);
   expect(look.words).toBe(look.hint);
 
-  await expect.poll(() => page.evaluate(focusLayout).then((l) => l.hintOpacity), {
-    timeout: 6000,
-  }).toBe(0);
+  await expect
+    .poll(() => page.evaluate(focusLayout).then((l) => l.hintOpacity), {
+      timeout: 6000,
+    })
+    .toBe(0);
 
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await page.evaluate(focusLayout)).binder).toBe(true);

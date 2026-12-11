@@ -151,7 +151,10 @@ describe("focus mode in the built app", () => {
     await $('[role="tree"][aria-label="Binder"]').waitForExist({ timeout: 10_000 });
     await addDocument("Writing");
     await typeIntoEditor(sentence);
-    await until("the first save", () => exists(manuscript("Writing.md")) && read(manuscript("Writing.md")) === sentence);
+    await until(
+      "the first save",
+      () => exists(manuscript("Writing.md")) && read(manuscript("Writing.md")) === sentence,
+    );
     await setTheme("light");
   });
 
