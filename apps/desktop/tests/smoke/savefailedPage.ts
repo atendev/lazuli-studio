@@ -35,56 +35,58 @@ export const insertAtCursor = (value: string): boolean => {
 /** A call the stubbed native Save a copy dialog received. */
 export type DialogCall = { cmd: string; args: unknown };
 
-type Internals = {
-  invoke: (cmd: string, args?: unknown, options?: unknown) => Promise<unknown>;
-};
+type FetchLike = typeof window.fetch;
 
 /**
  * Stands in for the native Save a copy dialog and for nothing else. A native dialog cannot be
- * answered over WebDriver, so the stub answers `plugin:dialog|save` with `path`; every other command
+ * answered over WebDriver, so the stub answers `plugin:dialog|save` with `path`; every other request
  * goes on to the real IPC, so `save_copy` still runs in the Rust shell and writes the file.
  *
- * Tauri defines `__TAURI_INTERNALS__.invoke` as a read-only property, so it cannot be assigned. The
- * app reads `window.__TAURI_INTERNALS__.invoke` at call time, so the whole object is replaced by a
- * proxy over an empty target (a proxy over the real object would have to return the read-only
- * property unchanged). Every other property is forwarded to the real object. Returns "" when
+ * Tauri defines `window.__TAURI_INTERNALS__` and its `invoke` and `ipc` with `Object.defineProperty`
+ * and no flags, so none of them can be assigned, redefined or wrapped, and the app's own bundle holds
+ * the only other path to them. The one writable seam left is the global `fetch`: on Linux the real
+ * `ipc` posts each command to `ipc://localhost/<encoded command>` through a bare `fetch` call that
+ * is looked up at call time, then reads the answer from the response's `Tauri-Response` header and
+ * body. The stub wraps `window.fetch`, answers the save-dialog request with a JSON response that
+ * says "ok" and holds `path`, and passes everything else to the original. Returns "" when
  * installed, or a message that says what went wrong.
  */
 export const stubSaveDialog = (path: string): string => {
-  const w = window as unknown as {
-    __TAURI_INTERNALS__?: Internals;
-    __saveDialogCalls?: DialogCall[];
-  };
-  const real = w.__TAURI_INTERNALS__;
-  if (!real) return "window.__TAURI_INTERNALS__ is missing";
+  const w = window as unknown as { fetch: FetchLike; __saveDialogCalls?: DialogCall[] };
+  const realFetch = w.fetch;
   const calls: DialogCall[] = [];
   w.__saveDialogCalls = calls;
-  const stub = (cmd: string, args?: unknown, options?: unknown): Promise<unknown> => {
-    if (cmd === "plugin:dialog|save") {
-      calls.push({ cmd, args });
-      return Promise.resolve(path);
+  const stub: FetchLike = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    let cmd = "";
+    try {
+      cmd = decodeURIComponent(new URL(url).pathname.replace(/^\//, ""));
+    } catch {
+      // not an absolute URL, so not an IPC call
     }
-    return real.invoke(cmd, args, options);
+    if (cmd !== "plugin:dialog|save") return realFetch.call(w, input, init);
+    let args: unknown = init?.body ?? null;
+    if (typeof args === "string") {
+      try {
+        args = JSON.parse(args);
+      } catch {
+        // keep the raw body
+      }
+    }
+    calls.push({ cmd, args });
+    return Promise.resolve(
+      new Response(JSON.stringify(path), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Tauri-Response": "ok" },
+      }),
+    );
   };
-  const proxy = new Proxy(
-    {},
-    {
-      get: (_target, key) => {
-        if (key === "invoke") return stub;
-        const value = Reflect.get(real, key);
-        return typeof value === "function" ? value.bind(real) : value;
-      },
-      has: (_target, key) => Reflect.has(real, key),
-    },
-  );
   try {
-    w.__TAURI_INTERNALS__ = proxy as unknown as Internals;
+    w.fetch = stub;
   } catch (error) {
-    return `window.__TAURI_INTERNALS__ cannot be replaced: ${String(error)}`;
+    return `window.fetch cannot be replaced: ${String(error)}`;
   }
-  if (w.__TAURI_INTERNALS__?.invoke !== stub) {
-    return "window.__TAURI_INTERNALS__ was not replaced by the stub";
-  }
+  if (w.fetch !== stub) return "window.fetch was not replaced by the stub";
   return "";
 };
 
