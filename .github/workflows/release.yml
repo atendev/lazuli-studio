@@ -1,0 +1,244 @@
+name: Release
+
+# A pushed v* tag builds the x86_64 AppImage and .deb into a DRAFT release, adds SHA256SUMS, and
+# installs both packages on fresh runners to run the smoke suite. Nothing here publishes: the user
+# publishes the draft by hand. See docs/releasing.md.
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and draft (ubuntu-22.04)
+    # 22.04 keeps the glibc floor low for the AppImage and .deb.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      # The AppImage tools run without FUSE on a runner.
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    outputs:
+      release-id: ${{ steps.tauri.outputs.releaseId }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - run: bun install --frozen-lockfile
+
+      # The bump script's own tests, then the check that the tag and the source version are one.
+      - name: Bump script tests
+        run: bun test scripts/bump-version.test.ts scripts/check-release-tag.test.ts
+
+      - name: Tag matches the version in the source
+        run: scripts/check-release-tag "$GITHUB_REF_NAME"
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config file patchelf \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev \
+            libssl-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the packages and create the draft release
+        id: tauri
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: bun run tauri
+          args: --bundles deb,appimage
+          tagName: ${{ github.ref_name }}
+          releaseName: Lazuli ${{ github.ref_name }}
+          releaseBody: >-
+            Draft build. Unsigned x86_64 Linux packages (AppImage and .deb). Check SHA256SUMS before
+            installing. Do not publish until the manual checklist has passed.
+          releaseDraft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          uploadUpdaterJson: false
+
+      # Nothing publishes by itself. Stop the run if the release is anything but a draft.
+      - name: The release is a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
+        run: |
+          draft="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .draft)"
+          if [[ "$draft" != "true" ]]; then
+            echo "release $RELEASE_ID is not a draft" >&2
+            exit 1
+          fi
+
+      - name: Collect the packages
+        run: |
+          mkdir -p release
+          shopt -s nullglob
+          debs=(target/release/bundle/deb/*.deb)
+          images=(target/release/bundle/appimage/*.AppImage)
+          if [[ ${#debs[@]} -ne 1 || ${#images[@]} -ne 1 ]]; then
+            echo "expected one .deb and one .AppImage, found ${#debs[@]} and ${#images[@]}" >&2
+            exit 1
+          fi
+          cp "${debs[0]}" "${images[0]}" release/
+          ls -l release
+
+      # tauri-action does not write checksums, so this step does.
+      - name: Compute SHA256SUMS
+        working-directory: release
+        run: |
+          sha256sum -- * | tee SHA256SUMS.tmp
+          mv SHA256SUMS.tmp SHA256SUMS
+          sha256sum --check SHA256SUMS
+
+      - name: Upload SHA256SUMS to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
+        run: |
+          # A re-run finds the file from the first run, and GitHub refuses a second asset of one name.
+          old="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --jq '.[] | select(.name == "SHA256SUMS") | .id')"
+          for id in $old; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+          done
+          gh api --method POST \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS" \
+            -H "Content-Type: text/plain" --input release/SHA256SUMS
+
+      # The install-check jobs run on fresh runners and take the exact files that were uploaded.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  install-deb:
+    name: Install check, .deb (fresh ubuntu-22.04)
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+
+      - name: Verify the checksums
+        working-directory: packages
+        run: sha256sum --check SHA256SUMS
+
+      # First, so a missing dependency in the package shows up here and not behind the test tools.
+      - name: Install the .deb
+        id: install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./packages/*.deb
+          package="$(dpkg-deb --field packages/*.deb Package)"
+          binary="$(dpkg -L "$package" | grep '^/usr/bin/' | head -1)"
+          test -x "$binary"
+          echo "binary=$binary" >> "$GITHUB_OUTPUT"
+          echo "installed $binary"
+
+      - name: Install the smoke suite tools
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb webkit2gtk-driver build-essential pkg-config libssl-dev
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cache tauri-driver
+        id: tauri-driver
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-2.2.0-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
+      - name: Install tauri-driver
+        if: steps.tauri-driver.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version 2.2.0 --locked
+
+      - run: bun install --frozen-lockfile
+
+      - name: Smoke suite against the installed app
+        run: xvfb-run -a bun run scripts/smoke.ts "${{ steps.install.outputs.binary }}"
+
+  install-appimage:
+    name: Install check, AppImage (fresh ubuntu-22.04)
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+
+      - name: Verify the checksums
+        working-directory: packages
+        run: sha256sum --check SHA256SUMS
+
+      # An AppImage needs FUSE 2 to mount itself. A plain runner has no libfuse2 until we add it.
+      - name: Install FUSE 2 and make the AppImage runnable
+        id: image
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfuse2
+          image="$(realpath packages/*.AppImage)"
+          chmod +x "$image"
+          echo "path=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Install the smoke suite tools
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb webkit2gtk-driver build-essential pkg-config libssl-dev
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cache tauri-driver
+        id: tauri-driver
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-2.2.0-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
+      - name: Install tauri-driver
+        if: steps.tauri-driver.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version 2.2.0 --locked
+
+      - run: bun install --frozen-lockfile
+
+      - name: Smoke suite against the AppImage
+        run: xvfb-run -a bun run scripts/smoke.ts "${{ steps.image.outputs.path }}"
