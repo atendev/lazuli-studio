@@ -237,6 +237,25 @@ impl WindowHost for TauriHost {
         }
     }
 
+    fn show_shortcuts(&self) {
+        if let Some(window) = self.app.get_webview_window("shortcuts") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+            return;
+        }
+        let built =
+            WebviewWindowBuilder::new(&self.app, "shortcuts", WebviewUrl::App("shortcuts".into()))
+                .title("Keyboard Shortcuts")
+                .inner_size(420.0, 540.0)
+                .min_inner_size(360.0, 320.0)
+                .maximizable(false)
+                .minimizable(false)
+                .build();
+        if let Err(err) = built {
+            eprintln!("could not open the Keyboard Shortcuts window: {err}");
+        }
+    }
+
     fn refresh_menu(&self, state: &MenuState) {
         let Some(handles) = self.app.try_state::<MenuHandles>() else {
             return;

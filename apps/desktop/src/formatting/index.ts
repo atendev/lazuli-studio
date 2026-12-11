@@ -29,6 +29,8 @@ export * from "./lists";
 export type FormatCommand = {
   id: string;
   label: string;
+  /** Where the shortcut help lists it; the same split as `docs/formatting-shortcuts.md`. */
+  group: "inline" | "blocks";
   /** A CodeMirror key name. `Mod` is Cmd on macOS and Ctrl elsewhere. */
   key: string;
   run: Command;
@@ -40,26 +42,68 @@ export type FormatCommand = {
  * No key here may equal a menu accelerator (`src-tauri/src/menu.rs`); a test reads both tables.
  */
 export const FORMAT_COMMANDS: FormatCommand[] = [
-  { id: "bold", label: "Bold", key: "Mod-b", run: toggleBold },
-  { id: "italic", label: "Italic", key: "Mod-i", run: toggleItalic },
-  { id: "bold_italic", label: "Bold italic", key: "Mod-Alt-b", run: toggleBoldItalic },
-  { id: "strikethrough", label: "Strikethrough", key: "Mod-Shift-x", run: toggleStrikethrough },
-  { id: "underline", label: "Underline", key: "Mod-u", run: toggleUnderline },
-  { id: "code", label: "Inline code", key: "Mod-e", run: toggleCode },
-  { id: "highlight", label: "Highlight", key: "Mod-Shift-h", run: toggleHighlight },
-  { id: "heading_1", label: "Heading 1", key: "Mod-Alt-1", run: setHeading(1) },
-  { id: "heading_2", label: "Heading 2", key: "Mod-Alt-2", run: setHeading(2) },
-  { id: "heading_3", label: "Heading 3", key: "Mod-Alt-3", run: setHeading(3) },
-  { id: "heading_4", label: "Heading 4", key: "Mod-Alt-4", run: setHeading(4) },
-  { id: "heading_5", label: "Heading 5", key: "Mod-Alt-5", run: setHeading(5) },
-  { id: "heading_6", label: "Heading 6", key: "Mod-Alt-6", run: setHeading(6) },
-  { id: "paragraph", label: "Paragraph", key: "Mod-Alt-0", run: setHeading(0) },
-  { id: "quote", label: "Block quote", key: "Mod-Alt-q", run: toggleQuote },
-  { id: "bullet_list", label: "Bullet list", key: "Mod-Shift-8", run: toggleBulletList },
-  { id: "numbered_list", label: "Numbered list", key: "Mod-Shift-7", run: toggleNumberedList },
-  { id: "scene_break", label: "Scene break", key: "Mod-Alt-Enter", run: insertSceneBreak },
-  { id: "link", label: "Link", key: "Mod-Alt-k", run: toggleLink },
-  { id: "document_link", label: "Document link", key: "Mod-Shift-k", run: toggleDocumentLink },
+  { id: "bold", label: "Bold", group: "inline", key: "Mod-b", run: toggleBold },
+  { id: "italic", label: "Italic", group: "inline", key: "Mod-i", run: toggleItalic },
+  {
+    id: "bold_italic",
+    label: "Bold italic",
+    group: "inline",
+    key: "Mod-Alt-b",
+    run: toggleBoldItalic,
+  },
+  {
+    id: "strikethrough",
+    label: "Strikethrough",
+    group: "inline",
+    key: "Mod-Shift-x",
+    run: toggleStrikethrough,
+  },
+  { id: "underline", label: "Underline", group: "inline", key: "Mod-u", run: toggleUnderline },
+  { id: "code", label: "Inline code", group: "inline", key: "Mod-e", run: toggleCode },
+  {
+    id: "highlight",
+    label: "Highlight",
+    group: "inline",
+    key: "Mod-Shift-h",
+    run: toggleHighlight,
+  },
+  { id: "heading_1", label: "Heading 1", group: "blocks", key: "Mod-Alt-1", run: setHeading(1) },
+  { id: "heading_2", label: "Heading 2", group: "blocks", key: "Mod-Alt-2", run: setHeading(2) },
+  { id: "heading_3", label: "Heading 3", group: "blocks", key: "Mod-Alt-3", run: setHeading(3) },
+  { id: "heading_4", label: "Heading 4", group: "blocks", key: "Mod-Alt-4", run: setHeading(4) },
+  { id: "heading_5", label: "Heading 5", group: "blocks", key: "Mod-Alt-5", run: setHeading(5) },
+  { id: "heading_6", label: "Heading 6", group: "blocks", key: "Mod-Alt-6", run: setHeading(6) },
+  { id: "paragraph", label: "Paragraph", group: "blocks", key: "Mod-Alt-0", run: setHeading(0) },
+  { id: "quote", label: "Block quote", group: "blocks", key: "Mod-Alt-q", run: toggleQuote },
+  {
+    id: "bullet_list",
+    label: "Bullet list",
+    group: "blocks",
+    key: "Mod-Shift-8",
+    run: toggleBulletList,
+  },
+  {
+    id: "numbered_list",
+    label: "Numbered list",
+    group: "blocks",
+    key: "Mod-Shift-7",
+    run: toggleNumberedList,
+  },
+  {
+    id: "scene_break",
+    label: "Scene break",
+    group: "blocks",
+    key: "Mod-Alt-Enter",
+    run: insertSceneBreak,
+  },
+  { id: "link", label: "Link", group: "inline", key: "Mod-Alt-k", run: toggleLink },
+  {
+    id: "document_link",
+    label: "Document link",
+    group: "inline",
+    key: "Mod-Shift-k",
+    run: toggleDocumentLink,
+  },
 ];
 
 /** The keys that act only inside a list item, and pass through anywhere else. */

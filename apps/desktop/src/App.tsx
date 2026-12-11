@@ -15,11 +15,17 @@ import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
 import { ProjectFileNotice } from "./ProjectFileNotice";
 import { ProjectWindow } from "./ProjectWindow";
 import { useProjectFileEvents } from "./projectFile";
+import { ShortcutHelp } from "./ShortcutHelp";
 import { StartScreen } from "./StartScreen";
 
 /** The About window loads this route. */
 export function isAboutRoute(location: Pick<Location, "pathname" | "hash"> = window.location) {
   return location.pathname === "/about" || location.hash === "#/about";
+}
+
+/** The Keyboard Shortcuts window loads this route. */
+export function isShortcutsRoute(location: Pick<Location, "pathname" | "hash"> = window.location) {
+  return location.pathname === "/shortcuts" || location.hash === "#/shortcuts";
 }
 
 function toCoreError(error: unknown): CoreErrorDto {
@@ -153,5 +159,7 @@ function MainWindow() {
 /** The one React app. Every window loads it; the route picks the screen. */
 export function App() {
   usePrefs();
-  return isAboutRoute() ? <About /> : <MainWindow />;
+  if (isAboutRoute()) return <About />;
+  if (isShortcutsRoute()) return <ShortcutHelp />;
+  return <MainWindow />;
 }
