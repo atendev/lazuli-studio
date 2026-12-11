@@ -20,6 +20,16 @@ impl Rect {
     }
 }
 
+/// Whether windows on a display report where they really are. Wayland hides window positions, so
+/// tao reports every move there as (0, 0); a saved position from that would overwrite a real X11 one.
+///
+/// `display_type` is the GObject type name of GDK's default display (`GdkWaylandDisplay`,
+/// `GdkX11Display`), which is the backend GDK really runs. `GDK_BACKEND=x11` on a Wayland session gives
+/// `GdkX11Display`, so a session variable is never the thing to ask. `None` is a desktop with no GTK.
+pub fn display_reports_position(display_type: Option<&str>) -> bool {
+    !display_type.is_some_and(|name| name.contains("Wayland"))
+}
+
 /// The part of a window's top edge that must sit on a monitor for the window to be grabbed.
 const STRIP_HEIGHT: i64 = 32;
 /// How much of the strip's width and height must be on one monitor.
@@ -72,6 +82,23 @@ pub fn place(saved: Option<(i32, i32)>, size: (u32, u32), monitors: &[Rect]) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_wayland_display_reports_no_real_position() {
+        assert!(!display_reports_position(Some("GdkWaylandDisplay")));
+    }
+
+    #[test]
+    fn an_x11_display_reports_a_real_position() {
+        assert!(display_reports_position(Some("GdkX11Display")));
+    }
+
+    #[test]
+    fn no_gtk_display_means_a_desktop_that_reports_positions() {
+        // Windows and macOS have no GTK display; so does a headless test run.
+        assert!(display_reports_position(None));
+        assert!(display_reports_position(Some("GdkQuartzDisplay")));
+    }
+
     use super::*;
 
     const MAIN: Rect = Rect::new(0, 0, 1920, 1080);

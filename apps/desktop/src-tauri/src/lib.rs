@@ -21,6 +21,19 @@ use std::sync::Arc;
 use tauri::{Manager, WindowEvent};
 use tauri_specta::{collect_commands, collect_events, Builder};
 
+/// The type name of GDK's default display, which is the backend GDK really runs (it already took
+/// `GDK_BACKEND` into account). `None` off Linux and when there is no display.
+#[cfg(target_os = "linux")]
+fn gdk_display_type() -> Option<String> {
+    use gtk::glib::prelude::ObjectExt;
+    gtk::gdk::Display::default().map(|display| display.type_().name().to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn gdk_display_type() -> Option<String> {
+    None
+}
+
 /// The typed commands and events, in one place so the bindings test and the app agree.
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
@@ -163,12 +176,17 @@ pub fn run() {
             let host = Arc::new(TauriHost {
                 app: app.handle().clone(),
             });
-            let shell = Arc::new(Shell::new(
-                &state_dir(app.handle()),
-                host.clone(),
-                host,
-                Arc::new(lazuli_core::binder::SystemTrash),
-            ));
+            let shell = Arc::new(
+                Shell::new(
+                    &state_dir(app.handle()),
+                    host.clone(),
+                    host,
+                    Arc::new(lazuli_core::binder::SystemTrash),
+                )
+                .with_window_positions(window_geometry::display_reports_position(
+                    gdk_display_type().as_deref(),
+                )),
+            );
             app.manage(shell.clone());
             #[cfg(unix)]
             if let Err(err) = signals::install(shell.clone()) {
