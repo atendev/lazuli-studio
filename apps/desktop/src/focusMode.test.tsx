@@ -142,12 +142,15 @@ test("Esc inside a dialog closes the dialog and stays in focus mode", async () =
 });
 
 test("entering and leaving keep the editor, the cursor, the scroll position and the undo history", async () => {
-  text = Array.from({ length: 200 }, (_, i) => `line ${i} of the chapter`).join("\n");
+  // Tall enough that 1200 stays inside the scroll range in every layout, so no engine clamps it.
+  text = Array.from({ length: 2000 }, (_, i) => `line ${i} of the chapter`).join("\n");
   await open();
   await userEvent.keyboard("!");
   const node = document.querySelector(".cm-editor");
   const scroller = document.querySelector<HTMLElement>(".cm-scroller") as HTMLElement;
   scroller.scrollTop = 1200;
+  // Let the editor measure its lines; WebKit settles the height after the first frames and may move the offset.
+  for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(() => done(null)));
   const top = scroller.scrollTop;
   const head = cmView()?.state.selection.main.head;
   expect(top).toBeGreaterThan(0);
