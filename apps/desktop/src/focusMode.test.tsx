@@ -160,9 +160,17 @@ test("entering and leaving keep the editor, the cursor, the scroll position and 
       : -1;
   };
   const top = topLine();
+  const dbg = (tag: string) =>
+    console.info(
+      `DBG ${tag} top=${scroller.scrollTop} sh=${scroller.scrollHeight} ch=${scroller.clientHeight} line=${topLine()}`,
+    );
+  dbg("before");
   const head = cmView()?.state.selection.main.head;
 
   await enter();
+  dbg("after-enter");
+  for (let i = 0; i < 5; i++) await new Promise((done) => requestAnimationFrame(() => done(null)));
+  dbg("after-enter+5f");
   expect(document.querySelector(".cm-editor")).toBe(node);
   expect(cmView()?.state.selection.main.head).toBe(head);
   expect(Math.abs(topLine() - top)).toBeLessThanOrEqual(2);
