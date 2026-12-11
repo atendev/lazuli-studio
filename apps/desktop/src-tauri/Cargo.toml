@@ -32,5 +32,8 @@ custom-protocol = ["tauri/custom-protocol"]
 tempfile = "3.27.0"
 muda = { version = "0.22", default-features = false }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 [target.'cfg(unix)'.dependencies]
 signal-hook = "0.3"
