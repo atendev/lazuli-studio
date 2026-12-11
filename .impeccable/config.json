@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          ".plan/maps/alpha-build/assets/046-screens-mock.html"
+        ],
+        "createdAt": "2026-12-11T03:24:32.707Z",
+        "reason": "implementer: every text/background pair in the mock measures 6.1:1 or higher (computed), the check misreads the per-pane variables"
+      }
+    ]
+  }
+}

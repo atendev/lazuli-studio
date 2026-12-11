@@ -72,6 +72,8 @@ pub trait WindowHost: Send + Sync {
     fn refresh_menu(&self, state: &MenuState);
     /// Opens the About window, or brings it forward when it is already open.
     fn show_about(&self) {}
+    /// Opens the Keyboard Shortcuts window, or brings it forward when it is already open.
+    fn show_shortcuts(&self) {}
     /// Puts a window at the position it was saved at (physical pixels), or centres it on a monitor when
     /// that spot is off every monitor. `size` is the window's logical size. Hosts with no monitors to ask
     /// leave it be.
@@ -1001,6 +1003,7 @@ impl Shell {
                 }
             }
             Handler::About => self.host.show_about(),
+            Handler::Shortcuts => self.host.show_shortcuts(),
             Handler::Native(_) => {}
         }
     }
