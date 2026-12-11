@@ -21,5 +21,22 @@ Make IME and spellcheck work in the Tauri window on Linux and package what spell
 
 ## Done when
 
-- [ ] The fix or workaround from the check is built into the app, and the packages ship what spellcheck needs (enchant or hunspell dictionaries, as the check decides).
-- [ ] **Done test:** the check's own manual steps pass on the built app, run by the user on their desktop with fcitx5 and the result recorded in the ticket.
+- [x] The fix or workaround from the check is built into the app, and the packages ship what spellcheck needs (enchant or hunspell dictionaries, as the check decides).
+- [x] **Done test:** the check's own manual steps pass on the built app, run by the user on their desktop with fcitx5 and the result recorded in the ticket.
+
+## Answer
+
+Linux windows now turn on inline IME preedit and spellcheck at startup (`webview_input.rs`), the editor leaves Backspace, Delete and Enter to the browser on plain text (`nativeEditing.ts`), and the `.deb` recommends `hunspell-en-us`. Commit `a9b4bd3`.
+
+- **Why a runtime setting:** wry turns preedit off and WebKitGTK ships spellcheck off. The check (planning 013) found both work once on. The languages come from `LC_ALL`, `LC_MESSAGES` or `LANG` (`de_DE.UTF-8` becomes `de_DE`), with `en_US` when unset or `C`.
+- **Why the keys:** CodeMirror's own Backspace and Enter rewrite the line, and WebKit drops its spellcheck marks. The browser keeps them. CodeMirror still makes the edit at a line start or end (joining lines), in leading spaces, for a selection, on an indented line for Enter, and in a list (the list code runs first). Word and line deletions such as Mod-Backspace still go through CodeMirror and still clear the marks on that line; not covered here.
+- **Packaging:** `Recommends: hunspell-en-us` was read back from the built `.deb`. A `Recommends` installs by default under apt, and an install without recommends has no dictionary and no underlines. The AppImage was not built or tested, so whether it finds the host's dictionaries is open.
+- **Excluded:** a hard `Depends` on the dictionary (it would block installs on a system without that package); bundling dictionaries; handling the Mozc popup position (it showed correctly).
+
+**Tests.** `nativeEditing.test.ts` (14) covers which key presses are left to the browser. `webview_input.rs` (3) covers the language choice. fmt, clippy, all Rust tests, tsc, Biome, 511 Vitest tests and 46 Playwright tests pass. The browser tests ran in Chromium because Playwright WebKit does not start on this machine, so CI is the first WebKit run. The webview setting itself is not reachable by a test here; the manual run covers it.
+
+**Done test, run by the user on the built release app (KDE Wayland, fcitx5 with Mozc, `hunspell-en_us` installed):**
+- `teh recieve wrold` and a space gives three underlines; Backspace keeps them; Enter keeps the ones on the line above. Pass.
+- Mozc preedit inline, popup under the cursor, one clean commit of `日本語`, also inside `**bold**` and at the end of a heading, and Escape mid-composition leaves nothing. Pass.
+
+**Left for ticket 030's checklist:** the steps above, plus an AppImage run on a machine with and without a dictionary, and a non-Japanese IME on a GNOME or X11 desktop.
