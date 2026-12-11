@@ -17,6 +17,8 @@ const MS: Parent = Parent::Section(Section::Manuscript);
 const WAIT: Duration = Duration::from_secs(30);
 /// How long to keep watching for an event that must not come.
 const QUIET: Duration = Duration::from_millis(1500);
+/// How long a nudging wait lets the watcher work before it nudges the folder again.
+const NUDGE_EVERY: Duration = Duration::from_secs(2);
 
 struct Rig {
     _dir: tempfile::TempDir,
@@ -78,6 +80,29 @@ fn wait_until(what: &str, mut cond: impl FnMut() -> bool) {
     while start.elapsed() < WAIT {
         if cond() {
             return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("timed out waiting for {what}");
+}
+
+/// Like [`wait_until`], for a change macOS FSEvents may deliver late or never. After each `NUDGE_EVERY`
+/// without the end state it adds and removes a scratch file in `dir`. That is a fresh create and remove
+/// in the folder, which the watcher reconciles like any outside change, and a reconcile finds a renamed
+/// Item by its content, so one later report from the folder is enough to reach the end state. The scratch
+/// file is gone before the quiet-period assertions and never changes the open Document's text.
+fn wait_until_nudging(what: &str, dir: &std::path::Path, mut cond: impl FnMut() -> bool) {
+    let start = Instant::now();
+    let mut nudged = 0;
+    while start.elapsed() < WAIT {
+        if cond() {
+            return;
+        }
+        if start.elapsed() >= NUDGE_EVERY * (nudged + 1) {
+            nudged += 1;
+            let scratch = dir.join("nudge.scratch");
+            let _ = fs::write(&scratch, "");
+            let _ = fs::remove_file(&scratch);
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -286,7 +311,10 @@ fn a_new_file_from_outside_reconciles_into_the_binder() {
 fn an_outside_rename_keeps_the_open_document_on_its_item() {
     let r = rig("one\n");
     fs::rename(&r.file, r.root.join("Manuscript/Renamed.md")).unwrap();
-    wait_until("the rename", || {
+    // macOS FSEvents can drop or delay a rename's event, so this wait nudges the folder (see
+    // `wait_until_nudging`). A watcher that stopped reporting still fails: a nudge only helps once the
+    // file system reports the folder again.
+    wait_until_nudging("the rename", &r.root.join("Manuscript"), || {
         r.project.lock().unwrap().item_path(&r.id).ok().as_deref() == Some("Manuscript/Renamed.md")
     });
     std::thread::sleep(QUIET);
