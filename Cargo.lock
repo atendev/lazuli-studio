@@ -2194,6 +2194,7 @@ dependencies = [
 name = "lazuli-desktop"
 version = "0.0.0"
 dependencies = [
+ "gtk",
  "lazuli-core",
  "muda",
  "serde",

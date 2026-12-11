@@ -131,13 +131,19 @@ fn rig() -> Rig {
 }
 
 fn shell_in(data: &Path, trash: &Path) -> (Arc<Fake>, Shell) {
+    shell_with_positions(data, trash, true)
+}
+
+/// A shell whose windows report real positions (`true`, X11 and the other desktops) or not (`false`, Wayland).
+fn shell_with_positions(data: &Path, trash: &Path, positions: bool) -> (Arc<Fake>, Shell) {
     let fake = Arc::new(Fake::default());
     let shell = Shell::new(
         data,
         fake.clone(),
         fake.clone(),
         Arc::new(DirTrash::new(trash)),
-    );
+    )
+    .with_window_positions(positions);
     let _ = fake.board.set(shell.flush_board());
     (fake, shell)
 }
@@ -505,6 +511,50 @@ fn window_position_is_saved_and_handed_to_the_host_on_reopen() {
     assert!(fake
         .calls()
         .contains(&Call::Position("project-1".into(), (-1100, 70))));
+}
+
+#[test]
+fn a_wayland_move_leaves_the_saved_position_alone() {
+    let data = TempDir::new().unwrap();
+    let work = TempDir::new().unwrap();
+    let trash = TempDir::new().unwrap();
+    let book = make_project(work.path(), "Book");
+
+    // An X11 run saves a real position.
+    let (_, x11) = shell_with_positions(data.path(), trash.path(), true);
+    x11.launch(Some(book.clone()));
+    x11.window_moved("project-1", -1200, 64);
+    x11.window_closed("project-1");
+
+    // A Wayland run is told the window moved to (0, 0) and must not save that.
+    let (_, wayland) = shell_with_positions(data.path(), trash.path(), false);
+    wayland.launch(Some(book.clone()));
+    wayland.window_moved("project-1", 0, 0);
+    wayland.window_resized("project-1", 900, 700);
+    wayland.window_closed("project-1");
+
+    let (fake, again) = shell_with_positions(data.path(), trash.path(), true);
+    again.launch(Some(book));
+    assert!(fake
+        .calls()
+        .contains(&Call::Position("project-1".into(), (-1200, 64))));
+}
+
+#[test]
+fn a_wayland_run_saves_no_position_when_none_was_saved() {
+    let data = TempDir::new().unwrap();
+    let work = TempDir::new().unwrap();
+    let trash = TempDir::new().unwrap();
+    let book = make_project(work.path(), "Book");
+
+    let (_, wayland) = shell_with_positions(data.path(), trash.path(), false);
+    wayland.launch(Some(book.clone()));
+    wayland.window_moved("project-1", 0, 0);
+    wayland.window_closed("project-1");
+
+    let (fake, again) = shell_with_positions(data.path(), trash.path(), true);
+    again.launch(Some(book));
+    assert!(!fake.calls().iter().any(|c| matches!(c, Call::Position(..))));
 }
 
 #[test]
