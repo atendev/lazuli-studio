@@ -38,7 +38,9 @@ export function chapter(words: number): { text: string; words: number } {
       shown += 3;
     }
     if (n % 50 === 0) out.push("***", "");
-    const picks = [0, 1, 2, 3, 4, 5, 6].map((i) => FORMS[(i + n) % FORMS.length] as [string, number]);
+    const picks = [0, 1, 2, 3, 4, 5, 6].map(
+      (i) => FORMS[(i + n) % FORMS.length] as [string, number],
+    );
     out.push(picks.map((p) => p[0]).join(" "), "");
     shown += picks.reduce((sum, p) => sum + p[1], 0);
   }

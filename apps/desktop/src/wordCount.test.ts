@@ -22,11 +22,11 @@ const count = (text: string) => countWords(stateOf(text));
 const fixtures = Object.entries(files)
   .filter(([path]) => !path.endsWith("/README.md"))
   .map(([path, text]) => {
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  const m = /^(.+)\.(\d+)\.md$/.exec(name);
-  if (!m) throw new Error(`fixture ${name} has no count in its name`);
-  return { name, text, expected: Number(m[2]) };
-});
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    const m = /^(.+)\.(\d+)\.md$/.exec(name);
+    if (!m) throw new Error(`fixture ${name} has no count in its name`);
+    return { name, text, expected: Number(m[2]) };
+  });
 
 test("the fixture set exists and covers every rule of the ticket", () => {
   expect(fixtures.length).toBeGreaterThanOrEqual(15);
