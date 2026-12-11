@@ -77,7 +77,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Built-app live preview and restore check](./tickets/041-built-app-live-preview-and-restore-check.md) — `preview.spec.ts` checks the 10k-word chapter open against a 500 ms bound and a 40-step scroll (worst step under 300 ms, median under 50 ms), and `restore.spec.ts` relaunches two Projects one after the other and checks Document, cursor, scroll and sizes. The 100 ms target is measured by hand on the laptop (ticket 030), and ticket 051 covers two windows open together. No app defect found.
 
 - [Skip window position on Wayland](./tickets/050-skip-window-position-on-wayland.md) — a pure function reads the GDK display type name (not the session type), so a forced `GDK_BACKEND=x11` run still saves position. `Shell::with_window_positions(false)` makes `window_moved` return early, so a Wayland run leaves a saved position unchanged. The live check is a row in ticket 030.
-- [Built-app multi-window restore check](./tickets/051-built-app-multi-window-restore-check.md) — `restore2.spec.ts` asks the driver for both Project windows and checks restore on both. If the driver cannot follow the second window it skips and prints `TWO-WINDOW PROBE: ...`, and the two-window restore becomes a row in ticket 030. CI's first run shows which.
+- [Built-app multi-window restore check](./tickets/051-built-app-multi-window-restore-check.md) — `restore2.spec.ts` asks the driver for both Project windows and checks restore on both. On CI the driver followed both windows and the spec passed (run 14 of 14 smoke specs green), so no ticket 030 row is needed.
 
 ## Not yet specified
 
