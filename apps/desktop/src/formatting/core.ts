@@ -140,11 +140,17 @@ export function selectedLines(state: EditorState): DocLine[] {
 
 /** True when any range spans more than one line or selects text. */
 export function isMultiLine(state: EditorState): boolean {
-  return state.selection.ranges.some((r) => !r.empty || state.doc.lineAt(r.from).number !== state.doc.lineAt(r.to).number);
+  return state.selection.ranges.some(
+    (r) => !r.empty || state.doc.lineAt(r.from).number !== state.doc.lineAt(r.to).number,
+  );
 }
 
 /** Applies `changes` and maps the selection through them, a caret moving past text inserted at it. */
-export function apply(target: Target, changes: Change[], extra: { userEvent?: string } = {}): boolean {
+export function apply(
+  target: Target,
+  changes: Change[],
+  extra: { userEvent?: string } = {},
+): boolean {
   if (changes.length === 0) return false;
   const { state } = target;
   const set = state.changes(sortChanges(changes));

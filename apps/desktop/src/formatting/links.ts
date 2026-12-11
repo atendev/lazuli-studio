@@ -89,7 +89,10 @@ export const toggleDocumentLink: Command = (target) => {
     const link = holding(tree, "WikiLink", from, to);
     const marks = link?.getChildren("WikiMark") ?? [];
     if (link && marks.length === 2) {
-      const inner = state.doc.sliceString((marks[0] as SyntaxNode).to, (marks[1] as SyntaxNode).from);
+      const inner = state.doc.sliceString(
+        (marks[0] as SyntaxNode).to,
+        (marks[1] as SyntaxNode).from,
+      );
       const bar = inner.indexOf("|");
       const shown = bar >= 0 ? inner.slice(bar + 1) : inner;
       return {

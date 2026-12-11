@@ -1,4 +1,4 @@
-import { Prec, type Extension } from "@codemirror/state";
+import { type Extension, Prec } from "@codemirror/state";
 import { type KeyBinding, keymap } from "@codemirror/view";
 import { insertSceneBreak, setHeading, toggleQuote } from "./blocks";
 import type { Command } from "./core";
@@ -20,8 +20,8 @@ import {
   toggleNumberedList,
 } from "./lists";
 
-export type { Command } from "./core";
 export * from "./blocks";
+export type { Command } from "./core";
 export * from "./inline";
 export * from "./links";
 export * from "./lists";

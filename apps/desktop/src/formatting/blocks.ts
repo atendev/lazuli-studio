@@ -44,7 +44,8 @@ export function setHeading(level: number): Command {
     const lines = targetLines(state, tree);
     if (lines.length === 0) return false;
     const parsed = lines.map((l) => parseLine(l.text));
-    const toParagraph = level === 0 || parsed.every((p) => p.kind === "heading" && p.level === level);
+    const toParagraph =
+      level === 0 || parsed.every((p) => p.kind === "heading" && p.level === level);
     const changes: Change[] = [];
     lines.forEach((l, i) => {
       const p = parsed[i];

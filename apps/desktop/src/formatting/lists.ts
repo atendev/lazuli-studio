@@ -96,8 +96,7 @@ export const continueList: Command = (target) => {
     );
     return true;
   }
-  const marker =
-    p.kind === "number" ? p.marker.replace(/\d+/, String(p.num + 1)) : p.marker;
+  const marker = p.kind === "number" ? p.marker.replace(/\d+/, String(p.num + 1)) : p.marker;
   const box = p.task ? "[ ] " : "";
   const insert = `\n${p.quote}${p.indent}${marker}${box}`;
   target.dispatch(
@@ -111,15 +110,13 @@ export const continueList: Command = (target) => {
   return true;
 };
 
-const INDENTED_LIST = /^(?:[ ]{0,3}>[ ]?)*([ \t]+)(?:[-*+]|\d{1,9}[.)])[ \t]/;
-
 /** The indent the Document already uses: the white space before the first indented list item, else a tab. */
 export function listIndent(state: EditorState): string {
   const tree = treeOf(state);
   for (let n = 1; n <= state.doc.lines; n++) {
     const line = state.doc.line(n);
-    const m = INDENTED_LIST.exec(line.text);
-    if (m && !inProtected(tree, line.from)) return m[1] as string;
+    const p = parseLine(line.text);
+    if (isListMarker(p) && p.indent !== "" && !inProtected(tree, line.from)) return p.indent;
   }
   return "\t";
 }

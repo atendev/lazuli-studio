@@ -16,7 +16,12 @@ export const BOLD: MarkSpec = {
   node: "StrongEmphasis",
   markNode: "EmphasisMark",
 };
-export const ITALIC: MarkSpec = { open: "*", close: "*", node: "Emphasis", markNode: "EmphasisMark" };
+export const ITALIC: MarkSpec = {
+  open: "*",
+  close: "*",
+  node: "Emphasis",
+  markNode: "EmphasisMark",
+};
 export const STRIKE: MarkSpec = {
   open: "~~",
   close: "~~",
@@ -44,7 +49,8 @@ const PALETTE = ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣"];
 const INSIDE_UNDERLINE = new Set(["Emphasis", "StrongEmphasis", "Strikethrough", "Highlight"]);
 
 // The first line prefix a mark must not wrap: quote marks, list markers, heading hashes.
-const BLOCK_PREFIX = /^(?:[ ]{0,3}>[ ]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+)?/;
+const BLOCK_PREFIX =
+  /^(?:[ ]{0,3}>[ ]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+)?/;
 
 type Span = { from: number; to: number };
 
@@ -154,6 +160,7 @@ function toggle(specs: MarkSpec[], opts: { exit?: boolean } = {}): Command {
     const tree = treeOf(state);
     const result = state.changeByRange((range) => {
       const segs = range.empty ? [] : segmentsOf(state, tree, range.from, range.to);
+      if (segs.length === 0 && !range.empty) return { range };
       if (segs.length === 0) return caret(state, tree, specs, range.head, !!opts.exit);
       const held = segs.map((s) => specs.map((spec) => enclosing(tree, spec.node, s.from, s.to)));
       const everything = held.every((row) => row.every((n) => n));
@@ -177,10 +184,8 @@ function toggle(specs: MarkSpec[], opts: { exit?: boolean } = {}): Command {
         range: EditorSelection.range(set.mapPos(range.from, 1), set.mapPos(range.to, -1)),
       };
     });
-    if (result.changes.empty) return false;
-    target.dispatch(
-      state.update(result, { scrollIntoView: true, userEvent: "input.format" }),
-    );
+    if (result.changes.empty && result.selection?.eq(state.selection)) return false;
+    target.dispatch(state.update(result, { scrollIntoView: true, userEvent: "input.format" }));
     return true;
   };
 }
@@ -210,13 +215,7 @@ function addMark(
 }
 
 /** A caret with no text selected: add an empty pair, leave a mark the caret ends, or remove one it sits in. */
-function caret(
-  state: EditorState,
-  tree: Tree,
-  specs: MarkSpec[],
-  pos: number,
-  exit: boolean,
-) {
+function caret(state: EditorState, tree: Tree, specs: MarkSpec[], pos: number, exit: boolean) {
   const none = { range: EditorSelection.cursor(pos) };
   if (inProtected(tree, pos)) return none;
   const open = specs.map((s) => s.open).join("");
@@ -241,7 +240,13 @@ function caret(
     const first = specs[0] as MarkSpec;
     const node = nodes[0] as SyntaxNode;
     const closing = node.lastChild;
-    if (exit && specs.length === 1 && closing && closing.name === first.markNode && closing.from === pos) {
+    if (
+      exit &&
+      specs.length === 1 &&
+      closing &&
+      closing.name === first.markNode &&
+      closing.from === pos
+    ) {
       return { range: EditorSelection.cursor(closing.to) };
     }
     const changes: Change[] = [];
