@@ -1,7 +1,7 @@
 ---
 type: grilling
 blocked_by: ["028"]
-assets: []
+assets: ["../assets/042-wayland-window-position-restore-report.md"]
 claimed_by: wfm-alpha-build-master-1796993785
 claimed_at: 2026-12-11T12:58:00Z
 ---
@@ -17,7 +17,7 @@ On Wayland the app cannot read or set a window's position, so restore on reopen 
 
 ## Done when
 
-- [ ] A decision is recorded: size-only on Wayland (and the release checklist says so), or a named route with its cost.
+- [x] A decision is recorded: size-only on Wayland (and the release checklist says so), or a named route with its cost.
 
 ## Notes
 
@@ -50,3 +50,5 @@ What ticket 030's release checklist must say (030 has not started and writes `do
 Excluded: the three compositor routes above; removing 026's position code (build tickets do not reopen decisions); a change to `docs/v010-scope.md` (it already lists size only); a separate fractional-scale row (ticket 030 may add one if it wants a guaranteed fractional pass).
 
 Surfaced: **Skip window position on Wayland** (task, blocked by nothing, not a release blocker). Detect the real GDK backend, not the session type, so a forced `GDK_BACKEND=x11` run still saves position. Put the detection in a pure function the shell test can drive, and add a test that a move event on the Wayland backend leaves the stored position alone.
+
+Timing: wall 4m, active 4m, user 0s, wait 0s, blocked 0s | grill 2m, audit 1m (2 rounds) | tools 37 (7 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 107k | cost $1.61 opus-5-5 + $0.01 haiku-5-5 + $0.12 sonnet-5-5
