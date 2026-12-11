@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["017", "014"]
 assets: []
+claimed_by: wfm-alpha-build-master-1796956780
+claimed_at: 2026-12-11T02:40:22Z
 ---
 
 ## Question
@@ -31,3 +33,16 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 
 - [ ] The dialog and the flush wiring exist, built from the approved design.
 - [ ] **Done test:** in the built app, making the Project folder read-only mid-session shows the dialog, Save a copy writes the text elsewhere, and Close anyway leaves a snapshot in the app-data `rescue/` folder.
+
+## Answer
+
+Built: the Save failed dialog (Retry, Save a copy…, Keep editing, and Close anyway when a close or quit stopped), the once-per-failure-streak rule, Save a copy through a native save dialog (`save_copy`), Close anyway through `snapshot_write(id, text, CloseAnyway)` then `project_close`, and the flush wiring: a failed flush answers `flush_done(token, false)` and opens the dialog. Logic lives in `apps/desktop/src/saveFailure.ts`; the UI in `SaveFailedDialog.tsx`. Design: `assets/024-screens-mock.html`, made in auto mode and not user-reviewed.
+
+- A conflict-stopped flush opens no Save failed dialog; the conflict dialog owns it.
+- Retry success closes the dialog and does not resume the stopped close.
+- `flush-timed-out` opens the dialog even when the save is only slow.
+- Tests: 274 Vitest (17 new), 26 Playwright (3 new in `tests/e2e/saveFailed.spec.ts`), Rust `a_read_only_project_fails_the_save_and_close_anyway_leaves_a_rescue_snapshot` on real read-only folders. WebKit not run here (Chromium).
+- Built-app Done test narrowed to Vitest, Playwright and Rust proof (no tauri-driver here); a built-app check ticket carries it.
+- Audit: Claude seat only, 1 round, APPROVE 8. Report: `assets/024-ui-save-failures-report.md`.
+
+Timing: wall 15m, active 15m, user 0s, wait 0s, blocked 0s | setup 7m, implement 3m, audit 3m (1 round) | tools 86 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 152k | cost $3.01 sonnet-5-5 + $0.01 haiku-5-5

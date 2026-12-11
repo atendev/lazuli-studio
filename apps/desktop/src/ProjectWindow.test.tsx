@@ -5,6 +5,7 @@ import "../../../design-system/tokens.css";
 import "./styles.css";
 import type { BinderDto, NodeDto } from "./bindings";
 import * as fake from "./fakeBindings";
+import { chapter } from "./wordCountTesting";
 
 vi.mock("./bindings", async () => {
   const m = await import("./fakeBindings");
@@ -63,6 +64,12 @@ async function openAndEdit(name: string) {
   await expect.element(page.getByText("Edited")).toBeVisible();
 }
 
+/** A failing save opens the Save failed dialog, which covers the window. Shuts it so the test can use the Binder. */
+async function dismissSaveFailed() {
+  await expect.element(page.getByRole("dialog", { name: "Save failed" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+}
+
 async function focusTree() {
   (page.getByRole("tree", { name: "Binder" }).element() as HTMLElement).focus();
 }
@@ -79,6 +86,7 @@ test("trash, rename and move are cancelled when the open Document cannot be save
     />,
   );
   await openAndEdit("A");
+  await dismissSaveFailed();
 
   await focusTree();
   await userEvent.keyboard("{Delete}");
@@ -125,6 +133,7 @@ test("switching Documents is refused while the save of the open one fails", asyn
     />,
   );
   await openAndEdit("A");
+  await dismissSaveFailed();
   await row("B").click();
   await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
   expect(fake.commands.documentOpen).not.toHaveBeenCalledWith("b");
@@ -206,4 +215,31 @@ test("the Edit menu's find and replace events open the find card on the right fi
   await fake.emit("menu-chosen", { action: "replace" });
   await expect.element(page.getByRole("textbox", { name: "Replace with" })).toHaveFocus();
   expect(document.querySelector<HTMLElement>(".lz-find-replace-row")?.hidden).toBe(false);
+});
+
+test("the status bar counts the words a reader sees, and updates on each edit", async () => {
+  fake.commands.documentOpen.mockImplementation(async () => ({
+    text: "---\ntitle: skipped words\n---\nOne **two** [[Target|three]] %%hidden note%%\n",
+    hash: "h",
+  }));
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await expect.element(editor()).toBeVisible();
+  await expect.element(page.getByText("3 words", { exact: true })).toBeVisible();
+  await userEvent.click(editor());
+  await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
+  await userEvent.keyboard(" four five");
+  await expect.element(page.getByText("5 words", { exact: true })).toBeVisible();
+  await userEvent.keyboard(" %%note");
+  await expect.element(page.getByText("6 words", { exact: true })).toBeVisible();
+  await userEvent.keyboard("%%");
+  await expect.element(page.getByText("5 words", { exact: true })).toBeVisible();
+});
+
+test("the status bar count of the 10k-word chapter matches the words its builder put in", async () => {
+  const made = chapter(10_000);
+  fake.commands.documentOpen.mockImplementation(async () => ({ text: made.text, hash: "h" }));
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await expect.element(page.getByText(`${made.words} words`, { exact: true })).toBeVisible();
 });

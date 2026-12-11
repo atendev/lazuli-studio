@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main window.",
   "windows": ["main", "project-*", "about"],
-  "permissions": ["core:default", "dialog:allow-open"]
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save"]
 }

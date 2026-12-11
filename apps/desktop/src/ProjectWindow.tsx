@@ -16,8 +16,10 @@ import { EditorController } from "./editorController";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
 import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
+import { chooseSavePath } from "./native";
 import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
+import { SaveFailedLayer, useFailureEvents } from "./SaveFailedDialog";
 
 /** Save states the link message never hides. */
 const SAVE_PROBLEMS: ReadonlySet<string> = new Set(["failed", "conflict"]);
@@ -59,6 +61,11 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           snapshot: (id, text, reason) => commands.snapshotWrite(id, text, reason),
         },
         [tracker.extension, projectLinks(links)],
+        {
+          chooseSavePath: (name) => chooseSavePath("Save a copy", name),
+          saveCopy: (text, dest) => commands.saveCopy(text, dest),
+          closeWindow: () => commands.projectClose(),
+        },
       ),
   );
   const editor = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -68,6 +75,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
 
   useEffect(() => () => controller.dispose(), [controller]);
   useOutsideEvents(controller);
+  useFailureEvents(controller);
 
   useEffect(() => {
     setTree(view.tree);
@@ -290,6 +298,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
         </main>
       </div>
       <OutsideChangeLayer controller={controller} name={selected?.name ?? ""} state={editor} />
+      <SaveFailedLayer controller={controller} name={selected?.name ?? ""} state={editor} />
       <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
         <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
         <span role="status">

@@ -62,6 +62,20 @@ code {
 .btn.secondary:hover {
   background: var(--lz-bg-hover);
 }
+.btn.danger {
+  color: var(--lz-danger);
+  border-color: var(--lz-danger);
+}
+.btn.ghost {
+  background: none;
+  color: var(--lz-text-secondary);
+}
+.btn.ghost:hover:not([disabled]) {
+  background: var(--lz-bg-hover);
+}
+.btn[disabled] {
+  opacity: 0.45;
+}
 
 .window {
   height: 100%;
@@ -477,6 +491,14 @@ code {
   font: 400 var(--lz-text-md) / 1.5 var(--lz-font-ui);
   margin-top: 10px;
 }
+.dialog .fine {
+  margin-top: var(--lz-space-3);
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+}
+.btns .sp {
+  flex: 1;
+}
 .dialog .pth {
   margin-top: var(--lz-space-3);
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
@@ -526,6 +548,9 @@ code {
 .err {
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-danger);
+}
+.dialog .body .err {
+  margin-top: var(--lz-space-3);
 }
 .preview {
   margin-top: 14px;
