@@ -12,6 +12,7 @@ import {
   type Look,
   look,
   type Outcome,
+  parseOutcome,
   type ShellFacts,
   type StartFacts,
   shellFacts,
@@ -19,7 +20,9 @@ import {
 } from "./startwindowPage";
 import { emitEvent, exists, projectsDir, until } from "./support";
 
-const name = "Blank Book";
+// No doubled letters: the name is typed with browser.keys, and WebKitWebDriver drops the second press
+// of a doubled letter ("Blank Bok"), so the folder would not have the name the check waits for.
+const name = "Blank Page";
 const project = () => join(projectsDir(), name);
 const plainFolder = () => join(projectsDir(), "Plain Folder");
 
@@ -34,8 +37,8 @@ const workspaceVersion = (): string => {
   return found[1];
 };
 
-const command = (cmd: string, args: Record<string, unknown> = {}): Promise<Outcome> =>
-  browser.executeAsync(invokeCommand, cmd, args) as Promise<Outcome>;
+const command = async (cmd: string, args: Record<string, unknown> = {}): Promise<Outcome> =>
+  parseOutcome((await browser.executeAsync(invokeCommand, cmd, args)) as string);
 
 // The menu's Theme items call prefs_set in Rust and the shell tells every window with prefs_changed.
 // The menu is native and WebDriver cannot reach it, so this is the same call without the click.
@@ -62,12 +65,43 @@ async function expectBrighterPage(theme: "light" | "dark"): Promise<Look> {
   return seen;
 }
 
-// One app session: the start window first, then About, then a new Project. Each test builds on the
-// one before, and the theme is saved in the app's own prefs, so every check reads the real answer.
+// Loads the start window afresh, so a dialog, a half-finished step or a page left by the test
+// before cannot reach the next one. The mark on the old document tells it from the new one.
+async function freshStartWindow(): Promise<void> {
+  await browser.execute(() => {
+    (window as unknown as { __stale: boolean }).__stale = true;
+  });
+  await visit("/");
+  await until(
+    "a fresh start window",
+    async () => {
+      try {
+        return await browser.execute(
+          () =>
+            !(window as unknown as { __stale?: boolean }).__stale &&
+            document.readyState === "complete" &&
+            [...document.querySelectorAll(".s-actions button")].length === 2 &&
+            document.querySelector('[role="dialog"]') === null,
+        );
+      } catch {
+        return false;
+      }
+    },
+    30_000,
+  );
+}
+
+// One app session. Each test starts from a freshly loaded start window; the theme and the Projects
+// are the app's own saved state, so every check reads the real answer.
 describe("the start window, the About page and a new Project in the built app", () => {
   before(() => {
     mkdirSync(plainFolder(), { recursive: true });
     writeFileSync(join(plainFolder(), "notes.txt"), "Just a folder with a file.\n");
+  });
+
+  beforeEach(async () => {
+    await $("button=New project…").waitForExist({ timeout: 30_000 });
+    await freshStartWindow();
   });
 
   it("the start window shows the actions and an empty recent list", async () => {
@@ -167,6 +201,8 @@ describe("the start window, the About page and a new Project in the built app", 
   });
 
   it("a new Project opens the empty shell in the light and the dark theme", async () => {
+    // The saved theme before the Project opens; the window must keep it.
+    await setTheme("light");
     // As in project.spec.ts, the picker's event stands in for the native folder dialog. The dialog,
     // the name field and the create call are the real ones.
     await emitEvent("new-project-requested", { parentDir: projectsDir() });

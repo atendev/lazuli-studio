@@ -9,11 +9,15 @@ export type Outcome = { ok: boolean; value?: unknown; error?: unknown };
  * Calls a Rust command the way the app's own bindings do and reports the answer or the rejection.
  * The menu's Theme items and the folder picker reach the same Rust functions, but a native menu
  * and a native dialog cannot be driven over WebDriver, so the spec calls the command directly.
+ *
+ * The outcome goes back as one JSON string, and `parseOutcome` reads it. A rejection is an object
+ * (the CoreErrorDto, `{ kind: "NotAProject", ... }`), and WebKitWebDriver fails a script with
+ * "[object Object]" when it has to carry one back; a string it carries as is.
  */
 export const invokeCommand = (
   command: string,
   args: Record<string, unknown>,
-  done: (outcome: Outcome) => void,
+  done: (outcome: string) => void,
 ): void => {
   const internals = (
     window as unknown as {
@@ -22,11 +26,21 @@ export const invokeCommand = (
       };
     }
   ).__TAURI_INTERNALS__;
+  const pack = (ok: boolean, answer: unknown): string => {
+    try {
+      return JSON.stringify(ok ? { ok, value: answer ?? null } : { ok, error: answer ?? null });
+    } catch {
+      return JSON.stringify({ ok, error: String(answer) });
+    }
+  };
   internals.invoke(command, args).then(
-    (value) => done({ ok: true, value }),
-    (error) => done({ ok: false, error }),
+    (value) => done(pack(true, value)),
+    (error) => done(pack(false, error)),
   );
 };
+
+/** Reads the string `invokeCommand` returns. */
+export const parseOutcome = (packed: string): Outcome => JSON.parse(packed) as Outcome;
 
 export type Look = {
   /** The data-theme attribute on <html>, or null when the theme is System. */
