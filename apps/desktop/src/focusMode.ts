@@ -24,6 +24,8 @@ export function useFocusMode(
   const [focused, setFocused] = useState(false);
   const [hint, setHint] = useState(false);
   const now = useRef(false);
+  /** True while a request to enter is on its way, so an unmount then still leaves full screen. */
+  const entering = useRef(false);
   /** Only the latest request may change the state, so a quick F11 twice cannot cross over. */
   const ticket = useRef(0);
   const hold = useRef({ onEntered, onFailure });
@@ -32,12 +34,17 @@ export function useFocusMode(
   const set = useCallback(async (next: boolean) => {
     if (next === now.current) return;
     const mine = ++ticket.current;
+    entering.current = next;
     try {
       await commands.focusModeSet(next);
     } catch (error) {
-      if (mine === ticket.current) hold.current.onFailure?.(error);
+      if (mine === ticket.current) {
+        entering.current = false;
+        hold.current.onFailure?.(error);
+      }
       return;
     }
+    if (mine === ticket.current) entering.current = false;
     if (mine !== ticket.current) return;
     now.current = next;
     setFocused(next);
@@ -69,7 +76,7 @@ export function useFocusMode(
   // A window that stops showing its Project (or closes) must not stay full screen.
   useEffect(
     () => () => {
-      if (now.current) void commands.focusModeSet(false).catch(() => {});
+      if (now.current || entering.current) void commands.focusModeSet(false).catch(() => {});
     },
     [],
   );

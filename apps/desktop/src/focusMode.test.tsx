@@ -164,7 +164,7 @@ test("entering and leaving keep the editor, the cursor, the scroll position and 
 
   await userEvent.click(editor());
   await userEvent.keyboard(`{${MOD}>}z{/${MOD}}`);
-  expect(cmView()?.state.doc.toString().endsWith("chapter!")).toBe(false);
+  expect(cmView()?.state.doc.toString()).toBe(text);
 });
 
 test("a window that cannot go full screen stays as it was and reports the failure", async () => {
@@ -181,5 +181,21 @@ test("closing the Project while in focus mode leaves full screen", async () => {
   const screen = await open();
   await enter();
   await screen.unmount();
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(false));
+});
+
+test("closing the Project while the window is still going full screen leaves it again", async () => {
+  let release: () => void = () => {};
+  fake.commands.focusModeSet.mockImplementationOnce(
+    () =>
+      new Promise<null>((done) => {
+        release = () => done(null);
+      }),
+  );
+  const screen = await open();
+  await fake.emit("menu-chosen", { action: "focus_mode" });
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenCalledWith(true));
+  await screen.unmount();
+  release();
   await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(false));
 });
