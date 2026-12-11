@@ -188,6 +188,8 @@ pub struct Shell {
     board: Arc<FlushBoard>,
     flush_timeout: Duration,
     watch_options: WatchOptions,
+    /// False when the windowing system hides window positions (Wayland), so moves are not recorded.
+    window_positions: bool,
     state: Mutex<AppState>,
     inner: Mutex<Inner>,
     outbox: Arc<dyn Outbox>,
@@ -212,6 +214,7 @@ impl Shell {
             board: Arc::new(FlushBoard::default()),
             flush_timeout: FLUSH_TIMEOUT,
             watch_options: WatchOptions::default(),
+            window_positions: true,
             state: Mutex::new(AppState::load(state_dir)),
             inner: Mutex::new(Inner::default()),
             outbox,
@@ -229,6 +232,13 @@ impl Shell {
     /// Changes how Project folders are watched. The defaults are the product's.
     pub fn with_watch_options(mut self, options: WatchOptions) -> Shell {
         self.watch_options = options;
+        self
+    }
+
+    /// Says whether the windowing system reports real window positions. The default is yes. On Wayland
+    /// the app passes `false`, and `window_moved` then keeps the position that was saved before.
+    pub fn with_window_positions(mut self, reported: bool) -> Shell {
+        self.window_positions = reported;
         self
     }
 
@@ -644,6 +654,9 @@ impl Shell {
 
     /// The window moved (physical pixels). It is saved when the window closes.
     pub fn window_moved(&self, label: &str, x: i32, y: i32) {
+        if !self.window_positions {
+            return;
+        }
         // Windows reports a minimized window at (-32000, -32000); that is not where the writer put it.
         if (x, y) == (-32000, -32000) {
             return;
