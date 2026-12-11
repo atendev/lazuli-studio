@@ -10,7 +10,7 @@ Make IME and spellcheck work in the Tauri window on Linux and package what spell
 
 ## Decisions used
 
-- Blocked by an open ticket in another map: [IME and spellcheck check](../../alpha-planning/tickets/013-ime-and-spellcheck-check.md). Do not claim this ticket until that ticket has an Answer. Its Answer decides what to re-enable in wry and WebKitGTK, and which dictionaries to ship.
+- [IME and spellcheck check](../../alpha-planning/tickets/013-ime-and-spellcheck-check.md) is resolved. Its Answer decides what to re-enable in wry and WebKitGTK (runtime `set_enable_preedit(true)`, spellcheck on), which dictionaries to ship (hunspell, `.deb` depends on or recommends `hunspell-en-us`, AppImage untested), and the CodeMirror gap (its own Backspace and Enter handling clears spellcheck marks on the line).
 - [Editor engine research](../../alpha-planning/tickets/001-editor-engine-research.md): Linux IME preedit is off in wry; [Editor feel prototype](../../alpha-planning/tickets/002-editor-feel-prototype.md): WebKitGTK spellcheck is off by default.
 - [Testing and release](../../alpha-planning/tickets/009-testing-and-release.md): IME and spellcheck sit on the manual checklist.
 
