@@ -375,7 +375,7 @@ code {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 var(--lz-space-5);
+  padding: 0 20px;
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--lz-text-tertiary);

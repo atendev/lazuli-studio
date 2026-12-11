@@ -32,20 +32,11 @@ These rows of `docs/needed-screens.md` are `needed` and this ticket owns them. D
 - [ ] Focus mode is built from the approved cut-down design, with full screen toggled through the Tauri window API.
 - [ ] **Done test:** in the built app on a virtual display, the shortcut makes the window full screen with only the text, the hint and the footer visible, and Esc restores the window as it was.
 
-## Handoff
+## Answer
 
-Branch `t3/ui-focus-mode`. Round 0 of the audit: no council has run. Auto mode, child of wayfinder-master, tag `wfm-alpha-build-025-1796956780`. Jev audit is skipped (parent ran it). Leave map.md alone.
+Focus mode is built from the cut-down design (hint left, word count right in a faint 32 px footer, light and dark). View > Focus mode and F11 call the new Rust command `focus_mode_set`, which goes full screen and hides the menu bar where the window has one. Esc leaves unless the find card or a dialog used it. The editor is never remounted, so cursor, scroll and undo survive. The window geometry is not saved while full screen. The design comparison test opens the approved mock and compares computed footer styles in light and dark; it found a 16 px against 20 px padding gap, now fixed. The design was chosen in auto mode, so the user has not reviewed it. The built-app Done test was narrowed to Rust, Vitest and Playwright proof (no built-app run here), and a built-app check ticket carries it.
 
-Done (committed as `wip:`):
-- Rust: `commands::focus_mode_set(on)` (fullscreen plus hide/show menu), registered in `lib.rs`, `bindings.ts` regenerated. `lib.rs` skips Resized/Moved geometry while fullscreen.
-- UI: `src/focusMode.ts` (`useFocusMode`, `HINT_MS` 3000), wired in `ProjectWindow.tsx` (menu `focus_mode`, no Binder, crumb or status in focus, `.focus-footer` with hint and words), CSS in `styles.css`, `focusModeSet` fake.
-- Tests: `src/focusMode.test.tsx` (10, pass on Chromium with `LAZULI_BROWSER=chromium`), `tests/e2e/focus.spec.ts` (2, pass).
-- Design: `assets/025-screens-mock.html`, four screenshots `assets/025-focus-*.png`; `docs/needed-screens.md` row set to done; CHANGELOG line.
+- Tests: 490 Vitest (11 new), 30 Playwright (3 new in `tests/e2e/focus.spec.ts`), 409 Rust. WebKit not run here (Chromium).
+- Audit: Claude seat only, 2 rounds, APPROVE 8. Report: `assets/025-ui-focus-mode-report.md`.
 
-Left, in order:
-1. Run full gates: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo nextest run --workspace`, `bun run tsc`, `bun run biome ci --colors=off ..` in apps/desktop, full `LAZULI_BROWSER=chromium bunx vitest run`, full playwright. Check `git diff apps/desktop/src/bindings.ts` is current.
-2. Done test on the built app: try an isolated KWin virtual session per the global rules (F11 or menu, window fullscreen, Esc restores). If not feasible, narrow it as tickets 017 and 023 did and surface a built-app check ticket (focus mode, light/dark, menu hidden on Linux).
-3. Council audit round 1 (single-mode Claude seat if quota is out). Do not stage `.impeccable/` (untracked config from a design hook).
-4. Write `assets/025-ui-focus-mode-report.md`, wf-time close, add `## Answer`, delete this section, commit, push without force, return DONE.
-
-Read first: `apps/desktop/src/focusMode.ts`, `ProjectWindow.tsx`, `src-tauri/src/commands.rs`.
+Timing: wall 13m, active 13m, user 0s, wait 0s, blocked 0s | setup 30s, implement 10m, audit 2m (2 rounds) | tools 88 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 157k | cost $2.97 sonnet-5-5 + $0.02 haiku-5-5

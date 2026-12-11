@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { MOCK_BUNDLE } from "./global-setup";
 
@@ -16,6 +17,8 @@ const view = {
   },
   restore: null,
 };
+
+const MOCK = resolve(process.cwd(), "../../.plan/maps/alpha-build/assets/025-screens-mock.html");
 
 const TEXT =
   "The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.\n\nOn the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.\n\nHe set the dish on the sill to dry and sat down on the floor beside it";
@@ -96,6 +99,10 @@ for (const scheme of ["light", "dark"] as const) {
         color: css.color,
         background: css.backgroundColor,
         size: css.fontSize,
+        padLeft: css.paddingLeft,
+        padRight: css.paddingRight,
+        numeric: css.fontVariantNumeric,
+        justify: css.justifyContent,
         tertiary: root.getPropertyValue("--lz-text-tertiary").trim(),
         page: getComputedStyle(document.body).backgroundColor,
       };
@@ -113,6 +120,38 @@ for (const scheme of ["light", "dark"] as const) {
       return color;
     });
     expect(style.color).toBe(tertiary);
+
+    const mock = await page.context().newPage();
+    await mock.emulateMedia({ colorScheme: scheme });
+    await mock.goto(pathToFileURL(MOCK).href);
+    const approved = await mock
+      .locator(`.win.${scheme === "light" ? "l" : "d"} .ft`)
+      .first()
+      .evaluate((el) => {
+        const css = getComputedStyle(el);
+        const win = getComputedStyle(el.parentElement as HTMLElement);
+        return {
+          height: el.getBoundingClientRect().height,
+          color: css.color,
+          background: win.backgroundColor,
+          size: css.fontSize,
+          padLeft: css.paddingLeft,
+          padRight: css.paddingRight,
+          numeric: css.fontVariantNumeric,
+          justify: css.justifyContent,
+        };
+      });
+    await mock.close();
+    expect({
+      height: style.height,
+      color: style.color,
+      background: style.background,
+      size: style.size,
+      padLeft: style.padLeft,
+      padRight: style.padRight,
+      numeric: style.numeric,
+      justify: style.justify,
+    }).toEqual(approved);
 
     await expect(footer.locator("span").last()).toHaveText(/^\d+ words$/);
     const left = await hint.boundingBox();
