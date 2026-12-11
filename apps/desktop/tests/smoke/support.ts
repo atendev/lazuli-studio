@@ -1,0 +1,97 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { $, browser } from "@wdio/globals";
+
+/** The folder the Projects of this run live in. wdio.conf.ts makes it and removes it when all passes. */
+export const smokeDir = (): string => {
+  const dir = process.env.LAZULI_SMOKE_DIR;
+  if (!dir) throw new Error("LAZULI_SMOKE_DIR is not set; run the suite through wdio.conf.ts");
+  return dir;
+};
+
+export const projectsDir = (): string => join(smokeDir(), "projects");
+
+/** Waits for a check to hold and names it in the failure. */
+export async function until(
+  what: string,
+  check: () => boolean | Promise<boolean>,
+  timeout = 20_000,
+): Promise<void> {
+  await browser.waitUntil(async () => Boolean(await check()), {
+    timeout,
+    interval: 250,
+    timeoutMsg: `timed out waiting for ${what}`,
+  });
+}
+
+export const read = (path: string): string => readFileSync(path, "utf8");
+export const exists = (path: string): boolean => existsSync(path);
+
+/** Sends an event to the page's listeners the way the Rust shell does. */
+export async function emitEvent(event: string, payload: unknown): Promise<void> {
+  const failure = await browser.executeAsync(
+    (name: string, data: unknown, done: (error: string | null) => void) => {
+      const internals = (
+        window as unknown as {
+          __TAURI_INTERNALS__: {
+            invoke: (cmd: string, args: Record<string, unknown>) => Promise<unknown>;
+          };
+        }
+      ).__TAURI_INTERNALS__;
+      internals.invoke("plugin:event|emit", { event: name, payload: data }).then(
+        () => done(null),
+        (error) => done(String(error)),
+      );
+    },
+    event,
+    payload,
+  );
+  if (failure) throw new Error(`emit ${event} failed: ${failure}`);
+}
+
+/** A Binder row by its title. */
+export const row = (title: string) =>
+  $(`//*[@role="treeitem"][.//*[contains(@class,"bt") and normalize-space()="${title}"]]`);
+
+/** The editor's text as the page holds it, with the hidden marks of the live preview. */
+export const editorText = (): Promise<string> =>
+  browser.execute(() => document.querySelector('[aria-label="Document text"]')?.textContent ?? "");
+
+/**
+ * Puts text into the editor as one input event. WebKitWebDriver drops the second key of a doubled
+ * letter ("Writen" for "Written"), so typing a sentence key by key cannot be trusted. insertText
+ * goes through the same beforeinput path as real typing, so CodeMirror and auto-save see an
+ * ordinary edit. The wait confirms the editor holds exactly the text before the caller checks disk.
+ */
+export async function typeIntoEditor(text: string): Promise<void> {
+  const editor = $('[aria-label="Document text"]');
+  await editor.click();
+  const inserted = await browser.execute((value: string) => {
+    const target = document.querySelector<HTMLElement>('[aria-label="Document text"]');
+    target?.focus();
+    return document.execCommand("insertText", false, value);
+  }, text);
+  if (!inserted) throw new Error("the editor refused the inserted text");
+  await until("the editor to hold the typed text", async () => (await editorText()) === text);
+}
+
+/** Adds a Document at the top of Manuscript and renames it, the way a writer would. */
+export async function addDocument(title: string): Promise<void> {
+  await $('button[aria-label="New in Manuscript"]').click();
+  await $('//*[@role="menuitem"][normalize-space()="New Document"]').click();
+  const untitled = row("Untitled");
+  await untitled.waitForExist({ timeout: 10_000 });
+  await renameRow(untitled, title);
+}
+
+/** Double-clicks a row, types the new name and presses Enter. */
+export async function renameRow(target: ReturnType<typeof row>, title: string): Promise<void> {
+  await target.doubleClick();
+  const field = $('input[aria-label="Name"]');
+  await field.waitForExist({ timeout: 5_000 });
+  await field.click();
+  await browser.keys(["Control", "a"]);
+  await browser.keys(title);
+  await browser.keys("Enter");
+  await row(title).waitForExist({ timeout: 10_000 });
+}

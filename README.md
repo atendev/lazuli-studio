@@ -12,4 +12,4 @@ bun run ci          # every gate: fmt, clippy, nextest, tsc, Biome, Vitest, Play
 bun run tauri dev   # open the app
 ```
 
-`./wizard.sh` installs the tools the local smoke suite needs. Without them `bun run ci` skips that one suite and says so.
+`./wizard.sh` installs the tools the local smoke suite needs. Without them `bun run ci` skips that one suite and says so. `xvfb-run -a bun run scripts/smoke.ts [app path]` runs the smoke suite alone on the debug build, or on any built app you pass (an installed binary or an AppImage).
