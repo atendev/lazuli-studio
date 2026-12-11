@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus Mode</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1b1d22;--mute:#585e69}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e8ec;--mute:#a3a9b4;color-scheme:dark}}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:1180px;margin:auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 2px}
+.sub{color:var(--mute);margin:0 0 10px;max-width:74ch}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin:8px 0}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 0 0}
+.win{position:relative;border:1px solid var(--bs);border-radius:6px;overflow:hidden;height:300px;background:var(--p);color:var(--t)}
+.l{--p:#fff;--t:#1b1d22;--t3:#646a75;--bs:#e3e6eb;--ac:#2450b8}
+.d{--p:#1b1e23;--t:#e6e8ec;--t3:#8a909b;--bs:#24272d;--ac:#7f9bea}
+.txt{max-width:34em;margin:0 auto;padding:48px 20px 0;font:15px/1.65 Literata,"Iowan Old Style",Georgia,serif}
+.txt p{margin:0 0 .9em}
+.cur{display:inline-block;width:2px;height:1.1em;vertical-align:-.2em;background:var(--ac);margin-left:1px}
+.ft{position:absolute;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.ft .hint{transition:opacity .4s}
+.faded .hint{opacity:0}
+.note{max-width:74ch;color:var(--mute);font-size:13px}
+</style>
+<main>
+<h1>Focus mode, v0.1.0</h1>
+<p class="sub">The cut-down version of the later design. Full screen, only the Document's text, a faint footer. No title bar, menu bar, Binder, breadcrumb, status bar, save state or session words. Light row on top, dark row below.</p>
+
+<h2>Light</h2>
+<div class="row">
+ <div><p class="lab">On entry: the hint shows</p>
+  <div class="win l"><div class="txt"><p>The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.</p><p>On the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.</p><p>He set the dish on the sill to dry and sat down on the floor beside it<span class="cur"></span></p></div>
+  <div class="ft"><span class="hint">Esc to leave focus mode</span><span>812 words</span></div></div></div>
+ <div><p class="lab">After about 3 seconds: the hint has faded</p>
+  <div class="win l faded"><div class="txt"><p>The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.</p><p>On the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.</p><p>He set the dish on the sill to dry and sat down on the floor beside it<span class="cur"></span></p></div>
+  <div class="ft"><span class="hint">Esc to leave focus mode</span><span>812 words</span></div></div></div>
+</div>
+
+<h2>Dark</h2>
+<div class="row">
+ <div><p class="lab">On entry: the hint shows</p>
+  <div class="win d"><div class="txt"><p>The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.</p><p>On the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.</p><p>He set the dish on the sill to dry and sat down on the floor beside it<span class="cur"></span></p></div>
+  <div class="ft"><span class="hint">Esc to leave focus mode</span><span>812 words</span></div></div></div>
+ <div><p class="lab">After about 3 seconds: the hint has faded</p>
+  <div class="win d faded"><div class="txt"><p>The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.</p><p>On the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.</p><p>He set the dish on the sill to dry and sat down on the floor beside it<span class="cur"></span></p></div>
+  <div class="ft"><span class="hint">Esc to leave focus mode</span><span>812 words</span></div></div></div>
+</div>
+<p class="note">Chosen in auto mode, so the user has not reviewed it. The words are the page's tertiary text colour, 12 px Inter, tabular numbers. The hint is on the left and the count on the right, as in the full design. The text keeps the editor's own column and typeface.</p>
+</main>
