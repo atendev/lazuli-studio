@@ -11,6 +11,7 @@ import {
   read,
   renameRow,
   row,
+  typeIntoEditor,
   until,
 } from "./support";
 
@@ -52,8 +53,7 @@ describe("the built app on a real Project", () => {
     await row("Chapter 1").click();
     const editor = $('[aria-label="Document text"]');
     await editor.waitForExist({ timeout: 10_000 });
-    await editor.click();
-    await browser.keys("Written by the smoke suite");
+    await typeIntoEditor("Written by the smoke suite");
     // Auto-save waits one second after the last key, so give it room.
     await until("the saved text", () => read(manuscript("Chapter 1.md")).includes("smoke suite"));
     assert.equal(read(manuscript("Chapter 1.md")).trim(), "Written by the smoke suite");
