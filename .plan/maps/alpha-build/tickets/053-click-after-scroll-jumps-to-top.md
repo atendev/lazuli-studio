@@ -19,6 +19,17 @@ In the 10k-word chapter, scroll to the middle and click: the view jumps back to 
 - A guess, unchecked: the first click after scrolling is also the click that focuses the editor. WebKitGTK may restore the old caret at the start of the document on focus and scroll to it, and the held-down click then drags a selection from the click to wherever the pointer ends up, which is near the top after the jump. That would fit "jumps to the top and selects up to near the top".
 - Questions for the user, to narrow it: does it happen when the editor already has focus (click in the text, scroll with the wheel, click again), and only on the first click after opening? Does it happen after dragging the scrollbar and not the wheel? On a short Document?
 
+## Progress (2026-12-12)
+
+The user reran four manual checks in the raw binary (same app code as the run that jumped; only a test and plan files were added since). None jumped, so the bug looks intermittent, not fixed.
+
+1. First click after opening `Chapter 10k`, scrolled with the wheel: fine.
+2. Click in text, wheel scroll, click: no jump. Recording `~/Videos/Screencasts/Screencast_20261212_005632.webm`.
+3. Click in text, scrollbar drag, click: no jump. Recording `~/Videos/Screencasts/Screencast_20261212_005829.webm`.
+4. Short Document (`Scene A`), scroll, click: no jump.
+
+The recordings have not been looked at yet. Unknown: what differed in the failing run (window floating after a Krohnkite toggle or resize, theme switch, Find open, switching Documents and back).
+
 ## Tests
 
 - A Playwright or Vitest browser test on the 10k chapter: scroll to the middle, click, and assert the selection is a caret near the clicked line and the scroll position stays. It must fail before the fix. Run it in WebKit where possible.
