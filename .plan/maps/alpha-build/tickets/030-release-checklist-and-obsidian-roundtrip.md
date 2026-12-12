@@ -36,9 +36,9 @@ Run by the user on Arch (KDE Wayland, Krohnkite) on a **local** build of commit 
 
 | Rows | Result |
 |---|---|
-| 1 to 3 | **Fail in the AppImage**: no underlines. Cause found, ticket 052. The raw binary passed in ticket 027. |
+| 1 to 3 | **Fail in the AppImage**: no underlines. Cause found, ticket 052. The raw binary passed in ticket 027. **Rerun 2026-12-12: pass** in the fixed AppImage, light and dark. |
 | 4 to 8 | Pass in the AppImage: preedit inline, popup under the cursor, one clean commit, inside `**bold**` and a heading, Escape clears. |
-| 9, 10 | Not run (row 9 waits on 052; no GNOME or X11 desktop tried for the IME). |
+| 9, 10 | Row 9: no underlines with the hunspell dictionaries hidden (ticket 052). Row 10 not run: no GNOME or X11 desktop tried for the IME. |
 | 11 to 15 | Pass: About, Keyboard Shortcuts, Save a copy… from the Save failed dialog, focus mode by menu and F11 in light and dark, full screen with the menu bar hidden. |
 | 16, 17, 18 | Pass: window size kept on Wayland, position restored under `GDK_BACKEND=x11` and untouched after a normal launch, the 10k chapter opens quickly. |
 | 19 | **Fail**: scroll stutters, in the AppImage and the raw binary, light and dark. Recording `/home/aten/Videos/Screencasts/Screencast_20261211_105300.webm` holds still for 0.78 s at 8.2 s. Ticket 054. **Rerun 2026-12-12: pass** on the fixed builds, AppImage and raw binary, light and dark, with the wheel, scroll bar and Page Up/Down. |
@@ -47,4 +47,4 @@ Run by the user on Arch (KDE Wayland, Krohnkite) on a **local** build of commit 
 | 22 to 25 | Pass. Obsidian's edits changed only Scene A's first line and Scene B's frontmatter (comment dropped, quotes and the flow list normalised, key order and body kept). Lazuli then renamed and edited Scene C. The diff showed only those three Documents, Lazuli's `.lazuli/binder.json` and `index.json` (new name and hashes), and the `.obsidian/` folder. `.lazuli/` was unchanged after Obsidian. Scene D and Chapter 10k are byte-identical. |
 | 26 | Pass: the user reopened the Project in Lazuli and all three Documents showed correctly. |
 
-030 stays open. Its Done test needs every row to pass, so rows 1 to 3 are rerun after ticket 052 lands.
+030 stays open. Its Done test needs every row to pass, and rows 1 to 3, 19 and 20 passed on rerun after tickets 052 to 054.
