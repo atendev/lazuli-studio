@@ -7,7 +7,8 @@
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "bun run build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist",
+    "beforeBundleCommand": "bun ../../scripts/appimage-spell.ts stage"
   },
   "app": {
     "windows": [],
@@ -16,7 +17,16 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "appimage"],
-    "linux": { "deb": { "recommends": ["hunspell-en-us"] } },
+    "linux": {
+      "deb": { "recommends": ["hunspell-en-us"] },
+      "appimage": {
+        "files": {
+          "/usr/lib/libenchant-2.so.2": "appimage-spell/libenchant-2.so.2",
+          "/usr/lib/libhunspell-1.7.so.0": "appimage-spell/libhunspell-1.7.so.0",
+          "/usr/lib/enchant-2/enchant_hunspell.so": "appimage-spell/enchant_hunspell.so"
+        }
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

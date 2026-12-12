@@ -13,5 +13,6 @@ All notable changes to Lazuli are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- The AppImage checks spelling: it now bundles enchant's hunspell provider and libhunspell. Dictionaries still come from the system.
 - Clicking in a long Document after scrolling no longer jumps back to the old cursor and selects the text in between.
 - Scrolling a long Document no longer moves the text back or forward by itself near headings, code and scene breaks.
