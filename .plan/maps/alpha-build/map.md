@@ -86,6 +86,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Click during a smooth scroll selects text](./tickets/055-click-during-smooth-scroll-selects-text.md) — A press in the text nudges the scroll position by 1 px and back, which stops WebKitGTK's glide, so a click places the cursor.
 - [Window cannot close without a web process](./tickets/056-window-cannot-close-without-web-process.md) — SIGHUP is blocked so the page survives to save, and a window whose web process died closes without a flush.
 - [Enter adds two line breaks](./tickets/057-enter-adds-two-line-breaks.md) — WebKitGTK's own Enter doubled at the end of a line, so CodeMirror handles it there.
+- [Cut v0.1.0](./tickets/031-cut-v010.md) — 0.1.0 is bumped with changelog and release notes, and `ci.yml` runs on branch pushes again, with a `core` dispatch input for Windows and macOS. CI on the release commit, the tag, the draft and the final launch check wait on the master and user. The tagged commit must not contain `[skip ci]`, so merge to `main` with `--no-ff` and a clean message.
 
 ## Not yet specified
 
