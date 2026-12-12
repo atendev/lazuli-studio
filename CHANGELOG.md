@@ -13,6 +13,7 @@ All notable changes to Lazuli are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- Closing the terminal that runs Lazuli saves and exits, and a window whose web process has died can still be closed.
 - Clicking while a scroll is still gliding places the cursor instead of selecting the text that slid past.
 - The AppImage checks spelling: it now bundles enchant's hunspell provider and libhunspell. Dictionaries still come from the system.
 - Clicking in a long Document after scrolling no longer jumps back to the old cursor and selects the text in between.

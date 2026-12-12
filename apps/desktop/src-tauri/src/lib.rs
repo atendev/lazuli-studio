@@ -105,6 +105,8 @@ fn state_dir(app: &tauri::AppHandle) -> PathBuf {
 
 /// Starts the app.
 pub fn run() {
+    #[cfg(unix)]
+    signals::block_hangup();
     let builder = specta_builder();
 
     #[cfg(debug_assertions)]
