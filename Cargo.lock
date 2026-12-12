@@ -2159,7 +2159,7 @@ dependencies = [
 
 [[package]]
 name = "lazuli-cli"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -2173,7 +2173,7 @@ dependencies = [
 
 [[package]]
 name = "lazuli-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "insta",
  "notify",
@@ -2192,11 +2192,12 @@ dependencies = [
 
 [[package]]
 name = "lazuli-desktop"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "gtk",
  "lazuli-core",
  "muda",
+ "nix",
  "serde",
  "serde_json",
  "signal-hook",
@@ -2208,6 +2209,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-specta",
  "tempfile",
+ "webkit2gtk",
 ]
 
 [[package]]
@@ -2419,6 +2421,18 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nix"
+version = "0.31.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
 
 [[package]]
 name = "normalize-line-endings"

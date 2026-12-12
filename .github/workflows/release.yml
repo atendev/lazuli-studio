@@ -103,6 +103,9 @@ jobs:
           cp "${debs[0]}" "${images[0]}" release/
           ls -l release
 
+      - name: The AppImage can check spelling
+        run: bun scripts/appimage-spell.ts check target/release/bundle/appimage/*.AppImage
+
       # tauri-action does not write checksums, so this step does.
       - name: Compute SHA256SUMS
         working-directory: release

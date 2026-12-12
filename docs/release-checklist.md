@@ -1,0 +1,93 @@
+# Release checklist
+
+The manual checks for a release build. They cover what the automated suites cannot reach: the native menu, real input methods, a real window manager, the native file dialog, and Obsidian. Run them on Arch with the packages from the draft release (see `docs/releasing.md`, step 10). Every row has a result box. A failed row becomes a new ticket on the alpha-build map before the release goes out.
+
+**Known limitation to print in the release notes:** window position is not restored on Wayland. Tiling compositors and scripts set a tiled window's size.
+
+## Setup
+
+Do this once per release build.
+
+1. Download the AppImage, the `.deb` and `SHA256SUMS` from the draft. In that folder run `sha256sum --check SHA256SUMS`. Every line must say `OK`. ☐
+2. Make the AppImage executable and start it: `chmod +x Lazuli_*.AppImage && ./Lazuli_*.AppImage`. It opens a window. ☐ (This is the "AppImage launches on Arch" gate.)
+3. Keep a raw binary for the rows that name it: `target/release/lazuli-desktop` from a local `bun run tauri build`, or the binary from the installed `.deb` at `/usr/bin/lazuli-desktop`.
+4. Make a scratch Project. In the app choose File > New Project… and name it `Release check`, in a folder you can delete.
+5. Write the long chapter into it. The script writes a 10,000-word Markdown file with every v0.1.0 form and never lives in git:
+
+   ```sh
+   bun run scripts/make-chapter.ts "<Project folder>/Manuscript/Chapter 10k.md"
+   ```
+
+   The file shows up in the Binder within a second or two.
+6. Packages needed on the machine: `fcitx5`, `fcitx5-mozc` (or another IME), `hunspell` and `hunspell-en_us`.
+
+Record the build under test: version ______ commit ______ date ______
+
+## Rows
+
+Run each row in **light and dark** where it says so. Switch with View > Theme > Light or Dark.
+
+### Text input (ticket 027)
+
+| # | Step | Expected | Pass |
+|---|---|---|---|
+| 1 | Open a Document. Type `teh recieve wrold` and a space. | Three red underlines. Right-click one: suggestions show. | ☐ |
+| 2 | Press Backspace once, so the caret sits right after `wrold`. | The underlines on all three words stay. | ☐ |
+| 3 | Press Enter. | The underlines on the line above stay. | ☐ |
+| 4 | With Mozc on, type `nihongo` and stop. | `にほんご` shows inline in the editor, underlined. | ☐ |
+| 5 | Press Space. | The candidate popup sits under the cursor. | ☐ |
+| 6 | Press Enter. | `日本語` lands once, no duplicates. The cursor goes to the end of it, not to a new line. | ☐ |
+| 7 | Repeat 4 to 6 inside `**bold**` and at the end of a heading. | It lands in the right place, nothing garbled. | ☐ |
+| 8 | Type `nihongo`, then press Escape. | The preedit text disappears, nothing is left behind. | ☐ |
+| 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
+| 10 | On a GNOME or X11 desktop if you have one, repeat rows 4 to 6. | Same as above. Skip and say so if you have none. | ☐ |
+
+### Native menu and windows (tickets 036, 048, 049)
+
+| # | Step | Expected | Pass |
+|---|---|---|---|
+| 11 | Help > About Lazuli. | A small About window opens with the right title and takes focus. | ☐ |
+| 12 | Help > Keyboard Shortcuts. | The shortcuts window opens. | ☐ |
+| 13 | Open a Document. In a terminal run `chmod -R a-w "<Project folder>"`, then type a character and wait a few seconds. | The Save failed dialog appears. Choose **Save a copy…**: the native GTK save dialog opens, and the file you pick is written with the Document's text. Afterwards run `chmod -R u+w "<Project folder>"` and use Retry or Close anyway. | ☐ |
+| 14 | View > Focus mode, then press Esc. Do it again with F11. Run both in light and dark. | The menu row and F11 both enter it. Esc leaves it. | ☐ |
+| 15 | In focus mode, look at the screen edge to edge. | The window fills the screen. The menu bar is hidden, and it returns on Esc. | ☐ |
+
+### Window and long chapter (tickets 041, 042, 050)
+
+| # | Step | Expected | Pass |
+|---|---|---|---|
+| 16 | On Wayland with the window floating, resize it, quit, relaunch. | The window keeps its size. Record the display scale and the sizes: scale ____ saved ____ measured ____. | ☐ |
+| 17 | Quit. Launch with `GDK_BACKEND=x11 ./Lazuli_*.AppImage`, move the window, quit, relaunch the same way. | The position is restored. Then launch normally on Wayland: the saved position is unchanged. | ☐ |
+| 18 | Open `Chapter 10k` from the Binder. Do this in the AppImage and in the raw binary, light and dark. | It opens within about 100 ms, with the live preview drawn. Say if you can see it lag. | ☐ |
+| 19 | Scroll from the top to the bottom and back with the wheel and with Page Down. | Smooth, no stutter or blank areas. | ☐ |
+| 20 | Type a word in the middle of the chapter. | The text appears with no visible delay. | ☐ |
+
+### Row 21: dropped
+
+The planning decision called for a hidden Linux renderer-fallback switch. No ticket built one, and the user dropped the row on 2026-12-11 because nobody has hit a GPU problem. If ticket 054 finds the scroll stutter is in WebKitGTK's compositing, it may bring a switch back.
+
+### Obsidian round-trip (done-list item 4)
+
+Open the scratch Project as an Obsidian vault and edit it in both apps. Use a copy of the Project, never a real manuscript.
+
+1. Close Lazuli. Copy the Project twice: `cp -a "Release check" /tmp/rt-before` and `cp -a "Release check" /tmp/rt-work`. Open `/tmp/rt-work` in Obsidian with File > Open folder as vault.
+2. In Obsidian: edit the body of one Document, and change one value in another Document's Properties panel. Close Obsidian.
+3. Open `/tmp/rt-work` in Lazuli. In Lazuli: rename a third Document and edit its body. Quit Lazuli.
+4. Run the diff and read it:
+
+   ```sh
+   diff -rq /tmp/rt-before /tmp/rt-work
+   diff -ru /tmp/rt-before /tmp/rt-work | head -120
+   ```
+
+| # | Expected | Pass |
+|---|---|---|
+| 22 | Only the three Documents you touched differ (two edited in Obsidian, one renamed and edited in Lazuli), plus Lazuli's own `.lazuli/binder.json` and `index.json` and the `.obsidian/` folder Obsidian adds. Nothing else. | ☐ |
+| 23 | The Obsidian body edit changed only that line. The Properties edit rewrote only that file's frontmatter (comments and quoting may be normalised; key order and unknown keys stay). | ☐ |
+| 24 | `.lazuli/` shows no change made by Obsidian. | ☐ |
+| 25 | Every untouched Document is byte-identical: `diff -q` prints nothing for it. | ☐ |
+| 26 | Reopening `/tmp/rt-work` in Lazuli shows all three Documents correctly, with no error and no missing item. | ☐ |
+
+## Recording a result
+
+Paste the row numbers that passed and the ones that failed into ticket 030. For a failed row, write what happened and open a new ticket on the alpha-build map, blocked by nothing. The release ticket waits for it. A row you could not run (no GNOME machine) is recorded as skipped with the reason, not as passed.
