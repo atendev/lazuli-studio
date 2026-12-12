@@ -14,8 +14,8 @@ import { livePreview } from "./livePreview";
 import { editingKeymap } from "./nativeEditing";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
 import { type FailureApi, type FailureView, SaveFailure } from "./saveFailure";
-import { countWords } from "./wordCount";
 import { stopScrollGlide } from "./scrollGlide";
+import { countWords } from "./wordCount";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
