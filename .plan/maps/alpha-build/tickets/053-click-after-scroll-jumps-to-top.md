@@ -1,7 +1,7 @@
 ---
 type: task
 blocked_by: []
-assets: []
+assets: [053-webkitgtk-harness]
 ---
 
 ## Question
@@ -30,6 +30,19 @@ The user reran four manual checks in the raw binary (same app code as the run th
 
 The recordings have not been looked at yet. Unknown: what differed in the failing run (window floating after a Krohnkite toggle or resize, theme switch, Find open, switching Documents and back).
 
+## Cause and fix (2026-12-12)
+
+Reproduced 8 times out of 8 in real WebKitGTK 2.54 on a virtual KWin (`assets/053-webkitgtk-harness/run.sh click-focus-elsewhere.py`): view 8107 to 0, selection from the click at 16528 to 570.
+
+1. **The jump.** WebKit 26 and later ignore `focus({ preventScroll: true })`. When the editor does not have focus, a click focuses it, WebKit scrolls to the old caret, and the button that is still down selects from the click to there. It needs focus outside the editor, for example after clicking the Binder row of the Document that is already open. The 2026-12-12 retests always had focus in the editor, so they could not show it. The earlier guess in this ticket was right about the mechanism. Fix: `@codemirror/view` 6.38.1 to 6.38.8 (6.38.5 has the workaround).
+2. **Text moving under the click.** CodeMirror takes its usual line height from any short line of bare text. A code line, a scene break, open frontmatter or a heading with the cursor on it qualified, so the height of every unseen line was guessed again and the scroll position was rewritten by up to 2950 px, about 10 times per pass through the chapter. Fix: the text of a styled line sits in a plain span (`styledLineText`), so it is never the sample. The rewrites went from about 10 to 0 per pass at three window sizes.
+
+Excluded: losing and regaining window focus (no jump), and the first click after opening (the editor has focus then).
+
+**Automated checks.** `lineHeight.test.ts` (6) failed before the second fix on all but the math block, and passes now. `longChapterClick.test.ts` covers the click with focus elsewhere; only a WebKit with the fault can fail it, it has run here only in Chromium, and CI is its first WebKit run. 519 Vitest and 46 Playwright tests pass in Chromium. The harness passes on the new build.
+
+**Left:** the user's Done test below, on the AppImage and raw binary rebuilt on 2026-12-12 01:25. Also retype one Mozc word in a heading, because heading text now sits in a span and the CodeMirror bump touched composition.
+
 ## Tests
 
 - A Playwright or Vitest browser test on the 10k chapter: scroll to the middle, click, and assert the selection is a caret near the clicked line and the scroll position stays. It must fail before the fix. Run it in WebKit where possible.
@@ -37,5 +50,5 @@ The recordings have not been looked at yet. Unknown: what differed in the failin
 
 ## Done when
 
-- [ ] The cause is found and written in the Answer, with the test that reproduces it.
+- [x] The cause is found and written down (above until the ticket is answered), with the test that reproduces it.
 - [ ] **Done test:** checklist row 20 passes in the AppImage and the raw binary, light and dark: click in the middle of the chapter, the caret lands there, nothing is selected, and typing inserts at that point.

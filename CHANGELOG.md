@@ -10,3 +10,8 @@ All notable changes to Lazuli are recorded here. The format follows [Keep a Chan
 - Workspace scaffold: Cargo workspace, Tauri 2 desktop shell, React front end, and `bun run ci` with every gate.
 - Focus mode (View > Focus mode, F11; Esc leaves): full screen with only the text, a fading Esc hint and a faint word count footer.
 - Formatting commands and shortcuts for every form v0.1.0 writes: inline marks, headings, quotes, lists, scene break and links (`docs/formatting-shortcuts.md`).
+
+### Fixed
+
+- Clicking in a long Document after scrolling no longer jumps back to the old cursor and selects the text in between.
+- Scrolling a long Document no longer moves the text back or forward by itself near headings, code and scene breaks.
