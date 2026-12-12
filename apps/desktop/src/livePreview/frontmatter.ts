@@ -1,5 +1,6 @@
 import { type EditorState, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
+import { styledLineText } from "./decorations";
 import { findFrontmatter } from "./grammar";
 
 /**
@@ -50,7 +51,9 @@ function build(state: EditorState): DecorationSet {
   const last = state.doc.lineAt(end).number;
   for (let n = 1; n <= last; n++) {
     const cls = `lp-yaml${n === 1 ? " lp-yaml-first" : ""}${n === last ? " lp-yaml-last" : ""}`;
-    out.push(Decoration.line({ class: cls }).range(state.doc.line(n).from));
+    const line = state.doc.line(n);
+    out.push(Decoration.line({ class: cls }).range(line.from));
+    if (line.to > line.from) out.push(styledLineText.range(line.from, line.to));
   }
   return Decoration.set(out, true);
 }
