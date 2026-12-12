@@ -2159,7 +2159,7 @@ dependencies = [
 
 [[package]]
 name = "lazuli-cli"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -2173,7 +2173,7 @@ dependencies = [
 
 [[package]]
 name = "lazuli-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "insta",
  "notify",
@@ -2192,7 +2192,7 @@ dependencies = [
 
 [[package]]
 name = "lazuli-desktop"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "gtk",
  "lazuli-core",
