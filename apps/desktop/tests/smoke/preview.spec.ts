@@ -18,11 +18,11 @@ const root = () => join(projectsDir(), name);
 const longFile = () => join(root(), "Manuscript", "Long Chapter.md");
 
 // The 100 ms open target and the 16.7 ms frame target are for a laptop. The bounds are ticket 018's:
-// the open target times five, because CI is a shared runner, and a scroll step of 100 ms, times three
-// because the built app is WebKit on a software renderer (Xvfb has no GPU). The measured numbers are
-// printed, so a slow run shows how far off it was.
+// the open target times five, because CI is a shared runner, and a scroll step of 100 ms, times two
+// because the built app is WebKit on a software renderer (Xvfb has no GPU). CI measured a worst step
+// of 106 to 134 ms. The measured numbers are printed, so a slow run shows how far off it was.
 const OPEN_BUDGET_MS = 500;
-const SCROLL_STEP_BUDGET_MS = 300;
+const SCROLL_STEP_BUDGET_MS = 200;
 // Two frames at 60 Hz plus slack. Software rendering still paints each step in about one frame.
 const MEDIAN_FRAME_BUDGET_MS = 50;
 
