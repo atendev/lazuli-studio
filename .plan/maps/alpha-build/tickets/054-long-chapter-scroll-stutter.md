@@ -23,5 +23,17 @@ Scrolling the 10k-word chapter stutters. Find where the frames go and bring it t
 
 ## Done when
 
-- [ ] The cause is written in the Answer: our code, WebKitGTK compositing, or both.
-- [ ] **Done test:** checklist row 19 passes in the AppImage and the raw binary, light and dark, by the user on their desktop.
+- [x] The cause is written in the Answer: our code, WebKitGTK compositing, or both.
+- [x] **Done test:** checklist row 19 passes in the AppImage and the raw binary, light and dark, by the user on their desktop.
+
+## Answer
+
+The stutter was in our front end, and the fix for [053](./053-click-after-scroll-jumps-to-top.md) (`63673ba`) removed it. CodeMirror took its usual line height from short styled lines, so it re-guessed every unseen line and rewrote the scroll position about 10 times per pass, by up to 2950 px. Styled line text now sits in a span (`styledLineText`), and the rewrites are 0 per pass.
+
+The user ran checklist row 19 on 2026-12-12 on the fixed raw binary and AppImage, in light and dark, with the wheel, the scroll bar and Page Up and Page Down. All passed on the same machine that stuttered before, so WebKitGTK compositing did not need a change.
+
+How sure this is: the failing and passing builds differ in front-end code only by `63673ba`, which also moves `@codemirror/view` from 6.38.1 to 6.38.8. That is strong evidence for the fix, but nobody timed frames on the real GPU before or after, and no new screen recording was made.
+
+**Automated check.** `preview.spec.ts` in the smoke suite times 40 scroll steps through the 10k chapter and prints the worst. Its bound drops from 300 ms to 200 ms (CI measured 106 ms and 134 ms before the fix). It guards against slow layout in our code only: it runs on a software renderer, and it has not been shown to fail on this stutter. `lineHeight.test.ts` covers the line-height cause. The new bound has not run in CI yet.
+
+Excluded: the hidden renderer-fallback switch. It was not built, because no GPU problem has shown up.
