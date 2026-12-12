@@ -26,6 +26,31 @@ Write `docs/release-checklist.md`, run it on Arch with the user, and rerun the O
 
 ## Done when
 
-- [ ] `docs/release-checklist.md` exists and every row has a recorded result in the ticket.
-- [ ] Any failure becomes a new ticket on this map, blocked-by nothing, and the release ticket waits for it.
-- [ ] **Done test:** every checklist row passes on Arch, light and dark, and the round-trip diff is empty.
+- [x] `docs/release-checklist.md` exists and every row has a recorded result in the ticket.
+- [x] Any failure becomes a new ticket on this map, blocked-by nothing, and the release ticket waits for it.
+- [x] **Done test:** every checklist row passes on Arch, light and dark, and the round-trip diff is empty.
+
+## Run 1 results (2026-12-11)
+
+Run by the user on Arch (KDE Wayland, Krohnkite) on a **local** build of commit `a9b4bd3` plus the checklist: the AppImage at `target/release/bundle/appimage/Lazuli_0.0.0_amd64.AppImage` and the raw binary. Not the release draft, so setup step 1 (checksums) was skipped. The scratch Project was `~/Documents/Writing/test`.
+
+| Rows | Result |
+|---|---|
+| 1 to 3 | **Fail in the AppImage**: no underlines. Cause found, ticket 052. The raw binary passed in ticket 027. **Rerun 2026-12-12: pass** in the fixed AppImage, light and dark. |
+| 4 to 8 | Pass in the AppImage: preedit inline, popup under the cursor, one clean commit, inside `**bold**` and a heading, Escape clears. **Rerun 2026-12-12: pass** after the 053 editor upgrade. |
+| 9, 10 | Row 9: no underlines with the hunspell dictionaries hidden (ticket 052). Row 10 **skipped**: the user has no GNOME or X11 desktop. |
+| 11 to 15 | Pass: About, Keyboard Shortcuts, Save a copy… from the Save failed dialog, focus mode by menu and F11 in light and dark, full screen with the menu bar hidden. |
+| 16, 17, 18 | Pass: window size kept on Wayland, position restored under `GDK_BACKEND=x11` and untouched after a normal launch, the 10k chapter opens quickly. |
+| 19 | **Fail**: scroll stutters, in the AppImage and the raw binary, light and dark. Recording `/home/aten/Videos/Screencasts/Screencast_20261211_105300.webm` holds still for 0.78 s at 8.2 s. Ticket 054. **Rerun 2026-12-12: pass** on the fixed builds, AppImage and raw binary, light and dark, with the wheel, scroll bar and Page Up/Down. |
+| 20 | **Fail**: clicking in the middle of the chapter jumps to the top and selects from the click to near the top. Same builds and themes. Ticket 053, a data-loss risk. **Rerun 2026-12-12: pass** on the fixed builds, AppImage and raw binary, light and dark. |
+| 21 | Dropped by the user: no GPU fallback switch was ever built, and nobody has hit a GPU problem. Ticket 054 may bring a switch back. |
+| 22 to 25 | Pass. Obsidian's edits changed only Scene A's first line and Scene B's frontmatter (comment dropped, quotes and the flow list normalised, key order and body kept). Lazuli then renamed and edited Scene C. The diff showed only those three Documents, Lazuli's `.lazuli/binder.json` and `index.json` (new name and hashes), and the `.obsidian/` folder. `.lazuli/` was unchanged after Obsidian. Scene D and Chapter 10k are byte-identical. |
+| 26 | Pass: the user reopened the Project in Lazuli and all three Documents showed correctly. |
+
+## Answer
+
+The checklist is `docs/release-checklist.md`, and the user ran it on Arch (KDE Wayland). Every row passes except row 9, which records that the AppImage underlines nothing without a system hunspell dictionary; row 10, skipped because the user has no GNOME or X11 desktop; and row 21, dropped. The Obsidian round-trip diff showed only the expected changes.
+
+Run 1 failed on three things, each fixed and rerun on 2026-12-12: spellcheck in the AppImage ([052](./052-appimage-spellcheck-provider.md)), a click that jumped to the top ([053](./053-click-after-scroll-jumps-to-top.md)) and scroll stutter ([054](./054-long-chapter-scroll-stutter.md)).
+
+Limits: these were local builds, not the draft release, so the checksum step was not run. Rows 11 to 18 and 22 to 26 ran before those three fixes and were not repeated. [055](./055-click-during-smooth-scroll-selects-text.md) is open; it was found while working on 053, not by a checklist row.

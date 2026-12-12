@@ -8,6 +8,7 @@ pub mod native_menu;
 pub mod shell;
 #[cfg(unix)]
 pub mod signals;
+pub mod webview_input;
 pub mod window_geometry;
 
 use host::{
@@ -104,6 +105,8 @@ fn state_dir(app: &tauri::AppHandle) -> PathBuf {
 
 /// Starts the app.
 pub fn run() {
+    #[cfg(unix)]
+    signals::block_hangup();
     let builder = specta_builder();
 
     #[cfg(debug_assertions)]

@@ -5,13 +5,15 @@ use crate::dto::{
 };
 use crate::menu::MenuState;
 use crate::native_menu::MenuHandles;
-use crate::shell::{Outbox, ShellEvent, Target, WindowHost};
+use crate::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
 use crate::window_geometry::{place, Rect};
 use lazuli_core::project::{Label, Status};
 use lazuli_core::{CoreError, Event};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::PathBuf;
+#[cfg(target_os = "linux")]
+use std::sync::Arc;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_specta::Event as _;
@@ -122,6 +124,36 @@ fn log_events() -> bool {
     std::env::var_os("LAZULI_LOG_EVENTS").is_some()
 }
 
+/// Tells the shell when `window`'s web process dies, and when the window loads a page again.
+#[cfg(target_os = "linux")]
+fn watch_page(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    let app = app.clone();
+    let label = window.label().to_string();
+    let result = window.with_webview(move |webview| {
+        use webkit2gtk::{LoadEvent, WebViewExt};
+        let view = webview.inner();
+        let (lost_app, lost_label) = (app.clone(), label.clone());
+        view.connect_web_process_terminated(move |_, _| {
+            if let Some(shell) = lost_app.try_state::<Arc<Shell>>() {
+                shell.page_lost(&lost_label);
+            }
+        });
+        view.connect_load_changed(move |_, event| {
+            if event == LoadEvent::Started {
+                if let Some(shell) = app.try_state::<Arc<Shell>>() {
+                    shell.page_loaded(&label);
+                }
+            }
+        });
+    });
+    if let Err(err) = result {
+        eprintln!("could not watch the window's web process: {err}");
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn watch_page(_app: &tauri::AppHandle, _window: &tauri::WebviewWindow) {}
+
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
         let (w, h) = size.unwrap_or((1100, 800));
@@ -130,8 +162,12 @@ impl WindowHost for TauriHost {
                 .title(title)
                 .inner_size(f64::from(w), f64::from(h))
                 .build();
-        if let Err(err) = built {
-            eprintln!("could not open window {label}: {err}");
+        match built {
+            Ok(window) => {
+                crate::webview_input::apply(&window);
+                watch_page(&self.app, &window);
+            }
+            Err(err) => eprintln!("could not open window {label}: {err}"),
         }
     }
 

@@ -763,3 +763,41 @@ fn a_newer_project_json_format_reaches_the_window_as_one_project_file_invalid() 
         }
     );
 }
+
+#[test]
+fn a_window_whose_page_died_closes_without_a_flush() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    assert!(
+        !r.shell.close_requested(WINDOW),
+        "a silent page holds the window"
+    );
+
+    r.shell.page_lost(WINDOW);
+    assert!(r.shell.close_requested(WINDOW));
+}
+
+#[test]
+fn a_page_that_loads_again_must_flush_before_it_closes() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    r.shell.page_lost(WINDOW);
+    r.shell.page_loaded(WINDOW);
+
+    assert!(!r.shell.quit());
+}
+
+#[test]
+fn a_page_that_dies_during_the_flush_stops_the_wait() {
+    let r = rig();
+    open_with_document(&r, "text\n");
+    r.fake.answer_with(None);
+    let shell = r.shell.clone();
+    let closing = std::thread::spawn(move || shell.close_requested(WINDOW));
+    std::thread::sleep(Duration::from_millis(50));
+
+    r.shell.page_lost(WINDOW);
+    assert!(closing.join().unwrap());
+}

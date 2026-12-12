@@ -634,8 +634,20 @@ function toRanges(pieces: Piece[]): Range<Decoration>[] {
   return out;
 }
 
+/**
+ * Wraps the text of a styled line in a plain span. CodeMirror takes its usual line height from any short line of
+ * bare text, and a heading or a code line taken as the usual one moves the scroll position by thousands of pixels.
+ */
+export const styledLineText = Decoration.mark({ class: "lp-line-text" });
+
 export function buildDecorations(state: EditorState, ranges: Ranges): DecorationSet {
-  return Decoration.set(toRanges(planDecorations(state, ranges)), true);
+  const pieces = planDecorations(state, ranges);
+  const out = toRanges(pieces);
+  for (const from of new Set(pieces.filter((p) => p.kind === "line").map((p) => p.from))) {
+    const { to } = state.doc.lineAt(from);
+    if (to > from) out.push(styledLineText.range(from, to));
+  }
+  return Decoration.set(out, true);
 }
 
 /** Block widgets cannot come from a view plugin, so the image blocks live in a field of their own. */

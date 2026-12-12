@@ -1,7 +1,7 @@
 {
   "name": "lazuli-desktop",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,7 @@
     "@codemirror/search": "6.5.11",
     "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.5.2",
-    "@codemirror/view": "6.38.1",
+    "@codemirror/view": "6.38.8",
     "@lezer/common": "1.5.7",
     "@lezer/markdown": "1.8.3",
     "@tauri-apps/api": "2.13.0",
