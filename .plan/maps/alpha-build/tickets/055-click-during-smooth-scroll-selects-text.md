@@ -16,4 +16,12 @@ WebKitGTK keeps its smooth scroll gliding after the mouse button goes down. A cl
 
 ## Done when
 
-- [ ] **Done test:** `click-mixed.py` leaves a caret, or at most a few characters, for every `focused` case.
+- [x] **Done test:** `click-mixed.py` leaves a caret, or at most a few characters, for every `focused` case.
+
+## Answer
+
+Yes on both: a press in the text should stop the scroll, and a one pixel nudge does it. `stopScrollGlide` (`scrollGlide.ts`, `f3452dc`) moves `scrollTop` by 1 px and back on a left-button `mousedown`, which cancels WebKitGTK's glide. Writing the same value back, the idea noted above, did not stop it: 9 `focused` cases still selected, up to 1,473 characters.
+
+**Checked.** `click-mixed.py` had no `focused` case over 3 characters in the last run. An earlier run of the same fix had one at 25, with the view held still, so it came from the pointer's own 2 px move across a line. `scrollGlide.test.ts` fails without the fix. The user checked the AppImage on 2026-12-12: clicks during a fast scroll, drag and double-click selection, and drag past the window edge all behaved.
+
+Excluded: stopping the glide on the scroll bar or outside the text, where a press cannot select.
