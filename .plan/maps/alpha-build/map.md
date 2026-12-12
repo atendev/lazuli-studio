@@ -82,6 +82,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Click after scroll jumps to top](./tickets/053-click-after-scroll-jumps-to-top.md) — WebKit 26+ ignores `preventScroll`, so a click with focus outside the editor scrolled to the old caret and selected up to it. `@codemirror/view` is pinned to 6.38.8, and styled line text sits in a span so it never sets the usual line height. The user passed row 20 in the AppImage and raw binary, light and dark.
 - [Long chapter scroll stutter](./tickets/054-long-chapter-scroll-stutter.md) — Our code: the 053 line-height fix stopped the scroll-position rewrites, and row 19 passes in the AppImage and raw binary, light and dark. The smoke suite's scroll-step bound is now 200 ms. No renderer-fallback switch.
 - [AppImage spellcheck provider](./tickets/052-appimage-spellcheck-provider.md) — The AppImage bundles the hunspell provider and libhunspell, with Ubuntu's libenchant repointed at them; the release build fails without them. No dictionary is bundled. Rows 1 to 3 pass.
+- [Release checklist and Obsidian round-trip](./tickets/030-release-checklist-and-obsidian-roundtrip.md) — Passed on Arch after fixing 052 to 054; the Obsidian diff was clean. Row 10 (GNOME or X11 input) is skipped, and no system dictionary means no spellcheck. Run on local builds, not the draft release.
 
 ## Not yet specified
 
