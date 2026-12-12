@@ -41,8 +41,6 @@ Excluded: losing and regaining window focus (no jump), and the first click after
 
 **Automated checks.** `lineHeight.test.ts` (6) failed before the second fix on all but the math block, and passes now. `longChapterClick.test.ts` covers the click with focus elsewhere; only a WebKit with the fault can fail it, it has run here only in Chromium, and CI is its first WebKit run. 519 Vitest and 46 Playwright tests pass in Chromium. The harness passes on the new build.
 
-**Left:** the user's Done test below, on the AppImage and raw binary rebuilt on 2026-12-12 01:25. Also retype one Mozc word in a heading, because heading text now sits in a span and the CodeMirror bump touched composition.
-
 ## Tests
 
 - A Playwright or Vitest browser test on the 10k chapter: scroll to the middle, click, and assert the selection is a caret near the clicked line and the scroll position stays. It must fail before the fix. Run it in WebKit where possible.
@@ -51,4 +49,12 @@ Excluded: losing and regaining window focus (no jump), and the first click after
 ## Done when
 
 - [x] The cause is found and written down (above until the ticket is answered), with the test that reproduces it.
-- [ ] **Done test:** checklist row 20 passes in the AppImage and the raw binary, light and dark: click in the middle of the chapter, the caret lands there, nothing is selected, and typing inserts at that point.
+- [x] **Done test:** checklist row 20 passes in the AppImage and the raw binary, light and dark: click in the middle of the chapter, the caret lands there, nothing is selected, and typing inserts at that point.
+
+## Answer
+
+The view jumped because WebKit 26 and later ignore `focus({ preventScroll: true })`. A click while focus was outside the editor made WebKit scroll to the old caret, and the button still held down selected everything between. `@codemirror/view` is now pinned to 6.38.8, which works around it. A second fault moved the text during scrolling: CodeMirror sampled its usual line height from short styled lines. Their text now sits in a span (`styledLineText`), so they are no longer sampled.
+
+The user ran checklist row 20 on 2026-12-12 on the rebuilt raw binary and AppImage, in light and dark, clicking the open Document's Binder row first so focus was outside the editor. All four passed. A Mozc word in a heading also passed, in the raw binary.
+
+Excluded: losing and regaining window focus, and the first click after opening. Not covered here: a click while a smooth scroll is still gliding can select text ([055](./055-click-during-smooth-scroll-selects-text.md)). Checklist row 19 has not been rerun on this build ([054](./054-long-chapter-scroll-stutter.md)).
