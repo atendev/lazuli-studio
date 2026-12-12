@@ -15,6 +15,7 @@ import { editingKeymap } from "./nativeEditing";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
 import { type FailureApi, type FailureView, SaveFailure } from "./saveFailure";
 import { countWords } from "./wordCount";
+import { stopScrollGlide } from "./scrollGlide";
 
 /** What the status bar says, from the core architecture's save model. */
 export type SaveState = "saved" | "edited" | "saving" | "failed" | "conflict";
@@ -141,6 +142,7 @@ export class EditorController {
       ...livePreview(),
       formatting(),
       EditorView.lineWrapping,
+      stopScrollGlide,
       ...findExtensions(),
       keymap.of([
         {
