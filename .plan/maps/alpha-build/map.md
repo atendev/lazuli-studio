@@ -84,6 +84,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [AppImage spellcheck provider](./tickets/052-appimage-spellcheck-provider.md) — The AppImage bundles the hunspell provider and libhunspell, with Ubuntu's libenchant repointed at them; the release build fails without them. No dictionary is bundled. Rows 1 to 3 pass.
 - [Release checklist and Obsidian round-trip](./tickets/030-release-checklist-and-obsidian-roundtrip.md) — Passed on Arch after fixing 052 to 054; the Obsidian diff was clean. Row 10 (GNOME or X11 input) is skipped, and no system dictionary means no spellcheck. Run on local builds, not the draft release.
 - [Click during a smooth scroll selects text](./tickets/055-click-during-smooth-scroll-selects-text.md) — A press in the text nudges the scroll position by 1 px and back, which stops WebKitGTK's glide, so a click places the cursor.
+- [Window cannot close without a web process](./tickets/056-window-cannot-close-without-web-process.md) — SIGHUP is blocked so the page survives to save, and a window whose web process died closes without a flush.
 
 ## Not yet specified
 
