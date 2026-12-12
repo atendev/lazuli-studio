@@ -85,6 +85,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Release checklist and Obsidian round-trip](./tickets/030-release-checklist-and-obsidian-roundtrip.md) — Passed on Arch after fixing 052 to 054; the Obsidian diff was clean. Row 10 (GNOME or X11 input) is skipped, and no system dictionary means no spellcheck. Run on local builds, not the draft release.
 - [Click during a smooth scroll selects text](./tickets/055-click-during-smooth-scroll-selects-text.md) — A press in the text nudges the scroll position by 1 px and back, which stops WebKitGTK's glide, so a click places the cursor.
 - [Window cannot close without a web process](./tickets/056-window-cannot-close-without-web-process.md) — SIGHUP is blocked so the page survives to save, and a window whose web process died closes without a flush.
+- [Enter adds two line breaks](./tickets/057-enter-adds-two-line-breaks.md) — WebKitGTK's own Enter doubled at the end of a line, so CodeMirror handles it there.
 
 ## Not yet specified
 
