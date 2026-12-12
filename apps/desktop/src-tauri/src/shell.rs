@@ -98,14 +98,14 @@ pub const FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Default)]
 pub struct FlushBoard {
     last: AtomicU64,
-    pending: Mutex<HashMap<u64, Sender<bool>>>,
+    pending: Mutex<HashMap<u64, (String, Sender<bool>)>>,
 }
 
 impl FlushBoard {
-    fn open(&self) -> (u64, Receiver<bool>) {
+    fn open(&self, label: &str) -> (u64, Receiver<bool>) {
         let token = self.last.fetch_add(1, Ordering::SeqCst) + 1;
         let (tx, rx) = channel();
-        lock(&self.pending).insert(token, tx);
+        lock(&self.pending).insert(token, (label.to_string(), tx));
         (token, rx)
     }
 
@@ -116,9 +116,20 @@ impl FlushBoard {
     /// A window finished its flush: `ok` is false when a save failed. A token nobody waits for (a late
     /// answer after a timeout) is ignored.
     pub fn answer(&self, token: u64, ok: bool) {
-        if let Some(tx) = lock(&self.pending).remove(&token) {
+        if let Some((_, tx)) = lock(&self.pending).remove(&token) {
             let _ = tx.send(ok);
         }
+    }
+
+    /// Stops waiting for `label`: its page is gone, so there is nothing left to save.
+    fn release(&self, label: &str) {
+        lock(&self.pending).retain(|_, (waiting, tx)| {
+            if waiting != label {
+                return true;
+            }
+            let _ = tx.send(true);
+            false
+        });
     }
 }
 
@@ -173,6 +184,8 @@ struct Inner {
     recents: Vec<String>,
     /// Windows with a flush in flight, so a second close or quit does not start another.
     closing: BTreeSet<String>,
+    /// Windows whose web process has died. Nothing can answer a flush for them.
+    lost: BTreeSet<String>,
 }
 
 enum Placed {
@@ -493,6 +506,7 @@ impl Shell {
     pub fn window_closed(&self, label: &str) {
         let (entry, last, quitting) = {
             let mut inner = lock(&self.inner);
+            inner.lost.remove(label);
             let Some(entry) = inner.windows.remove(label) else {
                 return;
             };
@@ -518,6 +532,18 @@ impl Shell {
         } else {
             self.sync_menu();
         }
+    }
+
+    /// The window's web process died. Its unsaved text went with it, so closes and quits stop waiting
+    /// for that window.
+    pub fn page_lost(&self, label: &str) {
+        lock(&self.inner).lost.insert(label.to_string());
+        self.board.release(label);
+    }
+
+    /// The window started loading a page, so it has to flush before it closes again.
+    pub fn page_loaded(&self, label: &str) {
+        lock(&self.inner).lost.remove(label);
     }
 
     /// The writer asked to close a window (its close button or Close Window). The window saves first;
@@ -598,9 +624,14 @@ impl Shell {
         let waiting: Vec<(String, u64, Receiver<bool>)> = labels
             .iter()
             .map(|label| {
-                let (token, rx) = self.board.open();
-                self.outbox
-                    .emit(Target::Window(label.clone()), Event::FlushRequest { token });
+                let (token, rx) = self.board.open(label);
+                // Checked after `open`, so a page lost at any moment releases this token.
+                if lock(&self.inner).lost.contains(label) {
+                    self.board.answer(token, true);
+                } else {
+                    self.outbox
+                        .emit(Target::Window(label.clone()), Event::FlushRequest { token });
+                }
                 (label.clone(), token, rx)
             })
             .collect();
