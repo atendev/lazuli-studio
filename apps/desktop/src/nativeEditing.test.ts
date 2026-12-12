@@ -64,6 +64,16 @@ describe("Enter", () => {
   test("is handled for a selection", () => {
     expect(press("Enter", "«one» two").handled).toBe(true);
   });
+  // WebKitGTK's own Enter after the last character of a line inserts two line breaks.
+  test.each([
+    ["the end of the document", "one‸"],
+    ["the end of a line", "one‸\ntwo"],
+    ["an empty Document", "‸"],
+  ])("is handled at %s", (_, marked) => {
+    const own = session(marked);
+    insertNewlineAndIndent(own);
+    expect(press("Enter", marked)).toEqual({ handled: true, after: own.marked });
+  });
 });
 
 describe("the rest of the default keymap", () => {

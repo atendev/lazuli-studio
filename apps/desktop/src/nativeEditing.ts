@@ -36,11 +36,16 @@ export function browserDelete(state: EditorState): boolean {
   return pos < state.doc.lineAt(pos).to;
 }
 
-/** Enter on a line with no indent. On an indented line CodeMirror's indent rules apply (code blocks, nested quotes), which the browser does not have. */
+/**
+ * Enter before the end of a line with no indent. At the end of a line WebKitGTK's own Enter inserts two line
+ * breaks, and on an indented line CodeMirror's indent rules apply (code blocks, nested quotes), which the
+ * browser does not have.
+ */
 export function browserEnter(state: EditorState): boolean {
   const pos = caret(state);
   if (pos === null) return false;
-  return !/^\s/.test(state.doc.lineAt(pos).text);
+  const line = state.doc.lineAt(pos);
+  return pos < line.to && !/^\s/.test(line.text);
 }
 
 function unless<T extends { state: EditorState }>(
