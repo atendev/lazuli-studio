@@ -2,10 +2,18 @@ name: CI
 
 on:
   push:
+    # GitHub skips every branch push when only a tag filter is set, so branches are listed too.
+    branches:
+      - "**"
     # A v* tag runs the release workflow, which has its own checks.
     tags-ignore:
       - "v*"
   workflow_dispatch:
+    inputs:
+      core:
+        description: Also run the core tests on Windows and macOS
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -75,7 +83,7 @@ jobs:
 
   core:
     name: Core tests (${{ matrix.os }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.core
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:

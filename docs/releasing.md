@@ -23,7 +23,7 @@ The packages are unsigned. There is no rpm, AUR, arm, macOS or Windows build.
 
 An alpha is `v0.1.0-alpha.N`. The first release is `v0.1.0`. After it come `0.1.x` for fixes and `0.2.0` for the Scrivener importer.
 
-1. Get `main` green. Every build in `docs/v010-scope.md` that belongs in the alpha must be merged, and CI must pass on the commit you will tag.
+1. Get `main` green. Every build in `docs/v010-scope.md` that belongs in the alpha must be merged, and CI must pass on the commit you will tag. A push to `main` runs the Linux gates and the core tests on Windows and macOS. To run all three on a branch first: `gh workflow run ci.yml --ref <branch> -f core=true`.
 2. Check that `CHANGELOG.md` lists what a user will see. An alpha leaves the lines under **Unreleased**. For `v0.1.0`, rename Unreleased to the version and date.
 3. Set the version everywhere with the script, never by hand:
 
@@ -45,7 +45,7 @@ An alpha is `v0.1.0-alpha.N`. The first release is `v0.1.0`. After it come `0.1.
 8. When all three jobs are green, open the draft under **Releases**. It must hold the `.AppImage`, the `.deb` and `SHA256SUMS`.
 9. Download the packages and run `sha256sum --check SHA256SUMS` next to them.
 10. Run the manual checklist on Arch (`docs/release-checklist.md`, which ticket 030 writes): IME, spellcheck, scrolling a 10k-word chapter in the AppImage, light and dark, and the GPU fallback switch.
-11. Edit the draft: write the notes (what changed, known issues) and press **Publish release** yourself. Publishing is always a manual step.
+11. Edit the draft: replace its notes with `docs/releases/<version>.md` (what changed, known issues) and press **Publish release** yourself. Publishing is always a manual step.
 
 ## When a run fails
 
