@@ -26,5 +26,19 @@ Make spellcheck work in the AppImage. Found by release checklist row 1 (ticket 0
 
 ## Done when
 
-- [ ] The AppImage built by the release workflow contains an enchant hunspell provider and what it needs, and a check fails the build when it is missing.
-- [ ] **Done test:** checklist rows 1 to 3 pass in the AppImage on Arch, with `hunspell-en_us` installed. Row 9 records what happens without it.
+- [x] The AppImage built by the release workflow contains an enchant hunspell provider and what it needs, and a check fails the build when it is missing.
+- [x] **Done test:** checklist rows 1 to 3 pass in the AppImage on Arch, with `hunspell-en_us` installed. Row 9 records what happens without it.
+
+## Answer
+
+The AppImage now bundles enchant's hunspell provider and `libhunspell`, but not a dictionary (`b5bf3bf`). `scripts/appimage-spell.ts stage` runs as Tauri's `beforeBundleCommand`, and `bundle.linux.appimage.files` places the staged files.
+
+Adding the provider alone would not have fixed releases. Ubuntu builds `libenchant` without relocation, so it reads providers only from `/usr/lib/x86_64-linux-gnu/enchant-2` on the host, whatever the bundle holds. The stage step rewrites that path in the bundled copy to `././/lib/enchant-2`, relative to `$APPDIR/usr`, the trick Tauri uses for WebKit. Arch's `libenchant` is relocatable and stays untouched.
+
+The release workflow runs `appimage-spell.ts check` on the built AppImage and fails if the provider or `libhunspell` is missing, or `libenchant` still reads from the host.
+
+**Checked.** A release build in an `ubuntu:22.04` container passed the check and listed `en_US` with the host's provider removed. The GitHub workflow itself has not run with this change. The user passed rows 1 to 3 on 2026-12-12 on the Arch AppImage, in light and dark.
+
+**Without a dictionary** (row 9, hunspell dictionaries hidden with `bwrap`): no underlines, and the app otherwise opens. This answers the open question from [027](./027-webview-text-input.md): a machine needs a system hunspell dictionary for spellcheck.
+
+Excluded: bundling a dictionary, and bundling the other enchant providers (aspell, hspell, nuspell, voikko).
