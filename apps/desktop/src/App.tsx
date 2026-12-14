@@ -10,7 +10,7 @@ import {
 } from "./bindings";
 import { useEvent, usePrefs } from "./hooks";
 import { NewProjectDialog } from "./NewProjectDialog";
-import { chooseFolder } from "./native";
+import { chooseFolder, homeFolder } from "./native";
 import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
 import { ProjectFileNotice } from "./ProjectFileNotice";
 import { ProjectWindow } from "./ProjectWindow";
@@ -107,8 +107,8 @@ function MainWindow() {
     if (path) await openPath(path);
   }
 
-  async function pickForNew() {
-    const path = await chooseFolder("Choose where to make the Project");
+  async function startNew() {
+    const path = await homeFolder().catch(() => chooseFolder("Choose where to make the Project"));
     if (path) setNewParent(path);
   }
 
@@ -131,7 +131,7 @@ function MainWindow() {
       ) : (
         <StartScreen
           recent={recent}
-          onNew={() => void pickForNew()}
+          onNew={() => void startNew()}
           onOpen={() => void pickAndOpen()}
           onOpenRecent={(path) => void openPath(path)}
         />
