@@ -63,4 +63,16 @@ mod tests {
         assert_eq!(chrome(Kind::Shortcuts, false).min_size, Some((360, 320)));
         assert_eq!(chrome(Kind::Main, false).min_size, None);
     }
+
+    /// Tauri applies a deny to every window, so a deny meant for one window turns the command off
+    /// in all of them.
+    #[test]
+    fn no_capability_denies_a_command() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(!text.contains(":deny-"), "{}", path.display());
+        }
+    }
 }
