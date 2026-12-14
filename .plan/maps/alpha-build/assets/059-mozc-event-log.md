@@ -39,6 +39,10 @@ keyup Control  null true "日本語日本語"
 
 No event asks the page to delete anything. In this harness run fcitx did not send the delete request at all (it did in both runs of the real app), and the text doubled either way. These page events have not been captured inside the Lazuli AppImage itself.
 
-## Not known
+## Root cause (second run, 2026-12-13)
 
-Which line in WebKitGTK or GTK drops the request. A keymap change in Lazuli cannot help, because Mozc consumes the key.
+WebKitGTK 2.54.2, `UIProcess/API/gtk/WebKitInputMethodContextImplGtk.cpp`, connects `preedit-start`, `preedit-changed`, `preedit-end`, `commit` and `retrieve-surrounding` on its `GtkIMContext`, and never `delete-surrounding`. GTK's request is dropped there. WebKit's own `delete-surrounding` handling below it works: emitting that signal by hand on `view.get_input_method_context()` deletes correctly.
+
+Forwarding the request from Rust is not enough. WebKit pushes surrounding text only when GTK asks, so fcitx holds the text from before the commit. Its byte count is then wrong (3 bytes, one kanji, seen in the built app after ASCII text), and with empty surrounding text it sends no delete at all. So the page removes the old copy (`apps/desktop/src/imeUndo.ts`).
+
+To open the app with a Document: click `325,183` (Chapter 1), then `click:900,500 ctrl+end enter`.

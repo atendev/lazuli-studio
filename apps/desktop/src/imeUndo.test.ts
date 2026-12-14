@@ -1,0 +1,80 @@
+import { EditorSelection, EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { afterEach, describe, expect, test } from "vitest";
+import { imeUndo } from "./imeUndo";
+
+let view: EditorView;
+afterEach(() => view.destroy());
+
+function open(doc: string, head = doc.length) {
+  view = new EditorView({
+    parent: document.body,
+    state: EditorState.create({
+      doc,
+      selection: EditorSelection.cursor(head),
+      extensions: imeUndo(),
+    }),
+  });
+}
+
+const send = (event: Event) => view.contentDOM.dispatchEvent(event);
+const key = (type: "keydown" | "keyup", name: string) =>
+  send(new KeyboardEvent(type, { key: name }));
+const commit = (data: string) => send(new CompositionEvent("compositionend", { data }));
+
+/** The page events of a composition that starts, as logged in the real app, up to the insert. */
+function compose(data: string) {
+  send(new CompositionEvent("compositionstart", { data: "" }));
+  send(new InputEvent("beforeinput", { inputType: "insertCompositionText", data }));
+}
+
+function undoChord(data: string) {
+  key("keydown", "Control");
+  key("keydown", "Unidentified");
+  compose(data);
+}
+
+describe("Mozc's Ctrl+Backspace after a commit", () => {
+  test.each([
+    ["plain text", "日本語‸"],
+    ["bold", "a **日本語‸** b"],
+    ["a heading", "## Title 日本語‸"],
+  ])("removes the committed copy in %s", (_, marked) => {
+    const head = marked.indexOf("‸");
+    open(marked.replace("‸", ""), head);
+    commit("日本語");
+    undoChord("日本語");
+    expect(view.state.doc.toString()).toBe(marked.replace("日本語‸", ""));
+  });
+
+  test("keeps both when the same word is typed twice", () => {
+    open("日本語");
+    commit("日本語");
+    compose("日本語");
+    expect(view.state.doc.toString()).toBe("日本語");
+  });
+
+  test("keeps the text when Control was released before the composition", () => {
+    open("あ");
+    commit("あ");
+    key("keydown", "Control");
+    key("keyup", "Control");
+    compose("あ");
+    expect(view.state.doc.toString()).toBe("あ");
+  });
+
+  test("keeps the text when another key came after the commit", () => {
+    open("日本語");
+    commit("日本語");
+    key("keydown", "ArrowLeft");
+    undoChord("日本語");
+    expect(view.state.doc.toString()).toBe("日本語");
+  });
+
+  test("keeps the text when the composition is another word", () => {
+    open("日本語");
+    commit("日本語");
+    undoChord("にほん");
+    expect(view.state.doc.toString()).toBe("日本語");
+  });
+});

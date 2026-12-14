@@ -3,7 +3,7 @@ import os, socket, struct, sys, time
 class Wl:
     def __init__(self):
         path = os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"])
-        if os.environ["WAYLAND_DISPLAY"] != "wl-agent":
+        if os.environ["WAYLAND_DISPLAY"] != "wl-059-reopen":
             raise SystemExit("refusing: not the virtual session socket")
         self.s = socket.socket(socket.AF_UNIX)
         self.s.connect(path)

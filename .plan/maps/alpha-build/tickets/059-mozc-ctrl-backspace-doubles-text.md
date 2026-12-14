@@ -17,7 +17,7 @@ Found by the user on 2026-12-13 on the draft v0.1.0 AppImage (KDE Wayland, fcitx
 1. Run rows 4 to 6 of `docs/release-checklist.md`: type `nihongo`, Space, Enter.
 2. Hold Ctrl and press Backspace.
 
-Expected (user): the whole word disappears. Actual: the kanji appears twice. It also happens inside `**bold**` and in headings.
+Expected: the word turns back into an open composition, shown once, as in Kate (the user chose this on 2026-12-13; it replaces "the whole word disappears"). Lazuli removes the old copy itself. Actual: the kanji appears twice. It also happens inside `**bold**` and in headings.
 
 ## What is known
 
@@ -36,18 +36,14 @@ Skills: `diagnosing-bugs`, then `tdd`.
 
 ## Handoff
 
-Branch `t3/mozc-ctrl-backspace-double-text`. No app code changed, no audit round run.
+Branch `t3/mozc-ctrl-backspace-reopen-word` (from `wayfinder/alpha-build-master`; SHA is the wip commit that adds this section). No audit round run yet; next is round 1.
 
-Done: bug reproduced with the v0.1.0 AppImage on a virtual KWin; cause in `assets/059-mozc-event-log.md`; repro scripts in `assets/059-ime-harness/`. Mozc's undo sends `delete_surrounding_text`, WebKitGTK never carries it out, and the word reopens beside the old copy.
-
-Waiting on the user: which behaviour.
-- B (recommended): the word turns back into an open composition, once, as in Kate and GTK.
-- A: the whole word disappears.
+Done: user chose B (recorded above). Root cause found (event log, "Root cause"). Fix `apps/desktop/src/imeUndo.ts` + test, wired in `editorController.ts`. 7 tests pass on Chromium, tsc and biome clean.
 
 Left, in order:
-1. `tdd` in `apps/desktop/src`: when a composition that began after a Ctrl chord (keydown Control, then keydown Unidentified) equals the text right before it, delete that earlier copy. Cover plain, bold, heading; typing the same word twice must keep both.
-2. Capture page events inside the app, then verify with the harness in a built AppImage.
-3. Add a checklist row after row 7 in `docs/release-checklist.md`.
-4. Council audit, report, user check of the AppImage.
+1. Verify in the real app with `assets/059-ime-harness/` (socket `wl-059-reopen`): `bun run build` in apps/desktop, `cargo build --release -p lazuli-desktop`, then `APP=.../target/release/lazuli-desktop`, steps `click:325,183 sleep:1 click:900,500 ctrl+end enter` / `type:nihongo space enter sleep:1.5 ctrl+backspace sleep:1.5`. Untested risk: deleting inside `beforeinput` may break the open composition. After the undo, also press Enter and type more, and check the saved file. Cover plain, bold, heading, first word of an empty Document, and IME off.
+2. Add a checklist row after row 7 in `docs/release-checklist.md` (renumbering as needed).
+3. WebKit test run: Playwright browsers are not installed; set `PLAYWRIGHT_BROWSERS_PATH` to a scratch dir (`LAZULI_BROWSER=chromium` works).
+4. Council audit, report, push, AppImage build, then QUESTIONS to the user for the AppImage check.
 
-Read first: the event log asset, `apps/desktop/src/nativeEditing.ts`, `apps/desktop/src/editorController.ts`.
+Read first: the event log asset, `imeUndo.ts`, `imeUndo.test.ts`.
