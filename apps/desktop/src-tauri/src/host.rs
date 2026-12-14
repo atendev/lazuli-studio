@@ -6,6 +6,7 @@ use crate::dto::{
 use crate::menu::MenuState;
 use crate::native_menu::MenuHandles;
 use crate::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
+use crate::window_chrome::{chrome, Kind, OWN_CHROME};
 use crate::window_geometry::{place, Rect};
 use lazuli_core::project::{Label, Status};
 use lazuli_core::{CoreError, Event};
@@ -156,13 +157,17 @@ fn watch_page(_app: &tauri::AppHandle, _window: &tauri::WebviewWindow) {}
 
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
-        let (w, h) = size.unwrap_or((1100, 800));
-        let built =
+        let chrome = chrome(Kind::Main, OWN_CHROME);
+        let (w, h) = size.unwrap_or(chrome.size);
+        let mut builder =
             WebviewWindowBuilder::new(&self.app, label, WebviewUrl::App("index.html".into()))
                 .title(title)
-                .inner_size(f64::from(w), f64::from(h))
-                .build();
-        match built {
+                .decorations(chrome.decorations)
+                .inner_size(f64::from(w), f64::from(h));
+        if let Some((min_w, min_h)) = chrome.min_size {
+            builder = builder.min_inner_size(f64::from(min_w), f64::from(min_h));
+        }
+        match builder.build() {
             Ok(window) => {
                 crate::webview_input::apply(&window);
                 watch_page(&self.app, &window);
@@ -265,9 +270,11 @@ impl WindowHost for TauriHost {
             let _ = window.set_focus();
             return;
         }
+        let chrome = chrome(Kind::About, OWN_CHROME);
         let built = WebviewWindowBuilder::new(&self.app, "about", WebviewUrl::App("about".into()))
             .title("About Lazuli")
-            .inner_size(360.0, 330.0)
+            .decorations(chrome.decorations)
+            .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
             .resizable(false)
             .minimizable(false)
             .maximizable(false)
@@ -283,11 +290,14 @@ impl WindowHost for TauriHost {
             let _ = window.set_focus();
             return;
         }
+        let chrome = chrome(Kind::Shortcuts, OWN_CHROME);
+        let (min_w, min_h) = chrome.min_size.unwrap_or(chrome.size);
         let built =
             WebviewWindowBuilder::new(&self.app, "shortcuts", WebviewUrl::App("shortcuts".into()))
                 .title("Keyboard Shortcuts")
-                .inner_size(420.0, 540.0)
-                .min_inner_size(360.0, 320.0)
+                .decorations(chrome.decorations)
+                .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
+                .min_inner_size(f64::from(min_w), f64::from(min_h))
                 .maximizable(false)
                 .minimizable(false)
                 .build();

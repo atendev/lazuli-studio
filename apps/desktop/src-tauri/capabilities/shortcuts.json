@@ -1,7 +1,0 @@
-{
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "shortcuts",
-  "description": "The Keyboard Shortcuts window closes itself on Escape.",
-  "windows": ["shortcuts"],
-  "permissions": ["core:window:allow-close"]
-}
