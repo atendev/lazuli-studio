@@ -27,6 +27,7 @@ function useWindowState() {
   const [focused, setFocused] = useState(true);
 
   useEffect(() => {
+    if (MAC) return;
     let live = true;
     const offs: (() => void)[] = [];
     const keep = (off: () => void) => (live ? offs.push(off) : off());
