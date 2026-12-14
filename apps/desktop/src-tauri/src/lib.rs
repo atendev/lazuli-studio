@@ -35,6 +35,10 @@ fn gdk_display_type() -> Option<String> {
     None
 }
 
+/// Fixed at compile time, so the working directory cannot move it.
+#[cfg(any(debug_assertions, test))]
+const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts");
+
 /// The typed commands and events, in one place so the bindings test and the app agree.
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
@@ -109,13 +113,16 @@ pub fn run() {
     signals::block_hangup();
     let builder = specta_builder();
 
+    // A debug binary copied away from its checkout has nowhere to write, so it writes nothing.
     #[cfg(debug_assertions)]
-    builder
-        .export(
-            specta_typescript::Typescript::default(),
-            "../src/bindings.ts",
-        )
-        .expect("failed to export the typed IPC bindings");
+    if std::path::Path::new(BINDINGS_PATH)
+        .parent()
+        .is_some_and(std::path::Path::is_dir)
+    {
+        builder
+            .export(specta_typescript::Typescript::default(), BINDINGS_PATH)
+            .expect("failed to export the typed IPC bindings");
+    }
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -246,10 +253,7 @@ mod tests {
     #[test]
     fn the_bindings_builder_exports() {
         specta_builder()
-            .export(
-                specta_typescript::Typescript::default(),
-                concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts"),
-            )
+            .export(specta_typescript::Typescript::default(), BINDINGS_PATH)
             .unwrap();
     }
 
