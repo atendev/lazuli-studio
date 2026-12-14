@@ -21,6 +21,7 @@ Replace the native menu bar with the in-app menus that [Custom window chrome des
 - Cut, Copy and Paste act on the editor or field that had focus before the menu opened.
 - Empty Trash asks in the in-app `Modal` instead of a native dialog, from the menu and from the Binder's context menu. It names the Project and the number of items, and focus starts on Cancel.
 - With a dialog open the menus are dimmed and don't open.
+- In focus mode the menus are hidden with the bar, and Alt and F10 do nothing. On leaving, focus goes back to the editor.
 
 ## What is known
 
@@ -38,7 +39,7 @@ Skills: `blast-radius`, `tdd`.
 ## Done when
 
 - [ ] Every item in the menu table works from the in-app menu and from its shortcut, with a test that fails if one is missing.
-- [ ] The menus work from the keyboard as `docs/v010-scope.md` says, with the ARIA roles it names, and focus mode still hides them.
+- [ ] The menus work from the keyboard as `docs/v010-scope.md` says, with the ARIA roles it names, and focus mode still hides them and returns focus to the editor on Esc.
 - [ ] Empty Trash uses the in-app dialog from both places, and Cancel and Escape change nothing.
 - [ ] macOS still builds the native menu from the same table.
 - [ ] The "Handled by" column in `docs/v010-scope.md`, `docs/core-architecture.md`, `docs/release-checklist.md` and the built-app specs match the new menus, and CI passes.

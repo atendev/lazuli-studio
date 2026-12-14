@@ -36,19 +36,24 @@ Title bar with menu closed and open, the start window, About, Keyboard Shortcuts
 
 ## Handoff
 
-Branch `t3/custom-window-chrome-design-3`, at the commit that adds this section. No audit round has run. Commits carry no Co-Authored-By line.
+Branch `t3/custom-window-chrome-design-3`, at the commit that adds this section. Commits carry no Co-Authored-By line. The user picked **option A, one row**, on 2026-12-13.
 
 **Done**
-- The window probe is complete on Wayland and X11. Drag, resize, snap and all three buttons work. An undecorated window has square corners, no shadow, and no visible edge over another light window.
-- One grilling round settled every question except the layout. The answers are in the notes file under "Grilling round 1".
-- The boards are built: options A, B and C, plus About, Keyboard Shortcuts and bar states, light row above dark row. `060-screens-gen.py`, run from the repo root, needs its output path kept as it is and writes `060-screens-mock.html`.
-- The boards were looked at in light and dark, fixed and published as a private artifact.
+- Scope docs, needed screens, open questions, layout, components, ADR 0004, tickets 061 and 062 all describe option A.
+- Boards re-rendered and checked, with an Empty Trash dialog board added. Artifact: https://claude.ai/artifact/3Te3v2pU3kFdDwbKMnkLvm
+
+**Council: round 1 used, four left.** `get_usage` seated claude and gemini; gpt was skipped (Copilot credits 18).
+- claude: DISAPPROVE, 7, three minor. (1) No source for the Keyboard Shortcuts sizes: ticket 061 now gives the old sizes from `host.rs`. (2) Auto-mode choices not marked: marked in `docs/v010-scope.md`. (3) The ADR's 30px had no source: it now says as drawn on the boards.
+- gemini: APPROVE, 8, six minor, all fixed: focus mode in 061 and 062, ADR reason, Left in a submenu, About and Shortcuts limits, dialog-open look, build ticket column.
+- None declined or blocking. No seat has re-checked the fixes.
 
 **Left, in order**
-1. Get the user's pick of A, B or C. Boards: https://claude.ai/artifact/3Te3v2pU3kFdDwbKMnkLvm (recommendation A).
-2. After the pick: `docs/v010-scope.md` (Window rows, menus, focus mode), `docs/needed-screens.md` (rows 24, 27, 28, 36), `design-system/open-questions.md` (Native title bar), `design-system/components.md` (Menu, title bar), `docs/adr/0004-*`, tickets 061 and 062. Then the council, the decision report, the timing close and `## Answer`.
+1. Round 2 with both seats (every fix came after their replies), on the diff of the docs, ADR and tickets 061 and 062 since `cfe07ba`.
+2. Decision report at `../assets/060-custom-window-chrome-design-report.md`. Say that the 480x320 minimum, the scrim and dimmed menus, and the Empty Trash board have not been seen by the user.
+3. Timing close, tick Done when, set `assets`, write `## Answer`, delete this section, commit, push.
+4. PR against `wayfinder/alpha-build-master`, link it, return DONE.
 
 **Read first**
 - `.plan/maps/alpha-build/assets/060-window-chrome-notes.md`
-- `.plan/maps/alpha-build/assets/060-screens-gen.py`
-- `docs/v010-scope.md`, Window section
+- `docs/adr/0004-own-window-chrome.md`
+- `git diff cfe07ba HEAD -- docs design-system .plan/maps/alpha-build/tickets`

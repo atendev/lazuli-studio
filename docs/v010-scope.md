@@ -22,13 +22,13 @@ Already settled before this ticket: native Projects only, New Project with one b
 This covers Linux, and Windows later. On macOS the OS title bar, the traffic lights and the native menu bar stay.
 
 - **Windows.** Project windows and the start window have the menus and all three controls. The start window's title is "Lazuli". About and Keyboard Shortcuts have only a title and a close button, and Escape closes both.
-- **Moving and sizing.** Dragging any empty part of the bar or the name moves the window. Double-click maximises and restores. Edges and corners resize. Snapping and tiling by the desktop keep working.
+- **Moving and sizing.** Dragging any empty part of the bar or the name moves the window. Double-click maximises and restores. Edges and corners resize. About has a fixed size, and neither About nor Keyboard Shortcuts can be maximised. Snapping and tiling by the desktop keep working.
 - **Close button.** It takes the same path as File > Close Window, so unsaved text is written first.
 - **Edge.** Corners are square, with a 1px `--lz-border-strong` border drawn by the page. The border stays when the window is snapped or tiled, and goes when it is maximised or full screen.
 - **Right-click** on the bar does nothing. The editor keeps its own context menu.
 - **Window not focused.** The bar's text and controls dim to `--lz-text-tertiary`.
-- **Long Project names** end in an ellipsis. The tooltip and the OS window title (used by the taskbar) carry the full name. A Project or start window is never narrower than 480px, so the menus, the controls and a place to drag always fit.
-- **With a dialog open**, the scrim covers the page below the bar. Dragging and the window controls still work. The menus are dimmed and don't open.
+- **Long Project names** end in an ellipsis. The tooltip and the OS window title (used by the taskbar) carry the full name. A Project or start window is never narrower than 480px, so the menus, the controls and a place to drag always fit. (The minimum was set in auto mode on 2026-12-13 and is not yet reviewed by the user.)
+- **With a dialog open**, the scrim covers the page below the bar. Dragging and the window controls still work. The menus are dimmed and don't open. (Set in auto mode on 2026-12-13, not yet reviewed by the user.)
 - **Native dialogs.** The file and folder pickers stay native. Empty Trash asks in an in-app dialog that names the Project and the number of items, with focus on Cancel.
 
 ### Menus
@@ -74,7 +74,7 @@ The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl`
 Keyboard use of the in-app menus:
 
 - Alt on its own, or F10, focuses the first menu. Alt counts only if it is released with no other key pressed. Alt+F, E, V or H opens that menu. The underlined letters show only after Alt.
-- Left and Right change menu. Up and Down move between items, Home and End jump to the first and last, and Enter runs the item. Right opens a submenu.
+- Left and Right change menu. Up and Down move between items, Home and End jump to the first and last, and Enter runs the item. Right opens a submenu, and Left inside a submenu closes it and goes back to its parent item.
 - Escape closes one level. From the top level it returns focus to where it was.
 - The menus have the ARIA roles `menubar`, `menu` and `menuitem`, with `menuitemradio` for Theme, and `aria-expanded` on anything that opens.
 - In focus mode the menus are hidden, and Alt and F10 do nothing. The shortcuts in the table still work.

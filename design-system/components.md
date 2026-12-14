@@ -98,6 +98,7 @@ Linux and Windows only. Behaviour is in `docs/v010-scope.md`, and the boards are
 - Menu labels: 26px high, 9px side padding, radius `--lz-radius-sm`, `--lz-text-secondary`. Hover is `--lz-bg-hover`. The open menu is `--lz-bg-active` with `--lz-text-primary`.
 - Controls: minimise, maximise, close, each 42px wide and the full height of the bar, with a 16px line icon. Hover is `--lz-bg-hover`. Close on hover is `--lz-danger` with `--lz-text-on-danger`. Each has an accessible name, and the maximise button becomes Restore when the window is maximised.
 - An unfocused window dims the text and icons to `--lz-text-tertiary`.
+- With a dialog open the menu labels are at 45% opacity and don't respond. The scrim starts below the bar, so the name and controls look as usual.
 - The window has square corners and a 1px `--lz-border-strong` border, removed when maximised or full screen.
 
 ## Command palette

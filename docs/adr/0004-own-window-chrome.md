@@ -4,7 +4,7 @@ Date: 2026-12-13. Status: accepted. Replaces the native title bar and menu bar t
 
 ## Context
 
-The v0.1.0 scope took the OS title bar and a native menu bar because they were the recommended, cheapest option. Once the app was built, the user found that they did not look good enough. On Linux they are GTK widgets that ignore Lazuli's theme tokens and take two rows above the page, while the full app design has one 38px bar.
+The v0.1.0 scope took the OS title bar and a native menu bar because they were the recommended option. Planning ticket 007 records no other reason. Once the app was built, the user found that they did not look good enough. On Linux they are GTK widgets that ignore Lazuli's theme tokens and take two rows above the page, while the full app design has one 38px bar.
 
 A throwaway Tauri 2.13.0 window without OS decorations was tested on KWin 6.8.2, on Wayland and on Xwayland. Dragging, double-click to maximise, snapping, edge resize and the three window buttons all worked, and Close still fired the event that saves unsaved text. The window had no shadow and no rounded corners, and its edge vanished over another light window. GNOME, a real X11 session, fractional scaling, transparent windows, macOS and Windows were not tested.
 
@@ -15,7 +15,7 @@ On Linux, and on Windows later, every window is undecorated and the page draws o
 Options turned down:
 
 - Keep the native chrome. It can't follow the theme.
-- Two rows, with the menus under the title. It costs 30px of height and gains nothing but familiarity.
+- Two rows, with the menus under the title. The second row as drawn on the boards is 30px high, and it gains nothing but familiarity.
 - One menu button. Every menu is one click deeper.
 - A transparent window with its own shadow and rounded corners. It is untested, and it needs a margin that affects resizing and snapping.
 
