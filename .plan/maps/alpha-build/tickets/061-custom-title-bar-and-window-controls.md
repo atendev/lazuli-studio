@@ -50,15 +50,17 @@ Skills: `blast-radius`, `tdd` for shell logic.
 
 ## Handoff
 
-Branch `t3/custom-title-bar-window-controls-1` (local, not pushed), code at `e7e7d8b`. No council round yet (last round: 0). Stopped by the 5-hour usage limit notice, not by context.
+Branch `t3/custom-title-bar-window-controls-2b` (local, not pushed), code at `651e719`. Council rounds used: 1.
 
-**Done:** the bar and wiring (`89e2d70`). `TitleBar.test.tsx` (11 pass), `tests/e2e/titleBar.spec.ts` (4 pass), smoke spec `tests/smoke/titlebar.spec.ts` (written, not run: no tauri-driver here, CI only). Full Vitest 543/544 in Chromium; the one failure is the `wordCount.test.ts` frame budget, which passes alone. Playwright 46 pass before the new spec. `cargo test`, clippy, fmt, tsc, build and biome pass. No other smoke spec depends on sizes or a Close button.
+**Done:** the bar, tests and `core-architecture.md`. Fixed a real bug: a capability deny is global in Tauri, so it blocked double-click maximise in every window (proved in the built app, before and after). Gates on `651e719`: cargo 425, clippy, fmt, tsc, biome, Vitest 545, Playwright 50 all pass. `needed-screens.md` rows are already `done`.
 
-**Screenshots (virtual desktop, X11):** light and dark project window match option A, no OS title bar, unfocused dims, long name cut at 480x320. About, Shortcuts and the start window were not screenshotted: synthetic input does not reach that desktop (XTEST is not delivered), so drag, resize, maximise and close are untested by hand.
+**Round 1:** claude (haiku) DISAPPROVE 7. gemini cancelled for the handoff. gpt skipped (Copilot 18 credits). Claude's problems:
+1. blocking: dirty-close save has only the CI smoke spec as proof. Code path: `win.close()` raises CloseRequested, `lib.rs:142` flushes.
+2. minor: About and Shortcuts not screenshotted.
+3. minor: ADR link may dangle. Rebuttal: `docs/adr/0004-own-window-chrome.md` exists.
+4. minor: `useWindowState` runs on macOS before the early return. Fix: `if (MAC) return;` in its effect.
+5. minor: 5px resize strip covers button tops. Rebuttal: ticket "What is known" accepts it.
 
-**Left, in order:**
-1. Update `docs/needed-screens.md` rows owned by 061, and `docs/core-architecture.md` if it describes windows.
-2. blast-radius, council audit, report, push, PR to `wayfinder/alpha-build-master`.
-3. QUESTIONS for the user's KDE check. Build: `bunx tauri build --debug --no-bundle` in `apps/desktop`, output `target/debug/lazuli-desktop`. Run with a throwaway `LAZULI_DATA_DIR`.
+**Left:** (a) for problem 1, optionally probe the built app (temporary `main.tsx` script types and clicks Close). My run did not exit and left the file empty; cause unknown, no screenshot read, so check the probe found the row and editor before blaming the app. `target/debug` still holds the probe build. (b) council, blast-radius note and report, push, PR to `wayfinder/alpha-build-master`. (c) QUESTIONS for the user's KDE check: build release (`bunx tauri build --no-bundle` in `apps/desktop`, output `target/release/lazuli-desktop`; debug builds write `bindings.ts` relative to cwd), quit other Lazuli first, throwaway `LAZULI_DATA_DIR`.
 
-**Read first:** this ticket, `apps/desktop/src/TitleBar.tsx`, "Title bar" in `design-system/components.md`.
+**Read first:** this section, `apps/desktop/src/TitleBar.tsx`.
