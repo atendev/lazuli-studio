@@ -47,3 +47,18 @@ Skills: `blast-radius`, `tdd` for shell logic.
 - [ ] On macOS the window setup is unchanged.
 - [ ] Closing with a dirty Document saves it, proved by a built-app spec.
 - [ ] Window size still restores, and CI passes.
+
+## Handoff
+
+Branch `t3/custom-title-bar-window-controls`, wip commit `89e2d70`. No council round yet (last round: 0).
+
+**Done:** `window_chrome.rs` (sizes, decorations; 2 tests pass), `host.rs` uses it, capabilities (`default`, `main-window`, `small-windows`, which denies double-click maximise: tao on Linux ignores `maximizable(false)`), `TitleBar.tsx` (`WindowFrame`, Escape closes About and Shortcuts), wiring, CSS. `bun run tsc` and biome pass (one old warning).
+
+**Left, in order:**
+1. Vitest for the bar (Chromium): controls per window, Escape, scrim below bar, focus mode hides bar and border (CSS `:has`), 480px long name. `App.test.tsx` mocks `getCurrentWindow` with only `close`. Add Playwright coverage; run vitest, e2e, `cargo nextest`, clippy.
+2. Smoke spec: close button with a dirty Document saves it (`tests/smoke/editor.spec.ts` shows the pattern). Check other smoke specs for size or selector breaks.
+3. Screenshots light and dark on a virtual desktop (socket wl-061), compare with option A in `../assets/060-screens-mock.html`.
+4. Update `docs/needed-screens.md` rows owned by 061, `docs/core-architecture.md` if it describes windows.
+5. blast-radius, council audit, report, push, PR to `wayfinder/alpha-build-master`, then QUESTIONS for the user's KDE check.
+
+**Read first:** this ticket, `apps/desktop/src/TitleBar.tsx`, the `.frame` block at the end of `styles.css`, "Title bar" in `design-system/components.md`, `../assets/060-window-chrome-notes.md`.
