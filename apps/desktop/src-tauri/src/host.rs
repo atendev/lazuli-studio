@@ -208,6 +208,10 @@ impl WindowHost for TauriHost {
             .and_then(|path| path.into_path().ok())
     }
 
+    fn home_dir(&self) -> Option<PathBuf> {
+        self.app.path().home_dir().ok()
+    }
+
     fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool {
         self.app
             .dialog()

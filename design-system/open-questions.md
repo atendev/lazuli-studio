@@ -9,7 +9,6 @@
 
 ## Product
 
-- **Native title bar.** Whether to use Tauri's custom title bar with the project name, or the OS title bar.
 - **Font picker.** Whether to list all installed fonts or a curated set plus "other".
 
 ## Process

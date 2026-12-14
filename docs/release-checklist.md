@@ -11,7 +11,7 @@ Do this once per release build.
 1. Download the AppImage, the `.deb` and `SHA256SUMS` from the draft. In that folder run `sha256sum --check SHA256SUMS`. Every line must say `OK`. ☐
 2. Make the AppImage executable and start it: `chmod +x Lazuli_*.AppImage && ./Lazuli_*.AppImage`. It opens a window. ☐ (This is the "AppImage launches on Arch" gate.)
 3. Keep a raw binary for the rows that name it: `target/release/lazuli-desktop` from a local `bun run tauri build`, or the binary from the installed `.deb` at `/usr/bin/lazuli-desktop`.
-4. Make a scratch Project. In the app choose File > New Project… and name it `Release check`, in a folder you can delete.
+4. Make a scratch Project. In the app choose File > New Project…. The dialog opens at once, with Location set to your home folder. Use Choose… to pick a folder you can delete, and name the Project `Release check`.
 5. Write the long chapter into it. The script writes a 10,000-word Markdown file with every v0.1.0 form and never lives in git:
 
    ```sh
@@ -38,6 +38,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 5 | Press Space. | The candidate popup sits under the cursor. | ☐ |
 | 6 | Press Enter. | `日本語` lands once, no duplicates. The cursor goes to the end of it, not to a new line. | ☐ |
 | 7 | Repeat 4 to 6 inside `**bold**` and at the end of a heading. | It lands in the right place, nothing garbled. | ☐ |
+| 7a | With Mozc on, type `nihongo`, Space, Enter, then hold Ctrl and press Backspace. Then press Enter. Repeat inside `**bold**` and at the end of a heading. Then turn the IME off, type `one two` and press Ctrl+Backspace. | `日本語` turns back into an open composition, shown once and never twice, and Enter commits it once. With the IME off only `two` is deleted. | ☐ |
 | 8 | Type `nihongo`, then press Escape. | The preedit text disappears, nothing is left behind. | ☐ |
 | 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
 | 10 | On a GNOME or X11 desktop if you have one, repeat rows 4 to 6. | Same as above. Skip and say so if you have none. | ☐ |

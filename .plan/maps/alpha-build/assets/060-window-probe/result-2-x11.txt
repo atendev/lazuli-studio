@@ -1,0 +1,27 @@
+## start
+js: GEO chrome-probe frame=400,250,800,500 noBorder=false deco=false max=0 tile=no min=false
+## corner-resize
+js: GEO chrome-probe frame=400,250,700,400 noBorder=false deco=false max=0 tile=no min=false
+## top-resize
+js: GEO chrome-probe frame=400,200,700,450 noBorder=false deco=false max=0 tile=no min=false
+## left-resize
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=false
+## right-click-bar
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=false
+## max-button
+js: GEO chrome-probe frame=0,0,1600,1000 noBorder=false deco=false max=3 tile=no min=false
+## max-button-again
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=false
+## min-button
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=true
+## alt-tab
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=false
+## close-button
+js: GEO chrome-probe frame=350,200,750,450 noBorder=false deco=false max=0 tile=no min=false
+PAGE contextmenu HEADER
+PAGE max
+PAGE max
+PAGE min
+PAGE close
+CLOSE_REQUESTED
+process gone
