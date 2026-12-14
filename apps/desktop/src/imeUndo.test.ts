@@ -22,7 +22,7 @@ const key = (type: "keydown" | "keyup", name: string) =>
   send(new KeyboardEvent(type, { key: name }));
 const commit = (data: string) => send(new CompositionEvent("compositionend", { data }));
 
-/** The page events of a composition that starts, as logged in the real app, up to just before the insert. */
+/** The page events of a composition that starts, up to just before the insert. */
 function compose(data: string) {
   send(new CompositionEvent("compositionstart", { data: "" }));
   send(new CompositionEvent("compositionupdate", { data }));
@@ -51,7 +51,8 @@ describe("Mozc's Ctrl+Backspace after a commit", () => {
     open("日本語");
     commit("日本語");
     compose("日本語");
-    expect(view.state.doc.toString()).toBe("日本語");
+    view.dispatch(view.state.replaceSelection("日本語"));
+    expect(view.state.doc.toString()).toBe("日本語日本語");
   });
 
   test("keeps the text when Control was released before the composition", () => {
@@ -59,6 +60,17 @@ describe("Mozc's Ctrl+Backspace after a commit", () => {
     commit("あ");
     key("keydown", "Control");
     key("keyup", "Control");
+    compose("あ");
+    expect(view.state.doc.toString()).toBe("あ");
+  });
+
+  test("sees Control released while the reopened word is composing", () => {
+    open("あ");
+    commit("あ");
+    undoChord("あ");
+    view.dispatch(view.state.replaceSelection("あ"));
+    key("keyup", "Control");
+    commit("あ");
     compose("あ");
     expect(view.state.doc.toString()).toBe("あ");
   });
