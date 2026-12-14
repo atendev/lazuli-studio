@@ -8,7 +8,7 @@ It builds on `docs/project-format.md` (what is on disk), `docs/markdown-dialect.
 
 - **`crates/lazuli-core`** owns every disk read and write. It has no Tauri dependency. It reports what happens through an `EventSink` trait, so the desktop app forwards events to windows and the CLI prints them.
 - **`crates/lazuli-cli`** (`lazuli`) drives the core from the command line. Tests use it with assert_cmd, and the kill-mid-save test runs it as a child process.
-- **`apps/desktop`** is the Tauri shell: windows, the native menu, dialogs, and thin command wrappers over the core. Commands are typed with a pinned tauri-specta and run on Tauri's async runtime, so the UI thread never waits on disk.
+- **`apps/desktop`** is the Tauri shell: windows, the native menu, dialogs, and thin command wrappers over the core. Commands are typed with a pinned tauri-specta and run on Tauri's async runtime, so the UI thread never waits on disk. On Linux and Windows the windows have no OS decorations and the page draws the title bar (`docs/adr/0004-own-window-chrome.md`). macOS keeps the OS one.
 - **The UI** (React, CodeMirror 6) holds the live text, counts words, and decides when to save.
 
 ## Who holds the text

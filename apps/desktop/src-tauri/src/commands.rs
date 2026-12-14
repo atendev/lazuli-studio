@@ -6,6 +6,7 @@ use crate::dto::{
     SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
 use crate::shell::Shell;
+use crate::window_chrome::Kind;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{State, WebviewWindow};
@@ -78,7 +79,7 @@ pub async fn focus_mode_set(window: WebviewWindow, on: bool) -> Res<()> {
         })
     })?;
     // The menu bar may not exist on this platform (macOS keeps it in the screen's bar), so a failure is not one.
-    let _ = if on {
+    let _ = if on || !Kind::of(window.label()).menu_strip() {
         window.hide_menu()
     } else {
         window.show_menu()

@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["060"]
 assets: []
+claimed_by: wfm-alpha-build-master-1797217461
+claimed_at: 2026-12-14T03:53:58Z
 ---
 
 ## Question
@@ -45,3 +47,13 @@ Skills: `blast-radius`, `tdd` for shell logic.
 - [ ] On macOS the window setup is unchanged.
 - [ ] Closing with a dirty Document saves it, proved by a built-app spec.
 - [ ] Window size still restores, and CI passes.
+
+## Answer
+
+Lazuli draws its own 38px title bar and window controls on Linux and Windows in the Project, start, About and Keyboard Shortcuts windows. macOS is unchanged. About and Keyboard Shortcuts also hide the native menu strip; the other windows keep it until [In-app menu bar](062-in-app-menu-bar.md), so the two ship together.
+
+The user checked the Project, start, About and Shortcuts windows on KDE (Wayland and X11): every step passed, including unsaved text kept on close. They asked for the strip to go from About and Shortcuts; that change came after their check and was verified on a virtual KWin with a debug build. Council APPROVE in round 5 of 5 (Claude 8, Gemini 10, GPT skipped). The built-app spec `titlebar.spec.ts` first runs in the merged batch's CI.
+
+Open: under xdotool in a virtual KWin, Ctrl+\\ and a second F11 did not fire in focus mode. This ticket did not change that path, and it was not investigated ([ticket 069](069-check-focus-mode-shortcuts.md)).
+
+Timing: wall 2h12m, active 1h27m, user 4m, wait 15m, blocked 0s | setup 37s, implement 31m, audit 8m (4 rounds), fix 53m, gate 11m, handoff 38s | tools 324 (153 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 157k | cost $10.41 sonnet-5-5 + $0.04 haiku-5-5
