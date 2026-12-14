@@ -36,13 +36,18 @@ test("the start screen offers New project and Open project, with recent Projects
 test("start screen to New project to the empty app window shell", async ({ page }) => {
   await mockTauri(page, {
     ...start,
-    "plugin:dialog|open": "/tmp/lazuli-e2e",
+    "plugin:path|resolve_directory": "/tmp/lazuli-e2e",
+    "plugin:dialog|open": "/tmp/lazuli-e2e/elsewhere",
     project_create: { kind: "opened", view: project("My Novel") },
   });
   await page.goto("/");
   await page.getByRole("button", { name: "New project…" }).click();
   await expect(page.getByRole("dialog", { name: "New project" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create" })).toBeDisabled();
+  const location = page.getByRole("textbox", { name: "Location" });
+  await expect(location).toHaveValue("/tmp/lazuli-e2e");
+  await page.getByRole("button", { name: "Choose…" }).click();
+  await expect(location).toHaveValue("/tmp/lazuli-e2e/elsewhere");
 
   await page.getByRole("textbox", { name: "Name" }).fill("Part 1: Draft");
   await expect(page.getByRole("alert")).toContainText("can't contain :");

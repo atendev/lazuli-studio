@@ -24,8 +24,8 @@ describe("the built app on a real Project", () => {
   it("a new Project makes the expected folder", async () => {
     mkdirSync(projectsDir(), { recursive: true });
     await $("button=New project…").waitForExist({ timeout: 30_000 });
-    // The folder picker is a native dialog no WebDriver can reach, so send the event the picker's
-    // menu item would send. The dialog, the name field and the create call are the real ones.
+    // The Location can only be changed with a native picker no WebDriver can reach, so send the
+    // event the menu item sends, with a test folder as the location. The rest is the real app.
     await emitEvent("new-project-requested", { parentDir: projectsDir() });
     const dialog = $('[role="dialog"]');
     await dialog.waitForExist({ timeout: 10_000 });

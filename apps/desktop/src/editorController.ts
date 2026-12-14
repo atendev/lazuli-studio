@@ -10,6 +10,7 @@ import type {
 } from "./bindings";
 import { findExtensions, openFind } from "./findPanel";
 import { formatting } from "./formatting";
+import { imeUndo } from "./imeUndo";
 import { livePreview } from "./livePreview";
 import { editingKeymap } from "./nativeEditing";
 import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
@@ -143,6 +144,7 @@ export class EditorController {
       formatting(),
       EditorView.lineWrapping,
       stopScrollGlide,
+      imeUndo(),
       ...findExtensions(),
       keymap.of([
         {

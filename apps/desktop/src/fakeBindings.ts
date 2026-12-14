@@ -65,6 +65,9 @@ export const events = {
 /** The native folder picker. */
 export const chooseFolder = vi.fn<(title: string) => Promise<string | null>>();
 
+/** The writer's home folder. */
+export const homeFolder = vi.fn<() => Promise<string>>();
+
 /** The native Save a copy dialog. */
 export const chooseSavePath =
   vi.fn<(title: string, defaultName: string) => Promise<string | null>>();
@@ -119,5 +122,6 @@ export function resetFakes() {
   commands.saveCopy.mockReset().mockResolvedValue(null);
   commands.projectClose.mockReset().mockResolvedValue(null);
   chooseFolder.mockReset().mockResolvedValue(null);
+  homeFolder.mockReset().mockResolvedValue("/home/a");
   chooseSavePath.mockReset().mockResolvedValue(null);
 }
