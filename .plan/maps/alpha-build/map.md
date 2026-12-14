@@ -88,6 +88,8 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Enter adds two line breaks](./tickets/057-enter-adds-two-line-breaks.md) — WebKitGTK's own Enter doubled at the end of a line, so CodeMirror handles it there.
 - [Cut v0.1.0](./tickets/031-cut-v010.md) — `v0.1.0` is tagged on `ed20103` after CI passed on Linux, Windows and macOS, and the draft release holds the AppImage, .deb and `SHA256SUMS` with both install checks green. `ci.yml` runs on branch pushes again and has a `core` dispatch input. Still the user's: launch the draft build, rerun the checklist and Obsidian rows on it, and publish.
 
+- 2026-12-13, after the release checklist (no ticket): every row passed on the draft AppImage. The user wants three changes before v0.1.0 ([New project dialog first](./tickets/058-new-project-dialog-first.md), [Mozc Ctrl+Backspace doubles text](./tickets/059-mozc-ctrl-backspace-doubles-text.md), [Custom window chrome design](./tickets/060-custom-window-chrome-design.md)), so v0.1.0 is not published and is [cut again](./tickets/063-recut-v010.md). The third reopens the native title bar and menu bar decision.
+
 ## Not yet specified
 
 - Core word counter and its parity test with the UI counter. It arrives with the outline and targets, after v0.1.0.
