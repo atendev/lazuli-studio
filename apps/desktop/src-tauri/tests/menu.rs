@@ -24,6 +24,7 @@ struct Fake {
     shell_events: Mutex<Vec<(Target, ShellEvent)>>,
     states: Mutex<Vec<MenuState>>,
     folder: Mutex<Option<PathBuf>>,
+    home: Mutex<Option<PathBuf>>,
     answer: Mutex<bool>,
     asked: Mutex<Vec<String>>,
     shortcut_windows: Mutex<u32>,
@@ -41,6 +42,9 @@ impl WindowHost for Fake {
     }
     fn pick_folder(&self, _: &str) -> Option<PathBuf> {
         self.folder.lock().unwrap().clone()
+    }
+    fn home_dir(&self) -> Option<PathBuf> {
+        self.home.lock().unwrap().clone()
     }
     fn confirm(&self, _: &str, message: &str, _: &str) -> bool {
         self.asked.lock().unwrap().push(message.into());
@@ -574,7 +578,26 @@ fn duplicate_folder_names_in_the_recents_show_their_paths() {
 }
 
 #[test]
-fn new_project_picks_a_folder_then_asks_the_ui_for_a_name() {
+fn new_project_asks_the_ui_for_a_name_at_the_home_folder() {
+    let r = rig();
+    r.shell.launch(None);
+    *r.fake.home.lock().unwrap() = Some(r.work.path().to_path_buf());
+    // The picker would answer with another folder, so the event shows it was not asked.
+    *r.fake.folder.lock().unwrap() = Some(r.work.path().join("picked"));
+    r.shell.menu_invoke("new_project");
+    assert_eq!(
+        r.fake.shell_events(),
+        vec![(
+            Target::Window("main".into()),
+            ShellEvent::NewProjectRequested {
+                parent_dir: r.work.path().to_string_lossy().into_owned()
+            }
+        )]
+    );
+}
+
+#[test]
+fn new_project_picks_a_folder_when_there_is_no_home_folder() {
     let r = rig();
     r.shell.launch(None);
     r.shell.menu_invoke("new_project");

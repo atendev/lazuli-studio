@@ -36,7 +36,8 @@ pub enum Target {
 /// Events only the shell sends, beyond the core's six.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ShellEvent {
-    /// New Project picked a folder; the UI asks for the name and calls `project_create`.
+    /// New Project; the UI asks for the name, with `parent_dir` as the starting location, and calls
+    /// `project_create`.
     NewProjectRequested { parent_dir: String },
     /// A Project chosen from the menu would not open; the UI shows the open failed dialog.
     OpenFailed(OpenFailureDto),
@@ -66,6 +67,8 @@ pub trait WindowHost: Send + Sync {
     fn exit(&self);
     /// A native folder picker. `None` when the writer cancels.
     fn pick_folder(&self, title: &str) -> Option<PathBuf>;
+    /// The writer's home folder, where the New project dialog starts. `None` when the OS names none.
+    fn home_dir(&self) -> Option<PathBuf>;
     /// A native yes/no question. `false` when the writer cancels.
     fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool;
     /// Makes the menu bar show `state`.
@@ -1007,7 +1010,11 @@ impl Shell {
         match item.handler {
             Handler::Ui(action) => self.outbox.emit(target, Event::Menu { action }),
             Handler::NewProject => {
-                if let Some(dir) = self.host.pick_folder("Choose where to make the Project") {
+                let dir = self
+                    .host
+                    .home_dir()
+                    .or_else(|| self.host.pick_folder("Choose where to make the Project"));
+                if let Some(dir) = dir {
                     self.outbox.emit_shell(
                         target,
                         ShellEvent::NewProjectRequested {

@@ -12,7 +12,10 @@ vi.mock("./bindings", async () => {
 });
 const closeWindow = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: closeWindow }) }));
-vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
+vi.mock("./native", () => ({
+  chooseFolder: (title: string) => fake.chooseFolder(title),
+  homeFolder: () => fake.homeFolder(),
+}));
 
 import { App } from "./App";
 
@@ -67,7 +70,23 @@ test("a window that already holds a Project shows the shell and its name", async
   await vi.waitFor(() => expect(document.title).toBe("My Novel"));
 });
 
-test("New project: pick a folder, name it, create, and the shell appears", async () => {
+test("New project opens the dialog at the home folder with no picker first", async () => {
+  fake.commands.projectCreate.mockResolvedValue({
+    kind: "opened",
+    view: fake.aProject("My Novel"),
+  });
+  render(<App />);
+  await page.getByRole("button", { name: "New project…" }).click();
+  await expect.element(page.getByRole("textbox", { name: "Location" })).toHaveValue("/home/a");
+  expect(fake.chooseFolder).not.toHaveBeenCalled();
+  await page.getByRole("textbox", { name: "Name" }).fill("My Novel");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  expect(fake.commands.projectCreate).toHaveBeenCalledWith("/home/a", "My Novel");
+  await vi.waitFor(() => expect(document.title).toBe("My Novel"));
+});
+
+test("New project: Choose… moves the location and Create makes the Project there", async () => {
   fake.chooseFolder.mockResolvedValue("/home/a/Writing");
   fake.commands.projectCreate.mockResolvedValue({
     kind: "opened",
@@ -75,19 +94,26 @@ test("New project: pick a folder, name it, create, and the shell appears", async
   });
   render(<App />);
   await page.getByRole("button", { name: "New project…" }).click();
+  await page.getByRole("button", { name: "Choose…" }).click();
+  await expect
+    .element(page.getByRole("textbox", { name: "Location" }))
+    .toHaveValue("/home/a/Writing");
   await page.getByRole("textbox", { name: "Name" }).fill("My Novel");
   await page.getByRole("button", { name: "Create" }).click();
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
   expect(fake.commands.projectCreate).toHaveBeenCalledWith("/home/a/Writing", "My Novel");
-  await vi.waitFor(() => expect(document.title).toBe("My Novel"));
 });
 
-test("cancelling the folder picker opens no dialog", async () => {
+test.each([
+  ["a chosen folder", "/mnt/books", 1],
+  ["a cancelled picker", null, 0],
+])("New project with no home folder asks for one: %s", async (_, picked, dialogs) => {
+  fake.homeFolder.mockRejectedValue(new Error("no home"));
+  fake.chooseFolder.mockResolvedValue(picked);
   render(<App />);
   await page.getByRole("button", { name: "New project…" }).click();
   await vi.waitFor(() => expect(fake.chooseFolder).toHaveBeenCalledOnce());
-  await expect.element(page.getByRole("button", { name: "New project…" })).toBeVisible();
-  expect(page.getByRole("dialog").elements()).toHaveLength(0);
+  await vi.waitFor(() => expect(page.getByRole("dialog").elements()).toHaveLength(dialogs));
 });
 
 test.each([
