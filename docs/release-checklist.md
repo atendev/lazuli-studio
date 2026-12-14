@@ -38,6 +38,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 5 | Press Space. | The candidate popup sits under the cursor. | ☐ |
 | 6 | Press Enter. | `日本語` lands once, no duplicates. The cursor goes to the end of it, not to a new line. | ☐ |
 | 7 | Repeat 4 to 6 inside `**bold**` and at the end of a heading. | It lands in the right place, nothing garbled. | ☐ |
+| 7a | With Mozc on, type `nihongo`, Space, Enter, then hold Ctrl and press Backspace. Then press Enter. Repeat inside `**bold**` and at the end of a heading. Then turn the IME off, type `one two` and press Ctrl+Backspace. | `日本語` turns back into an open composition, shown once and never twice, and Enter commits it once. With the IME off only `two` is deleted. | ☐ |
 | 8 | Type `nihongo`, then press Escape. | The preedit text disappears, nothing is left behind. | ☐ |
 | 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
 | 10 | On a GNOME or X11 desktop if you have one, repeat rows 4 to 6. | Same as above. Skip and say so if you have none. | ☐ |
