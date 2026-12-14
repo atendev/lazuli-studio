@@ -9,6 +9,7 @@ import {
   type ProjectViewDto,
 } from "./bindings";
 import { useEvent, usePrefs } from "./hooks";
+import { imeUndoInFields } from "./imeUndo";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { chooseFolder, homeFolder } from "./native";
 import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
@@ -159,6 +160,7 @@ function MainWindow() {
 /** The one React app. Every window loads it; the route picks the screen. */
 export function App() {
   usePrefs();
+  useEffect(imeUndoInFields, []);
   if (isAboutRoute()) return <About />;
   if (isShortcutsRoute()) return <ShortcutHelp />;
   return <MainWindow />;

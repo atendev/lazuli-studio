@@ -9,8 +9,8 @@ import { type EditorView, ViewPlugin } from "@codemirror/view";
  * It acts only when all of these hold: Control is still down, the composition that starts is the text of
  * the last commit, and that text sits right before the caret. Any other key or a click forgets the commit.
  *
- * It listens on the content element itself. CodeMirror's event observers skip key events during a
- * composition, and in WebKit the first one right after it, so Control would be missed or stay held.
+ * The editor listens on the content element itself. CodeMirror's event observers skip key events during
+ * a composition, and in WebKit the first one right after it, so Control would be missed or stay held.
  */
 const EVENTS = [
   "keydown",
@@ -27,13 +27,7 @@ class ImeUndo {
   private control = false;
   private starting = false;
 
-  constructor(private readonly view: EditorView) {
-    for (const type of EVENTS) view.contentDOM.addEventListener(type, this);
-  }
-
-  destroy() {
-    for (const type of EVENTS) this.view.contentDOM.removeEventListener(type, this);
-  }
+  constructor(private readonly removeCopy: (text: string, target: EventTarget | null) => void) {}
 
   handleEvent(event: Event) {
     if (event.type === "keydown") {
@@ -46,7 +40,11 @@ class ImeUndo {
       this.starting = true;
     } else if (event.type === "compositionupdate") {
       // By `beforeinput` WebKit has picked where the composition goes, and a delete there leaves it unpainted.
-      if (this.starting) this.removeCopy((event as CompositionEvent).data);
+      const { data } = event as CompositionEvent;
+      if (this.starting && this.control && data && data === this.committed) {
+        this.committed = "";
+        this.removeCopy(data, event.target);
+      }
       this.starting = false;
     } else if (event.type === "compositionend") {
       this.starting = false;
@@ -56,17 +54,43 @@ class ImeUndo {
       this.committed = "";
     }
   }
+}
 
-  private removeCopy(text: string) {
-    if (!this.control || !text || text !== this.committed) return;
-    const { empty, head } = this.view.state.selection.main;
-    const from = head - text.length;
-    if (!empty || from < 0 || this.view.state.sliceDoc(from, head) !== text) return;
-    this.committed = "";
-    this.view.dispatch({ changes: { from, to: head }, userEvent: "delete" });
-  }
+function removeFromEditor(view: EditorView, text: string) {
+  const { empty, head } = view.state.selection.main;
+  const from = head - text.length;
+  if (!empty || from < 0 || view.state.sliceDoc(from, head) !== text) return;
+  view.dispatch({ changes: { from, to: head }, userEvent: "delete" });
 }
 
 export function imeUndo(): Extension {
-  return ViewPlugin.define((view) => new ImeUndo(view));
+  return ViewPlugin.define((view) => {
+    const undo = new ImeUndo((text) => removeFromEditor(view, text));
+    for (const type of EVENTS) view.contentDOM.addEventListener(type, undo);
+    return {
+      destroy() {
+        for (const type of EVENTS) view.contentDOM.removeEventListener(type, undo);
+      },
+    };
+  });
+}
+
+/** `setRangeText` sends no event, and the insert that follows reports the field's new value. */
+function removeFromField(field: EventTarget | null, text: string) {
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+  const { selectionStart: head, selectionEnd, value } = field;
+  if (head === null || head !== selectionEnd || !value.slice(0, head).endsWith(text)) return;
+  field.setRangeText("", head - text.length, head, "end");
+}
+
+/**
+ * The same fix for every text field on the page: the Project name, the Binder rename field and the find
+ * card. Returns the function that removes it.
+ */
+export function imeUndoInFields(): () => void {
+  const undo = new ImeUndo((text, target) => removeFromField(target, text));
+  for (const type of EVENTS) document.addEventListener(type, undo, true);
+  return () => {
+    for (const type of EVENTS) document.removeEventListener(type, undo, true);
+  };
 }
