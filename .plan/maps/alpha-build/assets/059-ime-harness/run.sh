@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: VD=<empty scratch dir> ./run.sh <task.sh> [seconds]
+# usage: VD=<empty scratch dir> [SOCKET=wl-<ticket>] ./run.sh <task.sh> [seconds]
 # Runs task.sh in a virtual KWin with fcitx5 and Mozc. fakekey.py types into that session only.
 # Task: python3 fakekey.py click:600,400 type:nihongo space enter ctrl+backspace sleep:1.5
 : "${VD:?set VD to a scratch directory}"
@@ -9,5 +9,5 @@ printf '[Behavior]\nActiveByDefault=True\nShareInputState=All\n' > "$VD/config/f
 env -u WAYLAND_DISPLAY -u DISPLAY -u KDE_FULL_SESSION -u GTK_IM_MODULE -u QT_IM_MODULE \
   HOME="$VD/home" XMODIFIERS=@im=fcitx KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
   XDG_CONFIG_HOME="$VD/config" XDG_DATA_HOME="$VD/data" XDG_CACHE_HOME="$VD/cache" XDG_STATE_HOME="$VD/state" \
-  dbus-run-session -- timeout -k 5 "${2:-40}" kwin_wayland --virtual --socket wl-059-try \
+  dbus-run-session -- timeout -k 5 "${2:-40}" kwin_wayland --virtual --socket "${SOCKET:-wl-059-try}" \
   --width 1600 --height 1000 --no-lockscreen --inputmethod /usr/bin/fcitx5 "$1"

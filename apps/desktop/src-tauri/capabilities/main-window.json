@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-window",
+  "description": "The minimise and maximise buttons of the Project and start windows.",
+  "windows": ["main", "project-*"],
+  "permissions": ["core:window:allow-minimize", "core:window:allow-toggle-maximize"]
+}

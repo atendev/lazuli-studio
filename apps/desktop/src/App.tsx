@@ -9,6 +9,7 @@ import {
   type ProjectViewDto,
 } from "./bindings";
 import { useEvent, usePrefs } from "./hooks";
+import { imeUndoInFields } from "./imeUndo";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { chooseFolder, homeFolder } from "./native";
 import { ActionFailedDialog, OpenFailedDialog } from "./OpenFailedDialog";
@@ -17,6 +18,7 @@ import { ProjectWindow } from "./ProjectWindow";
 import { useProjectFileEvents } from "./projectFile";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { StartScreen } from "./StartScreen";
+import { WindowFrame } from "./TitleBar";
 
 /** The About window loads this route. */
 export function isAboutRoute(location: Pick<Location, "pathname" | "hash"> = window.location) {
@@ -121,7 +123,7 @@ function MainWindow() {
   const failure = failures[0];
 
   return (
-    <>
+    <WindowFrame title={view?.name ?? "Lazuli"} controls="all">
       {!loaded ? null : view ? (
         <ProjectWindow
           view={view}
@@ -152,14 +154,27 @@ function MainWindow() {
       {actionError ? (
         <ActionFailedDialog error={actionError} onClose={() => setActionError(null)} />
       ) : null}
-    </>
+    </WindowFrame>
   );
 }
 
 /** The one React app. Every window loads it; the route picks the screen. */
 export function App() {
   usePrefs();
-  if (isAboutRoute()) return <About />;
-  if (isShortcutsRoute()) return <ShortcutHelp />;
+  useEffect(imeUndoInFields, []);
+  if (isAboutRoute()) {
+    return (
+      <WindowFrame title="About Lazuli" controls="close">
+        <About />
+      </WindowFrame>
+    );
+  }
+  if (isShortcutsRoute()) {
+    return (
+      <WindowFrame title="Keyboard Shortcuts" controls="close">
+        <ShortcutHelp />
+      </WindowFrame>
+    );
+  }
   return <MainWindow />;
 }
