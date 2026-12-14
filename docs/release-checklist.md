@@ -11,7 +11,7 @@ Do this once per release build.
 1. Download the AppImage, the `.deb` and `SHA256SUMS` from the draft. In that folder run `sha256sum --check SHA256SUMS`. Every line must say `OK`. ☐
 2. Make the AppImage executable and start it: `chmod +x Lazuli_*.AppImage && ./Lazuli_*.AppImage`. It opens a window. ☐ (This is the "AppImage launches on Arch" gate.)
 3. Keep a raw binary for the rows that name it: `target/release/lazuli-desktop` from a local `bun run tauri build`, or the binary from the installed `.deb` at `/usr/bin/lazuli-desktop`.
-4. Make a scratch Project. In the app choose File > New Project… and name it `Release check`, in a folder you can delete.
+4. Make a scratch Project. In the app choose File > New Project…. The dialog opens at once, with Location set to your home folder. Use Choose… to pick a folder you can delete, and name the Project `Release check`.
 5. Write the long chapter into it. The script writes a 10,000-word Markdown file with every v0.1.0 form and never lives in git:
 
    ```sh
