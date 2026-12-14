@@ -726,7 +726,7 @@ code {
   display: flex;
   justify-content: flex-end;
 }
-.tb-controls button {
+.titlebar .tb-controls button {
   width: 42px;
   display: flex;
   align-items: center;
