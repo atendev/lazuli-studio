@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import logoUrl from "../../../design-system/logo/lazuli-logo.svg";
 import { commands } from "./bindings";
+import { useCloseOnEscape } from "./TitleBar";
 
 /** The About window's content, shown at the `/about` route in a small window of its own. */
 export function About() {
   const [version, setVersion] = useState<string | null>(null);
+  useCloseOnEscape();
 
   useEffect(() => {
     commands.appVersion().then(setVersion, () => setVersion(null));
