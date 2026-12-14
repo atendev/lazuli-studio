@@ -6,7 +6,7 @@ H=$(dirname "$(readlink -f "$0")"); R=$(git -C "$H" rev-parse --show-toplevel)
 rm -rf "$VD/data/lazuli" "$VD/novel"; mkdir -p "$VD/data/lazuli"; cp -r "$R/fixtures/links/novel" "$VD/novel"
 [ -f "$VD/chapter.md" ] && cp "$VD/chapter.md" "$VD/novel/Manuscript/Chapter 1.md"
 ARG="$VD/novel"; [ -n "$START" ] && ARG=
-LAZULI_DATA_DIR="$VD/data/lazuli" WAYLAND_DEBUG=client "${APP:?set APP}" $ARG > "$VD/app.out" 2> "$VD/app.err" &
+LAZULI_DATA_DIR="$VD/data/lazuli" WAYLAND_DEBUG=client "${APP:?set APP}" ${ARG:+"$ARG"} > "$VD/app.out" 2> "$VD/app.err" &
 P=$!
 sleep 6; spectacle -b -n -f -o "$VD/shot0.png"
 i=1
