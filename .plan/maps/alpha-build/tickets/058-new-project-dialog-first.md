@@ -23,3 +23,20 @@ Asked by the user on 2026-12-13, after the release checklist. Must land before v
 - [ ] The start screen button, File > New Project and Ctrl+Alt+N all open the dialog with no picker first, and Location shows the home folder.
 - [ ] Choose… still changes the location, and Create makes the Project there.
 - [ ] The Vitest, Playwright, shell and built-app tests that expected a picker first are updated and pass.
+
+## Handoff
+
+Branch `t3/new-project-dialog-auto-mode`, code at `31cd452`. Not pushed, no PR.
+
+Done: implementation and tests. Start button uses `homeFolder()` (`native.ts`), menu uses `WindowHost::home_dir`; both fall back to the picker if there is no home. Event keeps `parentDir`. Docs updated. New smoke test in `startwindow.spec.ts`.
+
+Verified: Vitest 525 and Playwright 46 (both `LAZULI_BROWSER=chromium`), `cargo test` 422, script tests 28, tsc, Biome, fmt, clippy clean. Built app on virtual KWin: button, Ctrl+Alt+N and File > New Project each open the dialog with Location = `$HOME`, no picker. Smoke suite not run (no `tauri-driver`/`WebKitWebDriver` here); CI only.
+
+Left, in order:
+1. Council audit, round 1 (none dispatched yet; 0 of 5 used, no open problems).
+2. Decision report `assets/058-new-project-dialog-first-report.md`; commit.
+3. Timing close, `## Answer`, commit, push, PR against `wayfinder/alpha-build-master`, link it. Never merge, never start CI (check `ci.yml` triggers; use `[skip ci]`).
+
+Notes: new worktree needs `bun install`, then `git checkout bun.lock`. Get Chromium with `PLAYWRIGHT_BROWSERS_PATH=<scratchpad>/pw bunx playwright install chromium` from `apps/desktop`. No co-author trailer. Consider whether `docs/release-checklist.md` step 4 should mention Choose….
+
+Read first: `git diff 8dba93a 31cd452`.
