@@ -92,6 +92,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [New project dialog first](./tickets/058-new-project-dialog-first.md) — New project opens the dialog with Location set to the home folder; the folder picker is only the fallback when the OS names no home folder.
 - [Custom window chrome design](./tickets/060-custom-window-chrome-design.md) — One 38px bar in every window (menus left, Project name centred, window buttons right), picked by the user; native chrome stays only on macOS. See `docs/adr/0004-own-window-chrome.md`.
 - [Mozc Ctrl+Backspace doubles text](./tickets/059-mozc-ctrl-backspace-doubles-text.md) — WebKitGTK drops Mozc's delete request, so `imeUndo.ts` removes the old copy and the word reopens once as a composition. The user passed the AppImage check.
+- [Debug build writes bindings.ts relative to cwd](./tickets/064-debug-build-writes-bindings-relative-to-cwd.md) — the debug app builds the path from CARGO_MANIFEST_DIR, shared with the export test, and writes nothing without its checkout. Checked by running the binary; the smoke suite runs first on CI.
+- [Mozc Ctrl+Backspace in text fields](./tickets/067-mozc-ctrl-backspace-in-text-fields.md) — the Project name, rename, Find and Replace with fields doubled the word too; one set of `document` listeners, sharing the editor's state machine, now removes the old copy.
+- [Custom title bar and window controls](./tickets/061-custom-title-bar-and-window-controls.md) — Lazuli draws its own bar and window controls on Linux and Windows. About and Shortcuts also hide the native menu strip; the other windows keep it until 062, so they ship together. The user's KDE check passed.
 
 ## Not yet specified
 
