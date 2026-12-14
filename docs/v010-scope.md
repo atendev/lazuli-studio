@@ -10,12 +10,26 @@ Already settled before this ticket: native Projects only, New Project with one b
 
 | Part | Scope | Detail |
 |---|---|---|
-| Title bar | v0.1.0 | The OS title bar, showing the Project name. Tauri window decorations stay on. No custom title bar. |
-| Menu bar | v0.1.0 | A native menu bar built with Tauri's menu API. Contents below. |
+| Title bar | v0.1.0 | Lazuli draws its own, 38px high, in one row: the menus on the left, the Project name centred, then minimise, maximise and close on the right (ADR 0004). Details under "Title bar and window controls". |
+| Menu bar | v0.1.0 | In-app menus in the title bar. Contents and keyboard use below. |
 | Toolbar | later | No toolbar in v0.1.0. The design's Compile button arrives with compile. |
 | Windows | v0.1.0 | One window per Project, several Projects open at once. New Project and Open Project open a new window. If the start screen is showing, its window is reused. Opening a Project that is already open brings its window forward. Closing the last window quits. |
 | Launch | v0.1.0 | Reopens every Project that was open when Lazuli last quit. The start screen shows when nothing reopens, including when every reopen fails. A Project that fails to reopen shows the open failed dialog. |
 | Restore on reopen | v0.1.0 | The open Document, its cursor and scroll position, Binder folder expansion, window size and Binder width. The project format ticket decides where this state is stored. |
+
+### Title bar and window controls
+
+This covers Linux, and Windows later. On macOS the OS title bar, the traffic lights and the native menu bar stay.
+
+- **Windows.** Project windows and the start window have the menus and all three controls. The start window's title is "Lazuli". About and Keyboard Shortcuts have only a title and a close button, and Escape closes both.
+- **Moving and sizing.** Dragging any empty part of the bar or the name moves the window. Double-click maximises and restores. Edges and corners resize. About has a fixed size, and neither About nor Keyboard Shortcuts can be maximised. Snapping and tiling by the desktop keep working.
+- **Close button.** It takes the same path as File > Close Window, so unsaved text is written first.
+- **Edge.** Corners are square, with a 1px `--lz-border-strong` border drawn by the page. The border stays when the window is snapped or tiled, and goes when it is maximised or full screen.
+- **Right-click** on the bar does nothing. The editor keeps its own context menu.
+- **Window not focused.** The bar's text and controls dim to `--lz-text-tertiary`.
+- **Long Project names** end in an ellipsis. The tooltip and the OS window title (used by the taskbar) carry the full name. A Project or start window is never narrower than 480px, so the menus, the controls and a place to drag always fit. (The minimum was set in auto mode on 2026-12-13 and is not yet reviewed by the user.)
+- **With a dialog open**, the scrim covers the page below the bar. Dragging and the window controls still work. The menus are dimmed and don't open. (Set in auto mode on 2026-12-13, not yet reviewed by the user.)
+- **Native dialogs.** The file and folder pickers stay native. Empty Trash asks in an in-app dialog that names the Project and the number of items, with focus on Cancel.
 
 ### Menus
 
@@ -24,7 +38,7 @@ Already settled before this ticket: native Projects only, New Project with one b
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
 - **Help**: Keyboard Shortcuts, About Lazuli. Keyboard Shortcuts opens a small window listing the formatting shortcuts (`docs/formatting-shortcuts.md`), built from the keys the editor binds.
 
-The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere). `menu: x` sends `menu { action: x }` to the focused window for the UI to handle; `rust` is handled by the desktop shell; `native` is the OS's own clipboard item. Items marked "project" are disabled while the focused window shows the start screen. A test checks the menu against this table.
+The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere). `menu: x` sends `menu { action: x }` to the focused window for the UI to handle; `rust` is handled by the desktop shell; `native` is the OS's own clipboard item. Items marked "project" are disabled while the focused window shows the start screen. A test checks the menu against this table. The "Handled by" column describes the native menu. [In-app menu bar](../.plan/maps/alpha-build/tickets/062-in-app-menu-bar.md) updates it with the code.
 
 | Menu | Item | Shortcut | Handled by | Project |
 |---|---|---|---|---|
@@ -56,6 +70,14 @@ The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl`
 | View | Actual size | CmdOrCtrl+0 | rust: zoom_reset | |
 | Help | Keyboard Shortcuts | | rust: shortcuts | |
 | Help | About Lazuli | | rust: about | |
+
+Keyboard use of the in-app menus:
+
+- Alt on its own, or F10, focuses the first menu. Alt counts only if it is released with no other key pressed. Alt+F, E, V or H opens that menu. The underlined letters show only after Alt.
+- Left and Right change menu. Up and Down move between items, Home and End jump to the first and last, and Enter runs the item. Right opens a submenu, and Left inside a submenu closes it and goes back to its parent item.
+- Escape closes one level. From the top level it returns focus to where it was.
+- The menus have the ARIA roles `menubar`, `menu` and `menuitem`, with `menuitemradio` for Theme, and `aria-expanded` on anything that opens.
+- In focus mode the menus are hidden, and Alt and F10 do nothing. The shortcuts in the table still work.
 
 Move to Trash has no shortcut because Delete and Backspace belong to the editor.
 
@@ -112,7 +134,7 @@ A Document's word count is the words a reader would see. It skips the frontmatte
 
 | Part | Scope | Detail |
 |---|---|---|
-| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides everything but the Document's text: the title bar, menu bar, Binder, breadcrumb and status bar. The only extras are the Esc hint and footer below. Esc leaves. |
+| Basic focus mode | v0.1.0 | View > Focus mode (with a shortcut) goes full screen and hides everything but the Document's text: the title bar with its menus and window controls, the Binder, breadcrumb and status bar. The only extras are the Esc hint and footer below. Esc leaves, and focus goes back to the editor. |
 | Esc hint | v0.1.0 | "Esc to leave focus mode" shows on entry, then fades. |
 | Footer | v0.1.0 | A faint footer with the Document word count only. |
 | Session words in the footer | later | |

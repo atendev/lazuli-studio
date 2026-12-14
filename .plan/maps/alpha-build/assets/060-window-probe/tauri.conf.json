@@ -1,0 +1,1 @@
+{"identifier":"studio.lazuli.chromeprobe","productName":"chrome-probe","version":"0.0.0","build":{"frontendDist":"dist"},"app":{"windows":[],"withGlobalTauri":true,"security":{"csp":null}},"bundle":{"active":false,"icon":["icons/32x32.png"]}}

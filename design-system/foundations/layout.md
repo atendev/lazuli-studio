@@ -40,9 +40,11 @@ These are pointer-first desktop sizes. If Lazuli ever ships on a tablet, add a t
 
 ## Window layout
 
+The menus and window controls are Lazuli's own on Linux and Windows. macOS keeps its traffic lights and native menu bar (ADR 0004). The full design's view toggles and Compile button sit between the name and the controls.
+
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Title bar (38px): traffic lights, project name, view toggles │
+│ Title bar (38px): menus, project name, window controls       │
 ├────────────┬───────────────────────────────────┬─────────────┤
 │ Binder     │ Editor                            │ Inspector   │
 │ 260px      │ flexible, text column centred     │ 300px       │

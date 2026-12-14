@@ -1,0 +1,20 @@
+## start
+js: GEO chrome-probe frame=400,250,800,500 client=400,250,800,500 buffer=400,250,800,500 noBorder=false deco=false max=0 tile=no min=false
+## after-drag
+js: GEO chrome-probe frame=260,150,800,500 client=260,150,800,500 buffer=260,150,800,500 noBorder=false deco=false max=0 tile=no min=false
+## dblclick-max
+js: GEO chrome-probe frame=0,0,1600,1000 client=0,0,1600,1000 buffer=0,0,1600,1000 noBorder=false deco=false max=3 tile=no min=false
+## dblclick-restore
+js: GEO chrome-probe frame=260,150,800,500 client=260,150,800,500 buffer=260,150,800,500 noBorder=false deco=false max=0 tile=no min=false
+## left-snap
+js: GEO chrome-probe frame=0,0,800,1000 client=0,0,800,1000 buffer=0,0,800,1000 noBorder=false deco=false max=0 tile=yes min=false
+## drag-off-snap
+js: GEO chrome-probe frame=400,293,800,500 client=400,293,800,500 buffer=400,293,800,500 noBorder=false deco=false max=0 tile=no min=false
+## shortcut-max
+js: GEO chrome-probe frame=0,0,1600,1000 client=0,0,1600,1000 buffer=0,0,1600,1000 noBorder=false deco=false max=3 tile=no min=false
+## shortcut-restore
+js: GEO chrome-probe frame=400,293,800,500 client=400,293,800,500 buffer=400,293,800,500 noBorder=false deco=false max=0 tile=no min=false
+## quick-tile-right
+js: GEO chrome-probe frame=800,0,800,1000 client=800,0,800,1000 buffer=800,0,800,1000 noBorder=false deco=false max=0 tile=yes min=false
+## fullscreen
+js: GEO chrome-probe frame=0,0,1600,1000 client=0,0,1600,1000 buffer=0,0,1600,1000 noBorder=false deco=false max=0 tile=yes min=false

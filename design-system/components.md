@@ -86,7 +86,20 @@ What renders and what shows as source is in `docs/markdown-dialect.md` under "Li
 - Item height 26px, padding 0 8px, radius `--lz-radius-sm`. Shortcut hint right-aligned in `--lz-text-xs` `--lz-text-tertiary`.
 - Hover and keyboard highlight: `--lz-bg-hover`. No accent fill on menu items.
 - Separators are 1px `--lz-border-subtle` with 4px margin above and below.
-- On macOS, use the native menu bar for the app menu. Context menus are custom so they can match the theme.
+- A disabled item is at 45% opacity. A submenu opens to the right, level with its parent item, and the parent keeps the highlight.
+- The app menu is these menus in the title bar on Linux and Windows. On macOS, use the native menu bar. Context menus are custom everywhere so they can match the theme.
+
+## Title bar
+
+Linux and Windows only. Behaviour is in `docs/v010-scope.md`, and the boards are in `.plan/maps/alpha-build/assets/060-screens-mock.html`.
+
+- Height `--lz-titlebar-height` (38px), background `--lz-bg-canvas`, 1px `--lz-border-subtle` below. About and Keyboard Shortcuts use `--lz-bg-raised`.
+- Three columns: menus, name, controls. The name is centred in the window, weight 500, `--lz-text-primary`. It shrinks first and ends in an ellipsis.
+- Menu labels: 26px high, 9px side padding, radius `--lz-radius-sm`, `--lz-text-secondary`. Hover is `--lz-bg-hover`. The open menu is `--lz-bg-active` with `--lz-text-primary`.
+- Controls: minimise, maximise, close, each 42px wide and the full height of the bar, with a 16px line icon. Hover is `--lz-bg-hover`. Close on hover is `--lz-danger` with `--lz-text-on-danger`. Each has an accessible name, and the maximise button becomes Restore when the window is maximised.
+- An unfocused window dims the text and icons to `--lz-text-tertiary`.
+- With a dialog open the menu labels are at 45% opacity and don't respond. The scrim starts below the bar, so the name and controls look as usual.
+- The window has square corners and a 1px `--lz-border-strong` border, removed when maximised or full screen.
 
 ## Command palette
 
