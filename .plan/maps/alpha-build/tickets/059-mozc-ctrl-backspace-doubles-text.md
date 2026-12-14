@@ -36,14 +36,16 @@ Skills: `diagnosing-bugs`, then `tdd`.
 
 ## Handoff
 
-Branch `t3/mozc-ctrl-backspace-reopen-word` (from `wayfinder/alpha-build-master`; SHA is the wip commit that adds this section). No audit round run yet; next is round 1.
+Branch `t3/mozc-ctrl-backspace-reopen-word-2`, pushed; SHA is the head `plan:` commit on top of `599975c`. User chose B; do not ask again.
 
-Done: user chose B (recorded above). Root cause found (event log, "Root cause"). Fix `apps/desktop/src/imeUndo.ts` + test, wired in `editorController.ts`. 7 tests pass on Chromium, tsc and biome clean.
+Done: fix in `apps/desktop/src/imeUndo.ts` (own DOM listeners, delete on `compositionupdate`), checklist row 7a, event log. Checked in the built AppImage with real Mozc: plain, heading, bold, repeated word, IME off all right. Chromium 8/8 (all 530 passed before the rewrite), tsc and biome clean. AppImage: `target/release/bundle/appimage/Lazuli_0.1.0_amd64.AppImage` in worktree `t3-dfe1bf50-9475036a137868e1`.
 
-Left, in order:
-1. Verify in the real app with `assets/059-ime-harness/` (socket `wl-059-reopen`): `bun run build` in apps/desktop, `cargo build --release -p lazuli-desktop`, then `APP=.../target/release/lazuli-desktop`, steps `click:325,183 sleep:1 click:900,500 ctrl+end enter` / `type:nihongo space enter sleep:1.5 ctrl+backspace sleep:1.5`. Untested risk: deleting inside `beforeinput` may break the open composition. After the undo, also press Enter and type more, and check the saved file. Cover plain, bold, heading, first word of an empty Document, and IME off.
-2. Add a checklist row after row 7 in `docs/release-checklist.md` (renumbering as needed).
-3. WebKit test run: Playwright browsers are not installed; set `PLAYWRIGHT_BROWSERS_PATH` to a scratch dir (`LAZULI_BROWSER=chromium` works).
-4. Council audit, report, push, AppImage build, then QUESTIONS to the user for the AppImage check.
+Council: 2 rounds used. Round 2: claude DISAPPROVE 6, one blocking: test "sees Control released while the reopened word is composing" passes on old code too (keyup arrives outside a composition). Gemini round 1 APPROVE 8; round 2 cancelled unanswered.
 
-Read first: the event log asset, `imeUndo.ts`, `imeUndo.test.ts`.
+Left:
+1. Fix that test or delete it and rebut with the in-app run (`a` Enter, Ctrl+Backspace, Enter, `a` Enter: old code saved `あ`, new saves `ああ`). Setting `view.composing` by a synthetic DOM edit did not work in two tries.
+2. Council round 3, decision report `assets/059-mozc-ctrl-backspace-doubles-text-report.md`, PR to `wayfinder/alpha-build-master` with `[skip ci]`, then QUESTIONS to the user for the AppImage check, then record resolution and timing.
+
+WebKit unit tests cannot run here. Running Playwright WebKit with downloaded libraries was denied by the permission classifier; do not retry. CI (master) covers it.
+
+Read first: `imeUndo.ts`, `imeUndo.test.ts`, the event log asset. Harness: `assets/059-ime-harness/` (socket `wl-059-try`).
