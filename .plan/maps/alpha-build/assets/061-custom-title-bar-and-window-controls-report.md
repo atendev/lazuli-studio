@@ -35,3 +35,11 @@
 - Round 2: claude APPROVE 8, gemini APPROVE 8, gpt skipped. Fixed: the CSS lint warning (`6e858ea`), and the macOS effect from round 1. Rebutted: the unrun smoke spec (both seats; the probe used the spec's insert and click method), and gemini's dialog permissions on About and Shortcuts (already granted before this change).
 - Declined minor problems: default window size not grown by 38px; Escape closes About on macOS; `:has` support in Focus mode (WebKit has had it since Safari 15.4, and the user's check covers Focus mode).
 - Round 3: claude APPROVE 9, gemini APPROVE 9, no problems left. Council verdict: APPROVE.
+
+## After the user's KDE check
+
+- User's answers: steps 2 to 9 all worked on Wayland and X11. Asked for the native menu strip to be hidden on About and Keyboard Shortcuts (user's decision), done in `24c0c8b`. Buttons, corners and shadow unchanged; no change asked.
+- Gates at `24c0c8b`: cargo 426, Vitest 545, Playwright 50, tsc, biome, clippy, fmt, release build. Virtual KWin screenshots: no strip or clipping on the two windows, start window keeps its strip.
+- Round 4: claude APPROVE 8, gemini APPROVE 9. Both noted a possible one-frame strip flash.
+- Round 5: claude APPROVE 8, gemini APPROVE 10. Flash rebutted (cosmetic, 062 deletes the code) and dropped by both. Council verdict: APPROVE.
+- Declined: the unit test covers only which window kinds hide the strip; a failed hide only logs.

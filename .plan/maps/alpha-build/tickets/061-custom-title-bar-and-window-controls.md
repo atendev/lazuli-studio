@@ -50,4 +50,13 @@ Skills: `blast-radius`, `tdd` for shell logic.
 
 ## Handoff
 
-Branch `t3/custom-title-bar-window-controls-3b`, code at `6e858ea`. Council APPROVE at round 3 (claude 9, gemini 9). Built-app dirty-close probe passed. Left: the user's KDE check of the release build (`target/release/lazuli-desktop`), then the `## Answer`, the Timing close and DONE. Report: `../assets/061-custom-title-bar-and-window-controls-report.md`.
+Branch `t3/custom-title-bar-window-controls-3b`, code at `24c0c8b`. Nothing left to build or audit: council APPROVE at round 5 of 5 (claude 8, gemini 10), user's KDE check passed (steps 2-9, Wayland and X11; done before `24c0c8b`, whose two windows were checked on a virtual KWin).
+
+Left, in order:
+1. Rename this section to `## Answer`, using the draft below, and delete these notes.
+2. `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug alpha-build --ticket 061 --name 'Custom title bar and window controls' --ticket-file <this file>`
+3. Commit `[skip ci]`, push, take PR #36 out of draft.
+
+Draft answer: Lazuli draws its own 38px title bar and window controls on Linux and Windows in the Project, start, About and Keyboard Shortcuts windows; macOS is unchanged. About and Keyboard Shortcuts also hide the native menu strip; the other windows keep it until In-app menu bar, so the two ship together. Built-app spec `titlebar.spec.ts` and CI run on the merged batch.
+
+Open note: under xdotool in a virtual KWin, Ctrl+\\ and a second F11 did not fire in focus mode. Path unchanged by this ticket, not investigated.
