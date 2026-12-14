@@ -50,15 +50,15 @@ Skills: `blast-radius`, `tdd` for shell logic.
 
 ## Handoff
 
-Branch `t3/custom-title-bar-window-controls`, wip commit `89e2d70`. No council round yet (last round: 0).
+Branch `t3/custom-title-bar-window-controls-1` (local, not pushed), code at `e7e7d8b`. No council round yet (last round: 0). Stopped by the 5-hour usage limit notice, not by context.
 
-**Done:** `window_chrome.rs` (sizes, decorations; 2 tests pass), `host.rs` uses it, capabilities (`default`, `main-window`, `small-windows`, which denies double-click maximise: tao on Linux ignores `maximizable(false)`), `TitleBar.tsx` (`WindowFrame`, Escape closes About and Shortcuts), wiring, CSS. `bun run tsc` and biome pass (one old warning).
+**Done:** the bar and wiring (`89e2d70`). `TitleBar.test.tsx` (11 pass), `tests/e2e/titleBar.spec.ts` (4 pass), smoke spec `tests/smoke/titlebar.spec.ts` (written, not run: no tauri-driver here, CI only). Full Vitest 543/544 in Chromium; the one failure is the `wordCount.test.ts` frame budget, which passes alone. Playwright 46 pass before the new spec. `cargo test`, clippy, fmt, tsc, build and biome pass. No other smoke spec depends on sizes or a Close button.
+
+**Screenshots (virtual desktop, X11):** light and dark project window match option A, no OS title bar, unfocused dims, long name cut at 480x320. About, Shortcuts and the start window were not screenshotted: synthetic input does not reach that desktop (XTEST is not delivered), so drag, resize, maximise and close are untested by hand.
 
 **Left, in order:**
-1. Vitest for the bar (Chromium): controls per window, Escape, scrim below bar, focus mode hides bar and border (CSS `:has`), 480px long name. `App.test.tsx` mocks `getCurrentWindow` with only `close`. Add Playwright coverage; run vitest, e2e, `cargo nextest`, clippy.
-2. Smoke spec: close button with a dirty Document saves it (`tests/smoke/editor.spec.ts` shows the pattern). Check other smoke specs for size or selector breaks.
-3. Screenshots light and dark on a virtual desktop (socket wl-061), compare with option A in `../assets/060-screens-mock.html`.
-4. Update `docs/needed-screens.md` rows owned by 061, `docs/core-architecture.md` if it describes windows.
-5. blast-radius, council audit, report, push, PR to `wayfinder/alpha-build-master`, then QUESTIONS for the user's KDE check.
+1. Update `docs/needed-screens.md` rows owned by 061, and `docs/core-architecture.md` if it describes windows.
+2. blast-radius, council audit, report, push, PR to `wayfinder/alpha-build-master`.
+3. QUESTIONS for the user's KDE check. Build: `bunx tauri build --debug --no-bundle` in `apps/desktop`, output `target/debug/lazuli-desktop`. Run with a throwaway `LAZULI_DATA_DIR`.
 
-**Read first:** this ticket, `apps/desktop/src/TitleBar.tsx`, the `.frame` block at the end of `styles.css`, "Title bar" in `design-system/components.md`, `../assets/060-window-chrome-notes.md`.
+**Read first:** this ticket, `apps/desktop/src/TitleBar.tsx`, "Title bar" in `design-system/components.md`.
