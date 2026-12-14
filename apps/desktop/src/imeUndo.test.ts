@@ -64,13 +64,16 @@ describe("Mozc's Ctrl+Backspace after a commit", () => {
     expect(view.state.doc.toString()).toBe("あ");
   });
 
-  test("sees Control released while the reopened word is composing", () => {
+  test("sees Control released while the reopened word is composing", async () => {
     open("あ");
     commit("あ");
     undoChord("あ");
-    view.dispatch(view.state.replaceSelection("あ"));
+    // The input method edits the line itself, and only that makes CodeMirror count as composing.
+    view.contentDOM.querySelector(".cm-line")?.replaceChildren("あ");
+    await expect.poll(() => view.composing).toBe(true);
     key("keyup", "Control");
     commit("あ");
+    view.dispatch({ selection: EditorSelection.cursor(view.state.doc.length) });
     compose("あ");
     expect(view.state.doc.toString()).toBe("あ");
   });
