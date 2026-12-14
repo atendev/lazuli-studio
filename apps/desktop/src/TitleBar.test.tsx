@@ -71,6 +71,27 @@ function shell(title: string, controls: "all" | "close", children = <div />) {
   );
 }
 
+test("only a project window's bar passes a double-click on to Tauri's drag script", async () => {
+  const seen = vi.fn((e: MouseEvent) => e.detail);
+  document.addEventListener("mousedown", seen);
+  const press = () => {
+    for (const detail of [1, 2]) {
+      const event = new MouseEvent("mousedown", { bubbles: true, detail });
+      document.querySelector(".tb-name")?.dispatchEvent(event);
+    }
+    return seen.mock.results.splice(0).map((r) => r.value);
+  };
+  try {
+    const small = await shell("About Lazuli", "close");
+    expect(press()).toEqual([1]);
+    await small.unmount();
+    await shell("My Novel", "all");
+    expect(press()).toEqual([1, 2]);
+  } finally {
+    document.removeEventListener("mousedown", seen);
+  }
+});
+
 test("a project window has minimise, maximise and close", async () => {
   await shell("My Novel", "all");
   await button("Minimise").click();

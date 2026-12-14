@@ -77,13 +77,16 @@ export function WindowFrame({ title, controls, children }: Props) {
   const all = controls === "all";
   return (
     <div className="frame" data-edge={maximized || fullscreen ? "none" : "line"}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the webview menu */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the webview menu, and keeps a double-click from Tauri's maximise where there is no maximise button */}
       <header
         className="titlebar"
         data-controls={controls}
         data-unfocused={focused ? undefined : "true"}
         data-tauri-drag-region
         onContextMenu={(e) => e.preventDefault()}
+        onMouseDown={(e) => {
+          if (!all && e.detail === 2) e.stopPropagation();
+        }}
       >
         <div className="tb-menus" data-tauri-drag-region />
         <div className="tb-name" title={title} data-tauri-drag-region>
