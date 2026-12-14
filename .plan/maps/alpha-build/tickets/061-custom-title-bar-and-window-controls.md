@@ -50,17 +50,4 @@ Skills: `blast-radius`, `tdd` for shell logic.
 
 ## Handoff
 
-Branch `t3/custom-title-bar-window-controls-2b` (local, not pushed), code at `651e719`. Council rounds used: 1.
-
-**Done:** the bar, tests and `core-architecture.md`. Fixed a real bug: a capability deny is global in Tauri, so it blocked double-click maximise in every window (proved in the built app, before and after). Gates on `651e719`: cargo 425, clippy, fmt, tsc, biome, Vitest 545, Playwright 50 all pass. `needed-screens.md` rows are already `done`.
-
-**Round 1:** claude (haiku) DISAPPROVE 7. gemini cancelled for the handoff. gpt skipped (Copilot 18 credits). Claude's problems:
-1. blocking: dirty-close save has only the CI smoke spec as proof. Code path: `win.close()` raises CloseRequested, `lib.rs:142` flushes.
-2. minor: About and Shortcuts not screenshotted.
-3. minor: ADR link may dangle. Rebuttal: `docs/adr/0004-own-window-chrome.md` exists.
-4. minor: `useWindowState` runs on macOS before the early return. Fix: `if (MAC) return;` in its effect.
-5. minor: 5px resize strip covers button tops. Rebuttal: ticket "What is known" accepts it.
-
-**Left:** (a) for problem 1, optionally probe the built app (temporary `main.tsx` script types and clicks Close). My run did not exit and left the file empty; cause unknown, no screenshot read, so check the probe found the row and editor before blaming the app. `target/debug` still holds the probe build. (b) council, blast-radius note and report, push, PR to `wayfinder/alpha-build-master`. (c) QUESTIONS for the user's KDE check: build release (`bunx tauri build --no-bundle` in `apps/desktop`, output `target/release/lazuli-desktop`; debug builds write `bindings.ts` relative to cwd), quit other Lazuli first, throwaway `LAZULI_DATA_DIR`.
-
-**Read first:** this section, `apps/desktop/src/TitleBar.tsx`.
+Branch `t3/custom-title-bar-window-controls-3b`, code at `6e858ea`. Council APPROVE at round 3 (claude 9, gemini 9). Built-app dirty-close probe passed. Left: the user's KDE check of the release build (`target/release/lazuli-desktop`), then the `## Answer`, the Timing close and DONE. Report: `../assets/061-custom-title-bar-and-window-controls-report.md`.
