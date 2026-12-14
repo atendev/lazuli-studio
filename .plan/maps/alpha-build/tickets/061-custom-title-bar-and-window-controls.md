@@ -48,15 +48,12 @@ Skills: `blast-radius`, `tdd` for shell logic.
 - [ ] Closing with a dirty Document saves it, proved by a built-app spec.
 - [ ] Window size still restores, and CI passes.
 
-## Handoff
+## Answer
 
-Branch `t3/custom-title-bar-window-controls-3b`, code at `24c0c8b`. Nothing left to build or audit: council APPROVE at round 5 of 5 (claude 8, gemini 10), user's KDE check passed (steps 2-9, Wayland and X11; done before `24c0c8b`, whose two windows were checked on a virtual KWin).
+Lazuli draws its own 38px title bar and window controls on Linux and Windows in the Project, start, About and Keyboard Shortcuts windows. macOS is unchanged. About and Keyboard Shortcuts also hide the native menu strip; the other windows keep it until [In-app menu bar](062-in-app-menu-bar.md), so the two ship together.
 
-Left, in order:
-1. Rename this section to `## Answer`, using the draft below, and delete these notes.
-2. `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug alpha-build --ticket 061 --name 'Custom title bar and window controls' --ticket-file <this file>`
-3. Commit `[skip ci]`, push, take PR #36 out of draft.
+The user checked the Project, start, About and Shortcuts windows on KDE (Wayland and X11): every step passed, including unsaved text kept on close. They asked for the strip to go from About and Shortcuts; that change came after their check and was verified on a virtual KWin with a debug build. Council APPROVE in round 5 of 5 (Claude 8, Gemini 10, GPT skipped). The built-app spec `titlebar.spec.ts` first runs in the merged batch's CI.
 
-Draft answer: Lazuli draws its own 38px title bar and window controls on Linux and Windows in the Project, start, About and Keyboard Shortcuts windows; macOS is unchanged. About and Keyboard Shortcuts also hide the native menu strip; the other windows keep it until In-app menu bar, so the two ship together. Built-app spec `titlebar.spec.ts` and CI run on the merged batch.
+Open: under xdotool in a virtual KWin, Ctrl+\\ and a second F11 did not fire in focus mode. This ticket did not change that path, and it was not investigated ([ticket 069](069-check-focus-mode-shortcuts.md)).
 
-Open note: under xdotool in a virtual KWin, Ctrl+\\ and a second F11 did not fire in focus mode. Path unchanged by this ticket, not investigated.
+Timing: wall 2h12m, active 1h27m, user 4m, wait 15m, blocked 0s | setup 37s, implement 31m, audit 8m (4 rounds), fix 53m, gate 11m, handoff 38s | tools 324 (153 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 157k | cost $10.41 sonnet-5-5 + $0.04 haiku-5-5
