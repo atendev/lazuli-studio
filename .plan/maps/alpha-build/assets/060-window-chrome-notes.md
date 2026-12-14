@@ -36,7 +36,7 @@ Planning ticket 007, decision 10: the user took the recommended native title bar
 - **B, two rows.** Title row with name and controls, menu row below. Closest to today, most height.
 - **C, one row with a menu button.** One button opens all the menus. Quietest, hides the menus one click deeper.
 
-The full app design (`design-system/canvas/project/AppWindow.dc.html`) already has a custom title bar with Compile. Not read yet; check A against it.
+The full app design (`design-system/canvas/project/AppWindow.dc.html`) already has a custom title bar: 38px, name centred, a Binder toggle on the left, Search, Inspector toggle and Compile on the right. Option A matches its height and centred name, so those buttons can join the bar later.
 
 ## Draft answers to the other questions (not yet put to the grilling subagent)
 
@@ -64,3 +64,9 @@ Layout A, B or C is the user's pick. Everything else is settled:
 
 For 061: without OS decorations the bar takes 38px of the page, so fixed window sizes (About is 360x330) must grow by the bar height.
 For 062: theme, zoom, Empty Trash and the other `rust:` menu items need a command the page can call.
+
+## Boards published (2026-12-13)
+
+Private artifact: https://claude.ai/artifact/3Te3v2pU3kFdDwbKMnkLvm (slug `13ea72c8-1deb-4133-96c5-f99848101a62`, version `1797215910-d7e4`).
+
+Rendered offscreen in headless Electron and looked at, light and dark: popups, the B menu row and the app CSS are all correct. One change after looking: the start-window boards now show the menu closed, and a separate board shows File open with the greyed items. Waiting for the user to pick A, B or C.

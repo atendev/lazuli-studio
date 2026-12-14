@@ -36,20 +36,17 @@ Title bar with menu closed and open, the start window, About, Keyboard Shortcuts
 
 ## Handoff
 
-Branch `t3/custom-window-chrome-design-2`, at the commit that adds this section. No audit round has run. Commits carry no Co-Authored-By line.
+Branch `t3/custom-window-chrome-design-3`, at the commit that adds this section. No audit round has run. Commits carry no Co-Authored-By line.
 
 **Done**
 - The window probe is complete on Wayland and X11. Drag, resize, snap and all three buttons work. An undecorated window has square corners, no shadow, and no visible edge over another light window.
 - One grilling round settled every question except the layout. The answers are in the notes file under "Grilling round 1".
 - The boards are built: options A, B and C, plus About, Keyboard Shortcuts and bar states, light row above dark row. `060-screens-gen.py`, run from the repo root, needs its output path kept as it is and writes `060-screens-mock.html`.
-
-**Not done: nobody has looked at the rendered boards, and they are not published.**
+- The boards were looked at in light and dark, fixed and published as a private artifact.
 
 **Left, in order**
-1. Look at the boards in both themes and fix what is wrong. Likely trouble: popup positions, the B menu row, app CSS leaking into the page. `html_preview` refuses a path and the file is 218 KB, so render it in a virtual desktop with a socket name of your own.
-2. Publish `060-screens-mock.html` as a private artifact (`publish_files`, title "Lazuli window chrome", icon `window`). The `pages` guide topic was read; the page meets it.
-3. Return QUESTIONS: the link, A, B or C, recommendation A.
-4. After the pick: `docs/v010-scope.md` (Window rows, menus, focus mode), `docs/needed-screens.md` (rows 24, 27, 28, 36), `design-system/open-questions.md` (Native title bar), `design-system/components.md` (Menu, title bar), `docs/adr/0004-*`, tickets 061 and 062. Then the council, the decision report, the timing close and `## Answer`.
+1. Get the user's pick of A, B or C. Boards: https://claude.ai/artifact/3Te3v2pU3kFdDwbKMnkLvm (recommendation A).
+2. After the pick: `docs/v010-scope.md` (Window rows, menus, focus mode), `docs/needed-screens.md` (rows 24, 27, 28, 36), `design-system/open-questions.md` (Native title bar), `design-system/components.md` (Menu, title bar), `docs/adr/0004-*`, tickets 061 and 062. Then the council, the decision report, the timing close and `## Answer`.
 
 **Read first**
 - `.plan/maps/alpha-build/assets/060-window-chrome-notes.md`
