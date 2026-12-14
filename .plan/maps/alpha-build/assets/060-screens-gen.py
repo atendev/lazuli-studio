@@ -41,13 +41,13 @@ def proj(o,op=None,ov='',**k): return W(bar(o,H,op,**k)+bodyp+ov)
 cm=item('File',sub=True)+item('Edit',sub=True)+item('View',sub=True,h=True)+item('Help',sub=True)
 sets=[
 ("Option A: one row (recommended)","Menus on the left, the Project name centred, window controls on the right. One 38px bar replaces two OS bars, and every menu stays one click away.",
- [fig("Menu closed",proj('A')),fig("File open, with Open Recent",proj('A','File',pop(fm(sub=True),7,37)+pop(rec,238,93,170))),fig("Start window, File open",win(760,440,bar('A','Lazuli','File')+bodys+pop(fm(d=True),7,37)))]),
+ [fig("Menu closed",proj('A')),fig("File open, with Open Recent",proj('A','File',pop(fm(sub=True),7,37)+pop(rec,238,93,170))),fig("Start window",win(760,440,bar('A','Lazuli')+bodys))]),
 ("Option B: two rows","The name and window controls get their own row, with the menus below. It is the closest to today's window and costs 30px more height.",
- [fig("Menu closed",proj('B')),fig("File open, with Open Recent",proj('B','File',pop(fm(sub=True),7,67)+pop(rec,238,123,170))),fig("Start window, File open",win(760,440,bar('B','Lazuli','File')+bodys+pop(fm(d=True),7,67)))]),
+ [fig("Menu closed",proj('B')),fig("File open, with Open Recent",proj('B','File',pop(fm(sub=True),7,67)+pop(rec,238,123,170))),fig("Start window",win(760,440,bar('B','Lazuli')+bodys))]),
 ("Option C: one menu button","One button opens all four menus. It is the quietest bar, and every menu is one click deeper.",
- [fig("Menu closed",proj('C')),fig("View open, with Theme",proj('C','View',pop(cm,7,37,150)+pop(vm,156,93)+pop(th,387,158,130))),fig("Start window, menu open",win(760,440,bar('C','Lazuli','File')+bodys+pop(item('File',sub=True,h=True)+item('Edit',sub=True)+item('View',sub=True)+item('Help',sub=True),7,37,150)+pop(fm(d=True),156,37)))]),
-("The same in every option","About and Keyboard Shortcuts have a title and a close button, and no menus. The last two boards show states of option A.",
- [fig("About",win(360,368,small('About Lazuli')+bodya)),fig("Keyboard Shortcuts",win(420,540,small('Keyboard Shortcuts')+bodyk)),fig("After pressing Alt: letters underlined",win(560,300,bar('A',H,'File',mn=True)+bodyp)),fig("Window not focused",win(560,300,bar('A',H)+bodyp,'blur')),fig("Pointer over Close",win(560,300,bar('A',H,hot=True)+bodyp))]),
+ [fig("Menu closed",proj('C')),fig("View open, with Theme",proj('C','View',pop(cm,7,37,150)+pop(vm,156,93)+pop(th,387,158,130))),fig("Start window",win(760,440,bar('C','Lazuli')+bodys))]),
+("The same in every option","About and Keyboard Shortcuts have a title and a close button, and no menus. The other boards show states of the bar, drawn with option A.",
+ [fig("About",win(360,368,small('About Lazuli')+bodya)),fig("Keyboard Shortcuts",win(420,540,small('Keyboard Shortcuts')+bodyk)),fig("After pressing Alt: letters underlined",win(560,300,bar('A',H,'File',mn=True)+bodyp)),fig("Window not focused",win(560,300,bar('A',H)+bodyp,'blur')),fig("Pointer over Close",win(560,300,bar('A',H,hot=True)+bodyp)),fig("Start window, File open: no Project, so three items are grey",win(560,330,bar('A','Lazuli','File')+bodys+pop(fm(d=True),7,37)))]),
 ]
 secs=''.join(f'<section><h2 class="sh">{a}</h2><p class="sp">{b}</p><h3 class="rh">Light</h3><div class="scroll t-light">{"".join(c)}</div><h3 class="rh">Dark</h3><div class="scroll t-dark">{"".join(c)}</div></section>' for a,b,c in sets)
 out=f'''<!DOCTYPE html>
