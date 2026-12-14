@@ -22,10 +22,10 @@ const key = (type: "keydown" | "keyup", name: string) =>
   send(new KeyboardEvent(type, { key: name }));
 const commit = (data: string) => send(new CompositionEvent("compositionend", { data }));
 
-/** The page events of a composition that starts, as logged in the real app, up to the insert. */
+/** The page events of a composition that starts, as logged in the real app, up to just before the insert. */
 function compose(data: string) {
   send(new CompositionEvent("compositionstart", { data: "" }));
-  send(new InputEvent("beforeinput", { inputType: "insertCompositionText", data }));
+  send(new CompositionEvent("compositionupdate", { data }));
 }
 
 function undoChord(data: string) {

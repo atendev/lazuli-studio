@@ -39,8 +39,9 @@ export function imeUndo(): Extension {
         this.starting = false;
         this.committed = event.data;
       },
-      beforeinput(event: InputEvent, view: EditorView) {
-        if (!this.starting || event.inputType !== "insertCompositionText") return;
+      // By `beforeinput` WebKit has picked where the composition goes, and a delete there leaves it unpainted.
+      compositionupdate(event: CompositionEvent, view: EditorView) {
+        if (!this.starting) return;
         this.starting = false;
         const text = event.data;
         if (!this.control || !text || text !== this.committed) return;
