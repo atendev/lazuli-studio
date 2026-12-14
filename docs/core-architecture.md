@@ -199,9 +199,9 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | `project_file_invalid { error }` | `project.json` was changed from outside to a newer `format` (`FormatTooNew`) or something unusable (`Damaged`); the open Project is untouched |
 | `flush_timed_out` | the window gave no `flush_done` within 10 s; the close or quit stopped, and the UI starts the Save failed path |
 
-The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project picked a folder; the UI asks for the name, then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
+The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project; the UI asks for the name, with `parentDir` as the starting location (the home folder, or a folder picked first when the OS names no home), then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
 
-The Rust side handles New Project, Open Project and Open Recent (native dialogs, then a window), Close Window, Quit, Theme, Zoom, Empty Trash (it asks, then calls the core) and About.
+The Rust side handles New Project (it sends the home folder to the UI, with no picker unless the OS names no home), Open Project and Open Recent (native dialogs, then a window), Close Window, Quit, Theme, Zoom, Empty Trash (it asks, then calls the core) and About.
 
 ## Core modules
 

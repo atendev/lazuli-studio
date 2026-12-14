@@ -78,6 +78,9 @@ impl WindowHost for Fake {
     fn pick_folder(&self, _: &str) -> Option<PathBuf> {
         None
     }
+    fn home_dir(&self) -> Option<PathBuf> {
+        None
+    }
     fn confirm(&self, _: &str, _: &str, _: &str) -> bool {
         false
     }

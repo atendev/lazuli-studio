@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, browser } from "@wdio/globals";
@@ -200,10 +201,20 @@ describe("the start window, the About page and a new Project in the built app", 
     await $("button=New project…").waitForExist({ timeout: 30_000 });
   });
 
+  it("New project… opens the dialog at the home folder, with no picker first", async () => {
+    await $("button=New project…").click();
+    const dialog = $('[role="dialog"]');
+    await dialog.waitForExist({ timeout: 10_000 });
+    const location = dialog.$('input[aria-labelledby="np-location"]');
+    assert.equal(await location.getValue(), homedir());
+    await dialog.$("button=Cancel").click();
+    await dialog.waitForExist({ reverse: true, timeout: 10_000 });
+  });
+
   it("a new Project opens the empty shell in the light and the dark theme", async () => {
     // The saved theme before the Project opens; the window must keep it.
     await setTheme("light");
-    // As in project.spec.ts, the picker's event stands in for the native folder dialog. The dialog,
+    // As in project.spec.ts, the menu item's event sets a test folder as the location. The dialog,
     // the name field and the create call are the real ones.
     await emitEvent("new-project-requested", { parentDir: projectsDir() });
     const dialog = $('[role="dialog"]');
