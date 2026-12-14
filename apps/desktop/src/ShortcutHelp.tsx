@@ -1,6 +1,5 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect } from "react";
 import { isMac, keyCaps, type ShortcutRow, shortcutGroups, spoken } from "./shortcutHelp";
+import { useCloseOnEscape } from "./TitleBar";
 
 const MAC = isMac();
 
@@ -24,13 +23,7 @@ function Keys({ row }: { row: ShortcutRow }) {
 
 /** The Keyboard Shortcuts window's content, shown at the `/shortcuts` route. Escape closes it. */
 export function ShortcutHelp() {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") void getCurrentWindow().close();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useCloseOnEscape();
 
   return (
     <main className="shortcuts">

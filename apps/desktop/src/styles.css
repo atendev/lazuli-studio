@@ -675,3 +675,85 @@ code {
   color: var(--lz-text-primary);
   font: 500 var(--lz-text-xs) / 1 var(--lz-font-ui);
 }
+
+.frame {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  --lz-bar-offset: var(--lz-titlebar-height);
+}
+.frame[data-edge="line"] {
+  border: 1px solid var(--lz-border-strong);
+  --lz-bar-offset: calc(var(--lz-titlebar-height) + 1px);
+}
+.frame-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.frame-body > * {
+  flex: 1;
+  min-height: 0;
+}
+.titlebar {
+  height: var(--lz-titlebar-height);
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  background: var(--lz-bg-canvas);
+  border-bottom: 1px solid var(--lz-border-subtle);
+  color: var(--lz-text-primary);
+  user-select: none;
+}
+.titlebar[data-controls="close"] {
+  grid-template-columns: minmax(42px, 1fr) minmax(0, auto) minmax(42px, 1fr);
+  background: var(--lz-bg-raised);
+}
+/* The in-app menus take this place. */
+.titlebar[data-controls="all"] .tb-menus {
+  min-width: 184px;
+}
+.tb-name {
+  padding: 0 var(--lz-space-4);
+  line-height: 37px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-controls {
+  display: flex;
+  justify-content: flex-end;
+}
+.titlebar .tb-controls button {
+  width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--lz-text-secondary);
+}
+.tb-controls button:hover {
+  background: var(--lz-bg-hover);
+}
+.tb-controls button.tb-close:hover {
+  background: var(--lz-danger);
+  color: var(--lz-text-on-danger);
+}
+.titlebar[data-unfocused] .tb-name,
+.titlebar[data-unfocused] button {
+  color: var(--lz-text-tertiary);
+}
+.frame:has([data-focus="on"]) {
+  border: 0;
+  --lz-bar-offset: 0px;
+}
+.frame:has([data-focus="on"]) > .titlebar {
+  display: none;
+}
+.frame .scrim {
+  top: var(--lz-bar-offset);
+}
