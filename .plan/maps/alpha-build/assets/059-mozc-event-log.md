@@ -60,3 +60,7 @@ The first try deleted the old copy in `beforeinput`. The saved file was right, b
 | IME off, `one two` | One word deleted | `one ` |
 
 Playwright's WebKit does not start on this machine (missing `libicu74` and `libxml2`), so the browser tests ran on Chromium only here.
+
+## WebKit and CodeMirror's event observers
+
+The first fix listened through CodeMirror's `eventObservers`. CI on WebKit failed it (run 49200314039): CodeMirror skips the first keydown within 100 ms of a `compositionend` there. In every browser it also skips key events while a composition has text, so the Control release after a reopen was missed. In the built app, `a` Enter, Ctrl+Backspace, Enter, `a` Enter saved `あ`, losing the first word. With listeners on the content element the rebuilt AppImage saves `ああ`, and the heading, bold and IME-off cases still save `## Title 日本語`, `a **b日本語** c` and `one `.
