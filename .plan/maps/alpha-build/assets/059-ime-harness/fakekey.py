@@ -3,7 +3,7 @@ import os, socket, struct, sys, time
 class Wl:
     def __init__(self):
         path = os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"])
-        if os.environ["WAYLAND_DISPLAY"] != "wl-059-reopen":
+        if os.environ["WAYLAND_DISPLAY"] != "wl-059-try":
             raise SystemExit("refusing: not the virtual session socket")
         self.s = socket.socket(socket.AF_UNIX)
         self.s.connect(path)
@@ -55,7 +55,7 @@ wl.sync()
 KEYS = dict(zip("qwertyuiop", range(16, 26)))
 KEYS.update(zip("asdfghjkl", range(30, 39)))
 KEYS.update(zip("zxcvbnm", range(44, 51)))
-KEYS.update({"space": 57, "enter": 28, "backspace": 14, "ctrl": 29, "shift": 42, "esc": 1, "tab": 15, "end": 107, "home": 102})
+KEYS.update({"space": 57, "enter": 28, "backspace": 14, "ctrl": 29, "shift": 42, "esc": 1, "tab": 15, "end": 107, "home": 102, "left": 105, "right": 106, "up": 103, "down": 108})
 
 def key(code, state):
     wl.send(fi, 10, struct.pack("=II", code, state))

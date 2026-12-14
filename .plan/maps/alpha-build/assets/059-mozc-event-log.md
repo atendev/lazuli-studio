@@ -46,3 +46,17 @@ WebKitGTK 2.54.2, `UIProcess/API/gtk/WebKitInputMethodContextImplGtk.cpp`, conne
 Forwarding the request from Rust is not enough. WebKit pushes surrounding text only when GTK asks, so fcitx holds the text from before the commit. Its byte count is then wrong (3 bytes, one kanji, seen in the built app after ASCII text), and with empty surrounding text it sends no delete at all. So the page removes the old copy (`apps/desktop/src/imeUndo.ts`).
 
 To open the app with a Document: click `325,183` (Chapter 1), then `click:900,500 ctrl+end enter`.
+
+## The fix in the built app (release binary, virtual KWin, fcitx5 with Mozc)
+
+The first try deleted the old copy in `beforeinput`. The saved file was right, but the reopened word was not painted until Enter: WebKit had already picked where the composition goes. The delete now happens in `compositionupdate`, which WebKit fires before it reads the selection.
+
+| Case | Screen after Ctrl+Backspace | Saved file |
+|---|---|---|
+| Empty Document, first word | Once. Backspace then gives `にほんご`, so it is an open composition. | Word once after Enter |
+| Second Ctrl+Backspace on the reopened word | `にほん`, not doubled | `にほん` |
+| End of a heading | Once | `## Title 日本語` |
+| Inside `**bold**` | Once | `a **b日本語** c` |
+| IME off, `one two` | One word deleted | `one ` |
+
+Playwright's WebKit does not start on this machine (missing `libicu74` and `libxml2`), so the browser tests ran on Chromium only here.
