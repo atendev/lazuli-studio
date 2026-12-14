@@ -40,14 +40,14 @@ W=lambda *a,**k: win(820,480,*a,**k)
 def proj(o,op=None,ov='',**k): return W(bar(o,H,op,**k)+bodyp+ov)
 cm=item('File',sub=True)+item('Edit',sub=True)+item('View',sub=True,h=True)+item('Help',sub=True)
 sets=[
-("Option A: one row (recommended)","Menus on the left, the Project name centred, window controls on the right. One 38px bar replaces two OS bars, and every menu stays one click away.",
+("Option A: one row (picked)","Menus on the left, the Project name centred, window controls on the right. One 38px bar replaces two OS bars, and every menu stays one click away.",
  [fig("Menu closed",proj('A')),fig("File open, with Open Recent",proj('A','File',pop(fm(sub=True),7,37)+pop(rec,238,93,170))),fig("Start window",win(760,440,bar('A','Lazuli')+bodys))]),
 ("Option B: two rows","The name and window controls get their own row, with the menus below. It is the closest to today's window and costs 30px more height.",
  [fig("Menu closed",proj('B')),fig("File open, with Open Recent",proj('B','File',pop(fm(sub=True),7,67)+pop(rec,238,123,170))),fig("Start window",win(760,440,bar('B','Lazuli')+bodys))]),
 ("Option C: one menu button","One button opens all four menus. It is the quietest bar, and every menu is one click deeper.",
  [fig("Menu closed",proj('C')),fig("View open, with Theme",proj('C','View',pop(cm,7,37,150)+pop(vm,156,93)+pop(th,387,158,130))),fig("Start window",win(760,440,bar('C','Lazuli')+bodys))]),
 ("The same in every option","About and Keyboard Shortcuts have a title and a close button, and no menus. The other boards show states of the bar, drawn with option A.",
- [fig("About",win(360,368,small('About Lazuli')+bodya)),fig("Keyboard Shortcuts",win(420,540,small('Keyboard Shortcuts')+bodyk)),fig("After pressing Alt: letters underlined",win(560,300,bar('A',H,'File',mn=True)+bodyp)),fig("Window not focused",win(560,300,bar('A',H)+bodyp,'blur')),fig("Pointer over Close",win(560,300,bar('A',H,hot=True)+bodyp)),fig("Start window, File open: no Project, so three items are grey",win(560,330,bar('A','Lazuli','File')+bodys+pop(fm(d=True),7,37)))]),
+ [fig("About",win(360,368,small('About Lazuli')+bodya)),fig("Keyboard Shortcuts",win(420,540,small('Keyboard Shortcuts')+bodyk)),fig("After pressing Alt: letters underlined",win(560,300,bar('A',H,'File',mn=True)+bodyp)),fig("Window not focused",win(560,300,bar('A',H)+bodyp,'blur')),fig("Empty Trash",win(560,300,bar('A',H)+bodyp+'<div class="scrim"><div class="dialog narrow"><h3>Empty the Trash?</h3><p class="body">The 4 items in the Trash of Moonlit Harbour move to your system trash, so you can still restore them there. Lazuli can\'t undo this.</p><div class="btns"><button class="btn secondary foc">Cancel</button><button class="btn danger">Empty Trash</button></div></div></div>','modal')),fig("Pointer over Close",win(560,300,bar('A',H,hot=True)+bodyp)),fig("Start window, File open: no Project, so three items are grey",win(560,330,bar('A','Lazuli','File')+bodys+pop(fm(d=True),7,37)))]),
 ]
 secs=''.join(f'<section><h2 class="sh">{a}</h2><p class="sp">{b}</p><h3 class="rh">Light</h3><div class="scroll t-light">{"".join(c)}</div><h3 class="rh">Dark</h3><div class="scroll t-dark">{"".join(c)}</div></section>' for a,b,c in sets)
 out=f'''<!DOCTYPE html>
@@ -60,7 +60,7 @@ out=f'''<!DOCTYPE html>
 .t-light{{{light}}}
 .t-dark{{{dark}}}
 *{{box-sizing:border-box}}body{{margin:0;padding:32px 24px 64px;background:var(--pg);color:var(--ink);font:400 16px/1.5 var(--lz-font-ui)}}
-h1,h2,h3,h4,p{{margin:0}}button{{font:inherit}}
+h1,h2,h3,h4,p{{margin:0}}button{{font:inherit;background:none}}
 header{{max-width:70ch}}header h1{{font:600 32px/1.1 var(--lz-font-ui);margin-bottom:12px}}header p+p{{margin-top:8px}}
 .sh{{font:600 22px/1.2 var(--lz-font-ui);margin-top:48px}}.sp{{max-width:70ch;color:var(--mut);margin-top:6px}}.rh{{font:600 14px var(--lz-font-ui);margin:20px 0 8px}}
 .scroll{{display:flex;align-items:flex-start;gap:24px;overflow-x:auto;padding:20px;border-radius:10px}}
@@ -79,9 +79,10 @@ figure{{margin:0;flex:none}}figcaption{{font:500 13px var(--lz-font-ui);color:va
 .pm{{position:absolute;z-index:9;background:var(--lz-bg-raised);border:1px solid var(--lz-border-default);border-radius:10px;box-shadow:var(--lz-shadow-md);padding:4px;color:var(--lz-text-primary)}}
 .pm hr{{border:0;border-top:1px solid var(--lz-border-subtle);margin:4px 0}}.mi{{height:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 8px;border-radius:4px;white-space:nowrap}}.mi.h,.mi:hover{{background:var(--lz-bg-hover)}}.mi.dis{{opacity:.45}}
 .mi kbd{{font:400 11px var(--lz-font-ui);color:var(--lz-text-tertiary);display:flex}}.ck{{display:inline-block;width:18px}}
+.w .scrim{{position:absolute;inset:38px 0 0}}.w.modal .mb{{opacity:.45}}.foc{{outline:2px solid var(--lz-accent);outline-offset:2px}}
 .w.blur .tb,.w.blur .nm{{color:var(--lz-text-tertiary)}}
 article{{padding:28px 32px;font:400 17px/1.65 var(--lz-font-manuscript)}}article h4{{font:600 24px/1.3 var(--lz-font-manuscript);margin-bottom:14px}}article p+p{{margin-top:.9em}}
 </style></head><body>
-<header><h1>Lazuli window chrome</h1><p>Pick a layout for Lazuli's own title bar and menus: A, B or C. Scroll each row sideways to see the menus and the start window.</p><p>Every option has square corners and a thin border. A test window without the OS title bar had no shadow and no rounded corners on KDE, and its edge vanished over another light window.</p><p>File and folder pickers stay native. Focus mode hides the whole bar. The Project and its text are sample content.</p></header>
+<header><h1>Lazuli window chrome</h1><p>Option A was picked on 2026-12-13. B and C stay here for the record. Scroll each row sideways to see the menus and the start window.</p><p>Every option has square corners and a thin border. A test window without the OS title bar had no shadow and no rounded corners on KDE, and its edge vanished over another light window.</p><p>File and folder pickers stay native. Focus mode hides the whole bar. The Project and its text are sample content.</p></header>
 {secs}</body></html>'''
 open('.plan/maps/alpha-build/assets/060-screens-mock.html','w').write(out)
