@@ -1,7 +1,7 @@
 ---
 type: task
 blocked_by: []
-assets: [059-mozc-event-log.md, 059-ime-harness]
+assets: [059-mozc-event-log.md, 059-ime-harness, 059-mozc-ctrl-backspace-doubles-text-report.md]
 claimed_by: wfm-alpha-build-master-1797214790
 claimed_at: 2026-12-14T02:19:50Z
 ---
@@ -29,23 +29,21 @@ Skills: `diagnosing-bugs`, then `tdd`.
 
 ## Done when
 
-- [ ] The cause is shown by an event log from the real app, not guessed.
-- [ ] After the steps above the text is never doubled, in plain text, bold and a heading, checked by the user in the built AppImage.
-- [ ] Ctrl+Backspace with the IME off still deletes one word.
-- [ ] A test covers the editor side where a tool can reach it, and `docs/release-checklist.md` has a row for the key.
+- [x] The cause is shown by an event log from the real app, not guessed.
+- [x] After the steps above the text is never doubled, in plain text, bold and a heading, checked by the user in the built AppImage.
+- [x] Ctrl+Backspace with the IME off still deletes one word.
+- [x] A test covers the editor side where a tool can reach it, and `docs/release-checklist.md` has a row for the key.
 
-## Handoff
+## Answer
 
-Branch `t3/mozc-ctrl-backspace-reopen-word-2`, pushed; SHA is the head `plan:` commit on top of `599975c`. User chose B; do not ask again.
+WebKitGTK 2.54.2 never connects GTK's `delete-surrounding` signal, so Mozc's request to delete the committed word is dropped and the reopened composition shows it a second time ([event log](../assets/059-mozc-event-log.md)). The user chose that the word turns back into an open composition, as in Kate.
 
-Done: fix in `apps/desktop/src/imeUndo.ts` (own DOM listeners, delete on `compositionupdate`), checklist row 7a, event log. Checked in the built AppImage with real Mozc: plain, heading, bold, repeated word, IME off all right. Chromium 8/8 (all 530 passed before the rewrite), tsc and biome clean. AppImage: `target/release/bundle/appimage/Lazuli_0.1.0_amd64.AppImage` in worktree `t3-dfe1bf50-9475036a137868e1`.
+`apps/desktop/src/imeUndo.ts` removes the old copy in `compositionupdate`, only while Control is down, when the composition is exactly the last committed text and that text sits right before the caret. It listens on the content element because CodeMirror skips key events during a composition. Checklist row 7a covers the key.
 
-Council: 2 rounds used. Round 2: claude DISAPPROVE 6, one blocking: test "sees Control released while the reopened word is composing" passes on old code too (keyup arrives outside a composition). Gemini round 1 APPROVE 8; round 2 cancelled unanswered.
+Excluded: forwarding the delete request from Rust (WebKit's surrounding text is stale, so fcitx sends a wrong byte count), deleting in `beforeinput` (the reopened word is not painted), and CodeMirror event observers (the Control release is missed and a word is lost).
 
-Left:
-1. Fix that test or delete it and rebut with the in-app run (`a` Enter, Ctrl+Backspace, Enter, `a` Enter: old code saved `あ`, new saves `ああ`). Setting `view.composing` by a synthetic DOM edit did not work in two tries.
-2. Council round 3, decision report `assets/059-mozc-ctrl-backspace-doubles-text-report.md`, PR to `wayfinder/alpha-build-master` with `[skip ci]`, then QUESTIONS to the user for the AppImage check, then record resolution and timing.
+The user passed all four steps in the built AppImage on 2026-12-13: plain text, a heading and bold show the word once, and with the IME off Ctrl+Backspace deletes one word. Audit: APPROVE in round 3 ([report](../assets/059-mozc-ctrl-backspace-doubles-text-report.md)). Browser tests pass on Chromium (531); WebKit runs on CI.
 
-WebKit unit tests cannot run here. Running Playwright WebKit with downloaded libraries was denied by the permission classifier; do not retry. CI (master) covers it.
+Known limit: where the IME's delete does work, the same word typed twice could lose both copies on Ctrl+Backspace.
 
-Read first: `imeUndo.ts`, `imeUndo.test.ts`, the event log asset. Harness: `assets/059-ime-harness/` (socket `wl-059-try`).
+Timing: wall 1h08m, active 43m, user 18m, wait 3m, blocked 0s | setup 20m, implement 21m, audit 3m (3 rounds), gate 18m | tools 183 (6 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 150k | cost $6.52 sonnet-5-5 + $0.02 haiku-5-5
