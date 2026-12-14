@@ -45,3 +45,22 @@ The full app design (`design-system/canvas/project/AppWindow.dc.html`) already h
 - macOS later: native menu bar and traffic lights. Windows later: same bar as Linux.
 - Keyboard: Alt or F10 focuses the menus, Alt+letter opens one, arrows move, Escape closes and returns focus to the editor.
 - Focus mode hides the whole bar.
+
+## Grilling round 1 (sonnet, 2026-12-13): settled, these replace the draft answers
+
+Layout A, B or C is the user's pick. Everything else is settled:
+
+1. Project and start windows: menus plus minimise, maximise, close. About and Keyboard Shortcuts: title and close only, and Escape closes both (About does not do that today).
+2. File and folder pickers stay native.
+3. Empty Trash moves to the in-app `Modal`. It names the Project and the item count, and focus starts on Cancel.
+4. Square corners and a 1px `--lz-border-strong` border drawn by the page. It stays when the window is tiled or snapped, and goes when maximised or fullscreen. The transparent-window route was turned down as untested.
+5. Minimise, maximise, close, on the right, on every Linux desktop and Windows. Following the desktop's own button layout could come later.
+6. Right-click on the bar does nothing. Only the bar suppresses the webview menu; the editor keeps its own.
+7. Alt alone or F10 focuses the first menu. Alt counts only if no other key was pressed before release. Alt+F/E/V/H opens a menu. Left and Right change menu, Up and Down change item, Home and End, Enter runs, Right opens a submenu, Escape closes one level, then returns focus to where it was. Underlines show only after Alt. ARIA roles `menubar`, `menu`, `menuitem` (`menuitemradio` for Theme) with `aria-expanded` are required.
+8. Focus mode hides the whole bar; Alt and F10 do nothing there. On leaving, the bar returns and focus goes back to the editor.
+9. macOS later: native menu bar and traffic lights. Windows later: same bar as Linux.
+10. An unfocused window dims the bar text and controls to `--lz-text-tertiary`.
+11. A long Project name is cut with an ellipsis; the tooltip and the OS window title carry the full name. The window has a minimum width, so controls and a drag area always fit.
+
+For 061: without OS decorations the bar takes 38px of the page, so fixed window sizes (About is 360x330) must grow by the bar height.
+For 062: theme, zoom, Empty Trash and the other `rust:` menu items need a command the page can call.

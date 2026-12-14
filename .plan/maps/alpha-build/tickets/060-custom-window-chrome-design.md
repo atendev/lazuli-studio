@@ -36,20 +36,22 @@ Title bar with menu closed and open, the start window, About, Keyboard Shortcuts
 
 ## Handoff
 
-Branch `t3/custom-window-chrome-design`, at the commit that adds this section. No audit round has run and no grilling subagent was started.
+Branch `t3/custom-window-chrome-design-2`, at the commit that adds this section. No audit round has run. Commits carry no Co-Authored-By line.
 
 **Done**
-- The undecorated-window probe ran on Wayland and X11 in a virtual KWin. Results, gaps, design options and draft answers are in the notes file below.
+- The window probe is complete on Wayland and X11. Drag, resize, snap and all three buttons work. An undecorated window has square corners, no shadow, and no visible edge over another light window.
+- One grilling round settled every question except the layout. The answers are in the notes file under "Grilling round 1".
+- The boards are built: options A, B and C, plus About, Keyboard Shortcuts and bar states, light row above dark row. `060-screens-gen.py`, run from the repo root, needs its output path kept as it is and writes `060-screens-mock.html`.
+
+**Not done: nobody has looked at the rendered boards, and they are not published.**
 
 **Left, in order**
-1. Optional probe gaps: edge resize on X11, the three window buttons, and a look at corners and shadow. Use a unique socket name (`wl-chrome060`); another agent was using `wl-agent`. `run.sh` and `task.sh` point at a scratchpad that may be gone, so fix the paths.
-2. Run the grilling subagent (`sonnet`) on the draft answers.
-3. Build the boards as `assets/060-screens-mock.html`: title bar with the menu closed and open, start window, About, Keyboard Shortcuts, for options A, B and C. Light row on top, dark row below. Use `tokens.css` and the real `styles.css` classes.
-4. Publish them as a private artifact and return QUESTIONS with the link, the options and the recommendation.
-5. After the user picks: `docs/v010-scope.md`, `docs/needed-screens.md`, `design-system/open-questions.md`, `design-system/components.md` (macOS menu line), an ADR `docs/adr/0004-*`, tickets 061 and 062, then the council, the decision report, the timing close and `## Answer`.
+1. Look at the boards in both themes and fix what is wrong. Likely trouble: popup positions, the B menu row, app CSS leaking into the page. `html_preview` refuses a path and the file is 218 KB, so render it in a virtual desktop with a socket name of your own.
+2. Publish `060-screens-mock.html` as a private artifact (`publish_files`, title "Lazuli window chrome", icon `window`). The `pages` guide topic was read; the page meets it.
+3. Return QUESTIONS: the link, A, B or C, recommendation A.
+4. After the pick: `docs/v010-scope.md` (Window rows, menus, focus mode), `docs/needed-screens.md` (rows 24, 27, 28, 36), `design-system/open-questions.md` (Native title bar), `design-system/components.md` (Menu, title bar), `docs/adr/0004-*`, tickets 061 and 062. Then the council, the decision report, the timing close and `## Answer`.
 
 **Read first**
 - `.plan/maps/alpha-build/assets/060-window-chrome-notes.md`
-- `design-system/components.md` (Menu, Dialog), `design-system/tokens.css`
-- `apps/desktop/src/styles.css`, `StartScreen.tsx`, `About.tsx`, `ShortcutHelp.tsx`
+- `.plan/maps/alpha-build/assets/060-screens-gen.py`
 - `docs/v010-scope.md`, Window section
