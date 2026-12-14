@@ -69,4 +69,7 @@ For 062: theme, zoom, Empty Trash and the other `rust:` menu items need a comman
 
 Private artifact: https://claude.ai/artifact/3Te3v2pU3kFdDwbKMnkLvm (slug `13ea72c8-1deb-4133-96c5-f99848101a62`, version `1797215910-d7e4`).
 
-Rendered offscreen in headless Electron and looked at, light and dark: popups, the B menu row and the app CSS are all correct. One change after looking: the start-window boards now show the menu closed, and a separate board shows File open with the greyed items. Waiting for the user to pick A, B or C.
+Rendered offscreen in headless Electron and looked at, light and dark: popups, the B menu row and the app CSS are all correct. One change after looking: the start-window boards now show the menu closed, and a separate board shows File open with the greyed items. 
+**The user picked option A on 2026-12-13.** They saw the settled list with the question and raised no objection.
+
+Settled after the pick, in auto mode, because the docs needed an answer: with a dialog open the scrim starts below the bar, the window still moves and closes, and the menus are dimmed. Project and start windows get a 480x320 minimum. Rendered at 480px with a 59-character name, the menus, controls and a cut name all fit. An Empty Trash dialog board was added, because the 016 board showed the native one. The user has not seen that board yet.
