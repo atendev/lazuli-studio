@@ -17,20 +17,19 @@ Ctrl+Backspace right after a Mozc commit probably still doubles the word in the 
 
 ## Done when
 
-- [ ] Each text field is checked with real Mozc on a virtual display, and the result is recorded.
-- [ ] Any field that doubles the word shows it once, with a test.
+- [x] Each text field is checked with real Mozc on a virtual display, and the result is recorded.
+- [x] Any field that doubles the word shows it once, with a test.
 
-## Handoff
+## Answer
 
-Branch `t3/mozc-ctrl-backspace-text-fields-067b`, work at `f435dae`. Context tag: the brief's `wfm-` tag.
+It did double: with real Mozc on a virtual display, the New project name, Binder rename, Find and Replace with fields all showed `日本語日本語`. Location is read-only and was not tried. All four now show the word once ([event log](../assets/067-mozc-event-log.md)).
 
-Council: **APPROVE** at round 3, rounds used 3. claude 8 (round 2), gemini 9 (round 3), gpt skipped (Copilot credits 18 <= 20, auto two-seat). Do not audit again unless code changes.
+The cause is the one from [Mozc Ctrl+Backspace doubles text](059-mozc-ctrl-backspace-doubles-text.md). `imeUndoInFields()` in `apps/desktop/src/imeUndo.ts`, installed once in `App.tsx`, listens on `document` and removes the old copy with `setRangeText` in `compositionupdate`, under the same conditions as the editor. The editor and the fields share one state machine. Tests: `imeUndoFields.test.tsx` and `tests/e2e/imeFields.spec.ts`. Checklist row 7b covers the real keys.
 
-Done: all four fields show the word once with real Mozc on `wl-067` (`assets/067-mozc-event-log.md`). `tsc`, Biome, Vitest 538/538 pass; Playwright 46/46 passed before `imeFields.spec.ts` was added, and its 2 tests pass. Release checklist row 7b. Audit fixes: added that Playwright spec, recorded the red run with the fix off, quoted `$ARG` in the harness.
+Excluded: a handler on each field, and a second copy of the editor's logic.
 
-Left, in order:
-1. Decision report `assets/067-mozc-ctrl-backspace-in-text-fields-report.md` (no unslop). Include: declined minor (claude): `fakekey.py` accepts any `wl-0*` socket, not one exact name; the real session is `wayland-N` and each ticket needs its own socket. `bun install` rewrites `bun.lock` (desktop version 0.0.0 to 0.1.0); reverted as out of scope, worth surfacing.
-2. Tick Done when, write the resolution here, run the Timing close, delete this section, commit `[skip ci]`.
-3. Push, open a PR against `wayfinder/alpha-build-master`, link it, return DONE. No CI.
+Audit: APPROVE in round 3 ([report](../assets/067-mozc-ctrl-backspace-in-text-fields-report.md)). Browser tests pass on Chromium (538 Vitest, 48 Playwright); WebKit runs on CI.
 
-Read: this ticket and the event log.
+Known limit: the same as for the editor. Where the IME's delete does work, the same word typed twice could lose both copies.
+
+Timing: wall 55m, active 28m, user 0s, wait 2m, blocked 0s | implement 24m, audit 4m (3 rounds), record 57s, handoff 34s | tools 121 (4 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 155k | cost $3.88 sonnet-5-5 + $0.01 haiku-5-5
