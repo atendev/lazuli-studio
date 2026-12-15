@@ -347,7 +347,9 @@ test("Empty Trash from the Trash header opens the in-app dialog, and Cancel chan
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
   const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
   await expect.element(dialog).toBeVisible();
-  await expect.poll(() => dialog.element().textContent).toContain("1 item in the Trash of “My Novel”");
+  await expect
+    .poll(() => dialog.element().textContent)
+    .toContain("1 item in the Trash of “My Novel”");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect.element(dialog).not.toBeInTheDocument();
@@ -389,7 +391,12 @@ test("the menu's New Document goes after the selected Document, and New Folder i
   await row("A").click();
   await chosen("new_document");
   await vi.waitFor(() =>
-    expect(fake.commands.itemCreate).toHaveBeenCalledWith({ section: "manuscript" }, 2, "document", null),
+    expect(fake.commands.itemCreate).toHaveBeenCalledWith(
+      { section: "manuscript" },
+      2,
+      "document",
+      null,
+    ),
   );
   await row("F").click();
   await chosen("new_folder");
@@ -400,18 +407,24 @@ test("the menu's New Document goes after the selected Document, and New Folder i
 
 test("the menu's New Document with nothing selected goes to the end of the Manuscript", async () => {
   fake.commands.itemCreate.mockResolvedValue(doc("n", "N"));
-  await render(
-    <ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />,
-  );
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await chosen("new_document");
   await vi.waitFor(() =>
-    expect(fake.commands.itemCreate).toHaveBeenCalledWith({ section: "manuscript" }, null, "document", null),
+    expect(fake.commands.itemCreate).toHaveBeenCalledWith(
+      { section: "manuscript" },
+      null,
+      "document",
+      null,
+    ),
   );
 });
 
 test("the menu's Move to Trash trashes the selection, and does nothing for an item already in the Trash", async () => {
   await render(
-    <ProjectWindow view={project(tree([doc("a", "A")], [], [doc("t", "Gone")]))} binderHidden={false} />,
+    <ProjectWindow
+      view={project(tree([doc("a", "A")], [], [doc("t", "Gone")]))}
+      binderHidden={false}
+    />,
   );
   await row("A").click();
   await chosen("move_to_trash");
@@ -424,9 +437,7 @@ test("the menu's Move to Trash trashes the selection, and does nothing for an it
 });
 
 test("the menu's Rename opens the name field on the selection", async () => {
-  await render(
-    <ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />,
-  );
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await row("A").click();
   await chosen("rename");
   await expect.element(page.getByRole("textbox")).toBeVisible();
@@ -436,11 +447,16 @@ test("the menu's Rename opens the name field on the selection", async () => {
 
 test("the menu's Empty Trash opens the same dialog, with the Project name and Cancel focused", async () => {
   await render(
-    <ProjectWindow view={project(tree([], [], [doc("t", "Gone"), doc("u", "Also")]))} binderHidden={false} />,
+    <ProjectWindow
+      view={project(tree([], [], [doc("t", "Gone"), doc("u", "Also")]))}
+      binderHidden={false}
+    />,
   );
   await chosen("empty_trash");
   const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
-  await expect.poll(() => dialog.element().textContent).toContain("2 items in the Trash of “My Novel”");
+  await expect
+    .poll(() => dialog.element().textContent)
+    .toContain("2 items in the Trash of “My Novel”");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   await expect.element(dialog).not.toBeInTheDocument();
