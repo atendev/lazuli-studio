@@ -405,3 +405,20 @@ test("in focus mode Alt, Alt+F and F10 do nothing", async () => {
   await expect.element(top("File")).not.toHaveFocus();
   await expect.element(menuOf("File")).not.toBeInTheDocument();
 });
+
+test("ArrowUp after a mouse open goes to the last item", async () => {
+  await setup();
+  await top("File").click();
+  await press("ArrowUp");
+  await expect.element(page.getByRole("menuitem", { name: /^Quit/ })).toHaveFocus();
+});
+
+test("a click opens a submenu even after the keyboard moved through the menu", async () => {
+  await setup();
+  await press("F10");
+  await press("ArrowRight");
+  await press("ArrowRight");
+  await press("ArrowDown");
+  await page.getByRole("menuitem", { name: "Theme" }).click();
+  await expect.element(page.getByRole("menuitemradio", { name: "Light" })).toBeVisible();
+});
