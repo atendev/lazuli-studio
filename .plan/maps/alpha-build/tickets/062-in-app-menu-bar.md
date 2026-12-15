@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["061"]
 assets: []
+claimed_by: wfm-alpha-build-master-1797324015
+claimed_at: 2026-12-15T14:23:43Z
 ---
 
 ## Question
@@ -44,4 +46,3 @@ Skills: `blast-radius`, `tdd`.
 - [ ] macOS still builds the native menu from the same table.
 - [ ] The "Handled by" column in `docs/v010-scope.md`, `docs/core-architecture.md`, `docs/release-checklist.md` and the built-app specs match the new menus, and CI passes.
 
-Last child thread: thread:delegated-task:command%3Amcp%3Ae8b66b01-a227-42fe-b253-a1516e00e88d%3Adelegate-task%3A9987bd34-42db-44cb-a11a-14c1e3e44d1c | branch t3/in-app-menu-bar-auto-mode-5 | needs a split: 4 handoffs; build done and gates green at 4c6fea9, council round 2, report, PR and close remain
