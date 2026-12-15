@@ -80,6 +80,16 @@ test("Esc leaves focus mode and restores the window", async () => {
   expect(fake.commands.focusModeSet).toHaveBeenCalledTimes(2);
 });
 
+test("leaving puts the focus back in the editor, even when it was elsewhere", async () => {
+  await open();
+  await enter();
+  (document.activeElement as HTMLElement | null)?.blur();
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(false));
+  await expect.element(binder()).toBeVisible();
+  await vi.waitFor(() => expect(editor().element().contains(document.activeElement)).toBe(true));
+});
+
 test("the menu action also leaves, and Esc outside focus mode does nothing", async () => {
   await open();
   await userEvent.keyboard("{Escape}");

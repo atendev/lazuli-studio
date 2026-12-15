@@ -194,6 +194,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   const focus = useFocusMode(
     () => controller.focus(),
     (error) => hold.current.onFailure?.(error),
+    () => controller.focus(),
   );
 
   const binderRef = useRef<BinderHandle>(null);
