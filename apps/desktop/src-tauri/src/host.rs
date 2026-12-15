@@ -3,7 +3,7 @@
 use crate::dto::{
     BinderDto, CoreErrorDto, LabelDto, MenuActionDto, OpenFailureDto, StatusDto, ThemeDto,
 };
-use crate::menu::MenuState;
+use crate::menu::{MenuState, Native};
 use crate::native_menu::MenuHandles;
 use crate::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
 use crate::window_chrome::{chrome, Kind, ABOUT, OWN_CHROME, SHORTCUTS};
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::DialogExt;
 use tauri_specta::Event as _;
 
 /// After any reconcile or binder action; the whole tree. Sent to the window that holds the Project.
@@ -155,11 +155,26 @@ fn watch_page(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
 #[cfg(not(target_os = "linux"))]
 fn watch_page(_app: &tauri::AppHandle, _window: &tauri::WebviewWindow) {}
 
-fn hide_menu_strip(window: &tauri::WebviewWindow) {
-    if let Err(err) = window.hide_menu() {
-        eprintln!("could not hide the menu of {}: {err}", window.label());
+/// Runs the webview's own Cut, Copy or Paste on whatever has focus, the same code the native menu ran.
+#[cfg(target_os = "linux")]
+fn edit_page(window: &tauri::WebviewWindow, kind: Native) {
+    let command = match kind {
+        Native::Cut => "Cut",
+        Native::Copy => "Copy",
+        Native::Paste => "Paste",
+    };
+    let result = window.with_webview(move |webview| {
+        use webkit2gtk::WebViewExt;
+        webview.inner().execute_editing_command(command);
+    });
+    if let Err(err) = result {
+        eprintln!("could not run {command} in the webview: {err}");
     }
 }
+
+/// Windows has no native menu to lose yet; its clipboard items arrive with the Windows build.
+#[cfg(not(target_os = "linux"))]
+fn edit_page(_window: &tauri::WebviewWindow, _kind: Native) {}
 
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
@@ -223,17 +238,10 @@ impl WindowHost for TauriHost {
         self.app.path().home_dir().ok()
     }
 
-    fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool {
-        self.app
-            .dialog()
-            .message(message)
-            .title(title)
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                ok_label.to_string(),
-                "Cancel".to_string(),
-            ))
-            .blocking_show()
+    fn edit(&self, label: &str, kind: Native) {
+        if let Some(window) = self.app.get_webview_window(label) {
+            edit_page(&window, kind);
+        }
     }
 
     fn allow_project_assets(&self, root: &std::path::Path) {
@@ -285,9 +293,8 @@ impl WindowHost for TauriHost {
             .minimizable(false)
             .maximizable(false)
             .build();
-        match built {
-            Ok(window) => hide_menu_strip(&window),
-            Err(err) => eprintln!("could not open the About window: {err}"),
+        if let Err(err) = built {
+            eprintln!("could not open the About window: {err}");
         }
     }
 
@@ -308,9 +315,8 @@ impl WindowHost for TauriHost {
                 .maximizable(false)
                 .minimizable(false)
                 .build();
-        match built {
-            Ok(window) => hide_menu_strip(&window),
-            Err(err) => eprintln!("could not open the Keyboard Shortcuts window: {err}"),
+        if let Err(err) = built {
+            eprintln!("could not open the Keyboard Shortcuts window: {err}");
         }
     }
 

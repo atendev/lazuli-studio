@@ -25,11 +25,6 @@ impl Kind {
             _ => Kind::Main,
         }
     }
-
-    /// Whether the window shows the menu strip, where the platform draws one inside windows.
-    pub fn menu_strip(self) -> bool {
-        self == Kind::Main
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,14 +75,6 @@ mod tests {
         );
         assert_eq!(chrome(Kind::Shortcuts, false).min_size, Some((360, 320)));
         assert_eq!(chrome(Kind::Main, false).min_size, None);
-    }
-
-    #[test]
-    fn only_project_and_start_windows_show_the_menu_strip() {
-        assert!(Kind::of("main").menu_strip());
-        assert!(Kind::of("project-2").menu_strip());
-        assert!(!Kind::of(ABOUT).menu_strip());
-        assert!(!Kind::of(SHORTCUTS).menu_strip());
     }
 
     /// Tauri applies a deny to every window, so a deny meant for one window turns the command off

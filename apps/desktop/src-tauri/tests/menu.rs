@@ -8,7 +8,7 @@ use lazuli_core::Event;
 use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenFailureDto, ParentDto, SectionDto, ThemeDto,
 };
-use lazuli_desktop_lib::menu::{self, Handler, MenuState, Row};
+use lazuli_desktop_lib::menu::{self, Handler, MenuState, Native, Row};
 use lazuli_desktop_lib::shell::{FlushBoard, Outbox, Shell, ShellEvent, Target, WindowHost};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -25,9 +25,9 @@ struct Fake {
     states: Mutex<Vec<MenuState>>,
     folder: Mutex<Option<PathBuf>>,
     home: Mutex<Option<PathBuf>>,
-    answer: Mutex<bool>,
-    asked: Mutex<Vec<String>>,
     shortcut_windows: Mutex<u32>,
+    about_windows: Mutex<u32>,
+    edits: Mutex<Vec<(String, Native)>>,
 }
 
 impl WindowHost for Fake {
@@ -46,9 +46,11 @@ impl WindowHost for Fake {
     fn home_dir(&self) -> Option<PathBuf> {
         self.home.lock().unwrap().clone()
     }
-    fn confirm(&self, _: &str, message: &str, _: &str) -> bool {
-        self.asked.lock().unwrap().push(message.into());
-        *self.answer.lock().unwrap()
+    fn edit(&self, label: &str, kind: Native) {
+        self.edits.lock().unwrap().push((label.into(), kind));
+    }
+    fn show_about(&self) {
+        *self.about_windows.lock().unwrap() += 1;
     }
     fn show_shortcuts(&self) {
         *self.shortcut_windows.lock().unwrap() += 1;
@@ -254,6 +256,7 @@ fn the_ui_actions_in_the_table_are_the_ones_the_core_defines() {
         "replace",
         "rename",
         "move_to_trash",
+        "empty_trash",
         "new_document",
         "new_folder",
         "focus_mode",
@@ -327,7 +330,6 @@ fn items_that_need_a_project_are_disabled_on_the_start_screen() {
     r.shell.menu_invoke("save");
     r.shell.menu_invoke("empty_trash");
     assert!(r.fake.events().is_empty());
-    assert!(r.fake.asked.lock().unwrap().is_empty());
 }
 
 #[test]
@@ -461,40 +463,145 @@ fn project_with_trashed_item(r: &Rig) -> usize {
 }
 
 #[test]
-fn empty_trash_asks_first_and_cancel_changes_nothing() {
+fn empty_trash_goes_to_the_page_which_asks_in_its_own_dialog() {
     let r = rig();
     assert_eq!(project_with_trashed_item(&r), 1);
-    *r.fake.answer.lock().unwrap() = false;
     r.shell.menu_invoke("empty_trash");
+    // Nothing is emptied until the page confirms and calls `trash_empty`.
+    assert_eq!(r.shell.binder_get("project-1").unwrap().trash.len(), 1);
     assert_eq!(
-        *r.fake.asked.lock().unwrap(),
-        ["The files move to your system trash, so you can still restore them there. Lazuli can't undo this."]
+        r.fake.menu_events(),
+        vec![(Target::Window("project-1".into()), MenuAction::EmptyTrash)]
     );
-    assert_eq!(r.shell.binder_get("project-1").unwrap().trash.len(), 1);
-    assert!(r.fake.shell_events().is_empty());
 }
 
 #[test]
-fn empty_trash_calls_the_core_only_after_the_writer_confirms() {
+fn trash_empty_empties_without_asking() {
     let r = rig();
     project_with_trashed_item(&r);
-    *r.fake.answer.lock().unwrap() = true;
-    r.shell.menu_invoke("empty_trash");
-    assert_eq!(r.fake.asked.lock().unwrap().len(), 1);
+    assert_eq!(r.shell.trash_empty("project-1").unwrap(), 1);
     assert!(r.shell.binder_get("project-1").unwrap().trash.is_empty());
 }
 
+// ---- the in-app menu -----------------------------------------------------------------------------
+
 #[test]
-fn empty_trash_ask_from_the_binder_empties_only_when_confirmed() {
+fn the_page_table_has_every_row_of_the_model() {
+    use lazuli_desktop_lib::dto::MenuRowDto;
+    let table = menu::table();
+    assert_eq!(
+        table.iter().map(|m| m.label.as_str()).collect::<Vec<_>>(),
+        ["File", "Edit", "View", "Help"]
+    );
+    let mut ids = Vec::new();
+    for top in &table {
+        for row in &top.rows {
+            match row {
+                MenuRowDto::Item { item } => ids.push(item.id.clone()),
+                MenuRowDto::Theme { items, .. } => ids.extend(items.iter().map(|i| i.id.clone())),
+                MenuRowDto::Separator | MenuRowDto::Recent { .. } => {}
+            }
+        }
+    }
+    let model: Vec<String> = menu::items().map(|i| i.id.to_string()).collect();
+    assert_eq!(ids, model);
+}
+
+#[test]
+fn the_clipboard_items_are_flagged_so_the_page_leaves_their_keys_to_the_webview() {
+    use lazuli_desktop_lib::dto::MenuRowDto;
+    let native: Vec<String> = menu::table()
+        .iter()
+        .flat_map(|m| m.rows.iter())
+        .filter_map(|row| match row {
+            MenuRowDto::Item { item } if item.native => Some(item.id.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(native, ["cut", "copy", "paste"]);
+}
+
+#[test]
+fn an_item_runs_in_the_window_that_used_it_not_the_focused_one() {
     let r = rig();
-    project_with_trashed_item(&r);
-    *r.fake.answer.lock().unwrap() = false;
-    assert_eq!(r.shell.trash_empty_ask("project-1").unwrap(), None);
-    assert_eq!(r.shell.binder_get("project-1").unwrap().trash.len(), 1);
-    *r.fake.answer.lock().unwrap() = true;
-    assert_eq!(r.shell.trash_empty_ask("project-1").unwrap(), Some(1));
-    assert!(r.shell.binder_get("project-1").unwrap().trash.is_empty());
-    assert_eq!(r.fake.asked.lock().unwrap().len(), 2);
+    let a = make_project(r.work.path(), "A");
+    let b = make_project(r.work.path(), "B");
+    r.shell.launch(Some(a));
+    r.shell.project_open("project-1", &b).unwrap();
+    r.shell.window_focused("project-2");
+    r.shell.menu_invoke_in("project-1", "save");
+    assert_eq!(
+        r.fake.menu_events(),
+        vec![(Target::Window("project-1".into()), MenuAction::Save)]
+    );
+}
+
+#[test]
+fn an_item_that_needs_a_project_does_nothing_in_the_start_window() {
+    let r = rig();
+    r.shell.launch(None);
+    r.shell.menu_invoke_in("main", "save");
+    assert!(r.fake.events().is_empty());
+    assert!(!r.shell.menu_state_for("main").has_project);
+}
+
+#[test]
+fn the_state_follows_the_window_it_is_asked_for() {
+    let r = rig();
+    let a = make_project(r.work.path(), "A");
+    r.shell.launch(Some(a));
+    assert!(r.shell.menu_state_for("project-1").has_project);
+    assert!(!r.shell.menu_state_for("no-such-window").has_project);
+}
+
+#[test]
+fn every_item_in_the_table_does_something_in_a_project_window() {
+    let r = rig();
+    let book = make_project(r.work.path(), "Book");
+    *r.fake.home.lock().unwrap() = Some(r.work.path().to_path_buf());
+    r.shell.launch(Some(book));
+    for item in menu::items() {
+        if matches!(item.id, "quit" | "close_window") {
+            continue;
+        }
+        let before = (
+            r.fake.events().len(),
+            r.fake.shell_events().len(),
+            *r.fake.about_windows.lock().unwrap(),
+            *r.fake.shortcut_windows.lock().unwrap(),
+            r.fake.edits.lock().unwrap().len(),
+        );
+        r.shell.menu_invoke_in("project-1", item.id);
+        let after = (
+            r.fake.events().len(),
+            r.fake.shell_events().len(),
+            *r.fake.about_windows.lock().unwrap(),
+            *r.fake.shortcut_windows.lock().unwrap(),
+            r.fake.edits.lock().unwrap().len(),
+        );
+        // The picker is a no-op in the fake, so Open Project is the one item with no visible effect.
+        if item.id != "open_project" {
+            assert_ne!(before, after, "{} did nothing", item.id);
+        }
+    }
+}
+
+#[test]
+fn the_clipboard_items_run_on_the_window_that_had_focus() {
+    let r = rig();
+    let book = make_project(r.work.path(), "Book");
+    r.shell.launch(Some(book));
+    r.shell.menu_invoke_in("project-1", "cut");
+    r.shell.menu_invoke_in("project-1", "copy");
+    r.shell.menu_invoke_in("project-1", "paste");
+    assert_eq!(
+        *r.fake.edits.lock().unwrap(),
+        vec![
+            ("project-1".to_string(), Native::Cut),
+            ("project-1".to_string(), Native::Copy),
+            ("project-1".to_string(), Native::Paste),
+        ]
+    );
 }
 
 // ---- Open Recent, New Project and Open Project --------------------------------------------------

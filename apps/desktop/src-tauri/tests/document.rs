@@ -90,9 +90,6 @@ impl WindowHost for Fake {
     fn home_dir(&self) -> Option<PathBuf> {
         None
     }
-    fn confirm(&self, _: &str, _: &str, _: &str) -> bool {
-        false
-    }
     fn refresh_menu(&self, _: &MenuState) {}
 }
 

@@ -7,7 +7,7 @@ use crate::dto::{
     ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto, ResolveOutcomeDto, RestorePatchDto,
     SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
-use crate::menu::{self, Handler, MenuState};
+use crate::menu::{self, Handler, MenuState, Native};
 use lazuli_core::app_state::AppState;
 use lazuli_core::binder::Trasher;
 use lazuli_core::events::EventSink;
@@ -69,10 +69,11 @@ pub trait WindowHost: Send + Sync {
     fn pick_folder(&self, title: &str) -> Option<PathBuf>;
     /// The writer's home folder, where the New project dialog starts. `None` when the OS names none.
     fn home_dir(&self) -> Option<PathBuf>;
-    /// A native yes/no question. `false` when the writer cancels.
-    fn confirm(&self, title: &str, message: &str, ok_label: &str) -> bool;
     /// Makes the menu bar show `state`.
     fn refresh_menu(&self, state: &MenuState);
+    /// Cut, Copy or Paste on whatever has focus in the window's page. The menu's own clipboard items
+    /// do this on macOS; elsewhere the in-app menu asks here. Hosts that cannot do it leave it be.
+    fn edit(&self, _label: &str, _kind: Native) {}
     /// Opens the About window, or brings it forward when it is already open.
     fn show_about(&self) {}
     /// Opens the Keyboard Shortcuts window, or brings it forward when it is already open.
@@ -84,11 +85,6 @@ pub trait WindowHost: Send + Sync {
     /// Lets the webview load files under `root` (the open Project's images) through the asset protocol.
     fn allow_project_assets(&self, _root: &Path) {}
 }
-
-/// The Empty Trash question, worded by ticket 016.
-pub const EMPTY_TRASH_TITLE: &str = "Empty the Trash?";
-pub const EMPTY_TRASH_MESSAGE: &str = "The files move to your system trash, so you can still restore them there. Lazuli can't undo this.";
-pub const EMPTY_TRASH_OK: &str = "Empty Trash";
 
 /// How much Zoom in and Zoom out change the zoom factor.
 pub const ZOOM_STEP: f64 = 0.1;
@@ -909,17 +905,6 @@ impl Shell {
         self.with_project(window, |p| p.save_copy(text, dest), false)
     }
 
-    /// Asks the native confirmation, then empties the Trash. Returns `None` when the writer cancels.
-    pub fn trash_empty_ask(&self, window: &str) -> Result<Option<u32>, CoreError> {
-        if !self
-            .host
-            .confirm(EMPTY_TRASH_TITLE, EMPTY_TRASH_MESSAGE, EMPTY_TRASH_OK)
-        {
-            return Ok(None);
-        }
-        self.trash_empty(window).map(Some)
-    }
-
     /// Empties the Trash through the shell's trasher and returns how many Items went.
     pub fn trash_empty(&self, window: &str) -> Result<u32, CoreError> {
         let trasher = self.trasher.clone();
@@ -962,9 +947,19 @@ impl Shell {
 
     /// What the menu bar shows for the focused window.
     pub fn menu_state(&self) -> MenuState {
-        let has_project = self
-            .focused_window()
-            .is_some_and(|w| self.bound(&w).is_ok());
+        self.menu_state_of(self.focused_window())
+    }
+
+    /// What the in-app menu shows in `window`. It also fixes which Projects `open_recent:N` means, so
+    /// the page and the shell agree on the list the writer sees.
+    pub fn menu_state_for(&self, window: &str) -> MenuState {
+        let state = self.menu_state_of(Some(window.to_string()));
+        lock(&self.inner).recents = state.recents.iter().map(|r| r.path.clone()).collect();
+        state
+    }
+
+    fn menu_state_of(&self, window: Option<String>) -> MenuState {
+        let has_project = window.is_some_and(|w| self.bound(&w).is_ok());
         let (theme, recents) = {
             let state = lock(&self.state);
             let recents: Vec<String> = state
@@ -990,9 +985,15 @@ impl Shell {
 
     /// Runs the menu item with this id on the focused window. A disabled item does nothing.
     pub fn menu_invoke(&self, id: &str) {
-        let Some(window) = self.focused_window() else {
-            return;
-        };
+        if let Some(window) = self.focused_window() {
+            self.menu_invoke_in(&window, id);
+        }
+    }
+
+    /// Runs the menu item with this id on `window`, the one the in-app menu was used in. A disabled
+    /// item does nothing.
+    pub fn menu_invoke_in(&self, window: &str, id: &str) {
+        let window = window.to_string();
         let target = Target::Window(window.clone());
         if let Some(index) = menu::recent_index(id) {
             let path = lock(&self.inner).recents.get(index).cloned();
@@ -1038,24 +1039,9 @@ impl Shell {
             Handler::ZoomIn => self.menu_zoom(&target, |z| z + ZOOM_STEP),
             Handler::ZoomOut => self.menu_zoom(&target, |z| z - ZOOM_STEP),
             Handler::ZoomReset => self.menu_zoom(&target, |_| 1.0),
-            Handler::EmptyTrash => {
-                if self
-                    .host
-                    .confirm(EMPTY_TRASH_TITLE, EMPTY_TRASH_MESSAGE, EMPTY_TRASH_OK)
-                {
-                    if let Err(error) = self.trash_empty(&window) {
-                        self.outbox.emit_shell(
-                            target,
-                            ShellEvent::ActionFailed {
-                                error: error.into(),
-                            },
-                        );
-                    }
-                }
-            }
             Handler::About => self.host.show_about(),
             Handler::Shortcuts => self.host.show_shortcuts(),
-            Handler::Native(_) => {}
+            Handler::Native(kind) => self.host.edit(&window, kind),
         }
     }
 
