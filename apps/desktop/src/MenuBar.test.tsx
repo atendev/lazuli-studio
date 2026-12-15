@@ -290,6 +290,37 @@ test("every shortcut in the table calls menu_invoke", async () => {
     expect(event.defaultPrevented, id).toBe(true);
     expect(fake.commands.menuInvoke, `${id} (${key})`).toHaveBeenCalledWith(id);
   }
+  const accelerated = new Set<string>();
+  for (const menu of fake.FAKE_MENU)
+    for (const row of menu.rows)
+      if (row.kind === "item" && row.item.accelerator && !row.item.native)
+        accelerated.add(row.item.id);
+  expect(new Set(cases.map(([id]) => id)), "a table shortcut has no case").toEqual(accelerated);
+});
+
+test("every item in the table is in the in-app menu and runs through menu_invoke", async () => {
+  await setup();
+  const nameOf = (label: string) =>
+    new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s|$)`);
+  let count = 0;
+  for (const menu of fake.FAKE_MENU) {
+    for (const row of menu.rows) {
+      const items = row.kind === "item" ? [row.item] : row.kind === "theme" ? row.items : [];
+      for (const it of items) {
+        fake.commands.menuInvoke.mockClear();
+        await top(menu.label).click();
+        if (row.kind === "theme") await page.getByRole("menuitem", { name: row.label }).hover();
+        const entry =
+          row.kind === "theme"
+            ? page.getByRole("menuitemradio", { name: nameOf(it.label) })
+            : page.getByRole("menuitem", { name: nameOf(it.label) });
+        await entry.click();
+        expect(fake.commands.menuInvoke, `${menu.label} > ${it.label}`).toHaveBeenCalledWith(it.id);
+        count++;
+      }
+    }
+  }
+  expect(count).toBeGreaterThanOrEqual(20);
 });
 
 test("Cut, Copy and Paste are left to the focused field", async () => {

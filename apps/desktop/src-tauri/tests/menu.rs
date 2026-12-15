@@ -561,6 +561,7 @@ fn every_item_in_the_table_does_something_in_a_project_window() {
     *r.fake.home.lock().unwrap() = Some(r.work.path().to_path_buf());
     r.shell.launch(Some(book));
     for item in menu::items() {
+        // Quit and Close Window end the app, so `close_window_on_the_last_window_quits_and_quit_keeps_the_open_list` runs them.
         if matches!(item.id, "quit" | "close_window") {
             continue;
         }
@@ -579,7 +580,8 @@ fn every_item_in_the_table_does_something_in_a_project_window() {
             *r.fake.shortcut_windows.lock().unwrap(),
             r.fake.edits.lock().unwrap().len(),
         );
-        // The picker is a no-op in the fake, so Open Project is the one item with no visible effect.
+        // The picker is a no-op in the fake, so Open Project has no visible effect here;
+        // `open_project_picks_a_folder_and_the_start_window_takes_it` covers it.
         if item.id != "open_project" {
             assert_ne!(before, after, "{} did nothing", item.id);
         }
