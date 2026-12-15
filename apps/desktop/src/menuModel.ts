@@ -27,8 +27,8 @@ export function matchesAccelerator(a: Accelerator, e: KeyLike): boolean {
   if (key === a.key) return true;
   if (a.key === "=" && key === "+") return true;
   // The physical key only stands in when the layout gives no Latin letter (Cyrillic, Greek...).
-  // On AZERTY Ctrl+A is KeyQ with key "a", which must not read as Ctrl+Q.
-  return letter && !/^[a-z]$/.test(key) && e.code === `Key${a.key.toUpperCase()}`;
+  // On AZERTY Ctrl+A is KeyQ with key "a", and on Dvorak Ctrl+' is KeyQ with key "'"; neither is Ctrl+Q.
+  return letter && !/^[\x21-\x7e]$/.test(key) && e.code === `Key${a.key.toUpperCase()}`;
 }
 
 /** What the item's hint shows: `CmdOrCtrl+Shift+Z` as `Ctrl+Shift+Z`. */
