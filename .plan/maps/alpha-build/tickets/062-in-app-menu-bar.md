@@ -48,20 +48,24 @@ Skills: `blast-radius`, `tdd`.
 
 ## Handoff
 
-Branch `t3/in-app-menu-bar-auto-mode-3` (from `cd601e5`), base `wayfinder/alpha-build-master`. Tag `wfm-alpha-build-062-1797324015-h3` (next thread; h2 is used). Audit rounds used: 0 of 5 (no council yet). `bun install --frozen-lockfile` is needed in a fresh worktree.
+Branch `t3/in-app-menu-bar-auto-mode-5` (from `c5d06a0`), base `wayfinder/alpha-build-master`, last commit is the SHA at the top of `git log` (message "fix: AZERTY accelerator match..."). Tag `wfm-alpha-build-062-1797324015-h4` (h3 is used up). Audit rounds used: 1 of 5. `bun install --frozen-lockfile` is needed in a fresh worktree.
 
-**Done since the last handoff:**
-- Full Vitest browser run: all green (this thread added `MenuBar.test.tsx` (24 tests), `menuModel.test.ts` (docs table vs `MENU_ACTION_OWNER` vs `FAKE_MENU`), menu-action tests in `Binder.test.tsx`, a focus-returns-to-editor test in `focusMode.test.tsx`).
-- `focusMode.ts` takes `onLeft`; `ProjectWindow` passes `controller.focus()` so leaving focus mode refocuses the editor.
-- `MenuBar.tsx` ignores a non-array `menu_table` and an empty `menu_state` (the e2e mock returns undefined).
-- Playwright e2e: 52 pass (Empty Trash test now uses the in-app dialog; `trash_empty_ask` renamed `trash_empty` in `binder-mock.ts`, `flows.json` name updated).
-- Docs: `core-architecture.md`, `release-checklist.md` (intro, section title, rows 14 and 15) updated. Smoke spec comments updated (`binder`, `focus`, `startwindowPage`); wdio smoke was NOT run.
+**Done:** visual check light and dark (bar, open File menu, Open Recent submenu all fine). Local gates pass: cargo fmt, clippy, 431 Rust tests, bindings current, scripts, contrast, tsc, biome (5 style warnings only), 591 Vitest, 55 Playwright (Chromium). `cargo-nextest` is not installed, so `cargo test --workspace` stood in. wdio smoke not run. Round 1 council (claude + gemini; gpt skipped, Copilot 18 credits): claude DISAPPROVE 6, gemini DISAPPROVE 7.
+
+**Round 1 ledger (all handled in code, seats have not re-checked):**
+- claude 1 (test derived from table): fixed, new MenuBar.test.tsx tests drive every FAKE_MENU item and check shortcut-case coverage.
+- claude 2 (quit/close_window/open_project untested): rebutted, `menu.rs` tests `close_window_on_the_last_window_quits...` and `open_project_picks_a_folder...` cover them; comments added.
+- claude 3 (Trash count top-level only): rebutted, core `trash_empty` also counts top-level nodes.
+- claude 4 (refresh_menu panics on Linux): rebutted, `host.rs:324` uses `try_state`.
+- claude 5 minor: declined (Rust covers it).
+- gemini 1 (AZERTY Ctrl+A = quit): fixed in `menuModel.ts` + test.
+- gemini 2 (no Playwright test of the bar): fixed, `tests/e2e/menuBar.spec.ts`.
+- gemini 3, 5 minor: fixed (submenu click, ArrowUp). gemini 4 minor: declined (Alt focus then mouse Cut, rare).
 
 **Left, in order:**
-1. Light and dark visual check of the menu bar and an open menu (virtual KWin or Chromium screenshot at 900x600; Read the PNG). Fix styling in `styles.css` if wrong.
-2. Run `bun run ci` (or its parts: cargo fmt/clippy/test, biome ci, tsc, vitest, e2e). Fix failures.
-3. Council-audit round 1 on the ticket's `## Done when`, map Notes and diff against `wayfinder/alpha-build-master`. Fix problems, up to 5 rounds.
-4. Decision report to `.plan/maps/alpha-build/assets/062-in-app-menu-bar-report.md` (no unslop). Commit with `[skip ci]`, no Co-Authored-By.
-5. Push (no force), PR to `wayfinder/alpha-build-master` if the repo uses PRs, link it. Run the timing close, write the resolution and Decisions line in this ticket (delete this section), commit, return DONE.
+1. Council round 2 on both seats (dissenters). Delta patch since round 1: `/tmp/claude-1000/-home-aten--t3-worktrees-lazuli-studio-t3-c4d44387-05ce615da26384a3/202d1c17-4ae6-4cab-92dc-831575842b76/scratchpad/062-diff-r2.patch` (may be gone; rebuild with `git diff c5d06a0..HEAD -- . ':!.plan'`). Full round 1 diff: `git diff wayfinder/alpha-build-master...HEAD`.
+2. Fix problems, up to round 5.
+3. Decision report to `.plan/maps/alpha-build/assets/062-in-app-menu-bar-report.md` (no unslop). Commit `[skip ci]`, no Co-Authored-By.
+4. Push, PR to `wayfinder/alpha-build-master`, link it. Timing close, resolution and Decisions line in this ticket (delete this section), commit, return DONE.
 
-Read first: `apps/desktop/src/MenuBar.tsx`, `MenuBar.test.tsx`, `ProjectWindow.tsx` (actions ~l.229-250).
+Read first: `apps/desktop/src/MenuBar.tsx`, `menuModel.ts`, `tests/e2e/menuBar.spec.ts`.
