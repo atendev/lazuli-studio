@@ -48,18 +48,20 @@ Skills: `blast-radius`, `tdd`.
 
 ## Handoff
 
-Branch `t3/in-app-menu-bar-auto-mode-1` (from `fcccf15`), base `wayfinder/alpha-build-master`. Tag `wfm-alpha-build-062-1797324015-h1` (next thread: `-h2`). Audit rounds used: 0 of 5 (no council yet). Rust half compiles, `cargo test -p lazuli-desktop -p lazuli-core` passes, bindings regenerated, `bun run tsc` and `biome ci` clean (`bun install --frozen-lockfile` was needed in this worktree).
+Branch `t3/in-app-menu-bar-auto-mode-3` (from `cd601e5`), base `wayfinder/alpha-build-master`. Tag `wfm-alpha-build-062-1797324015-h3` (next thread; h2 is used). Audit rounds used: 0 of 5 (no council yet). `bun install --frozen-lockfile` is needed in a fresh worktree.
 
-**Done:**
-- Rust: see commit `fcccf15`. `docs/v010-scope.md` updated (empty_trash is `menu:`, in-app wording; test passes).
-- Page: `menuModel.ts` (accelerator parse/match), `MenuBar.tsx` (in `TitleBar.tsx` `.tb-menus`, window keydown capture for Alt/F10/mnemonics/arrows, bubble handler runs table shortcuts via `commands.menuInvoke`), `dialogOpen.ts` (Modal registers; menus dim and close), `menuActions.ts` (`MENU_ACTION_OWNER` exhaustive record), `EmptyTrashDialog.tsx`, ProjectWindow `actions: Record<ProjectAction,...>` (new_document/new_folder via `newItemTarget` in `binderModel.ts`, rename via `BinderHandle`, move_to_trash, empty_trash dialog), Binder `handle` prop, `fakeBindings.ts` (`FAKE_MENU`, `menuTable/menuState/menuInvoke/trashEmpty`), styles in `styles.css`, Binder.test updated for the dialog.
+**Done since the last handoff:**
+- Full Vitest browser run: all green (this thread added `MenuBar.test.tsx` (24 tests), `menuModel.test.ts` (docs table vs `MENU_ACTION_OWNER` vs `FAKE_MENU`), menu-action tests in `Binder.test.tsx`, a focus-returns-to-editor test in `focusMode.test.tsx`).
+- `focusMode.ts` takes `onLeft`; `ProjectWindow` passes `controller.focus()` so leaving focus mode refocuses the editor.
+- `MenuBar.tsx` ignores a non-array `menu_table` and an empty `menu_state` (the e2e mock returns undefined).
+- Playwright e2e: 52 pass (Empty Trash test now uses the in-app dialog; `trash_empty_ask` renamed `trash_empty` in `binder-mock.ts`, `flows.json` name updated).
+- Docs: `core-architecture.md`, `release-checklist.md` (intro, section title, rows 14 and 15) updated. Smoke spec comments updated (`binder`, `focus`, `startwindowPage`); wdio smoke was NOT run.
 
 **Left, in order:**
-1. Run `LAZULI_BROWSER=chromium PLAYWRIGHT_BROWSERS_PATH=<scratchpad>/pw bun run --cwd apps/desktop test:browser` (rm `node_modules/.vite` if it reloads). Fix breakage (TitleBar.test, ProjectWindow tests, focusMode.test).
-2. New Vitest: `MenuBar.test.tsx` (roles menubar/menu/menuitem/menuitemradio, aria-expanded, Alt alone, F10, Alt+F, arrows/Home/End/Enter/Esc, submenu Right/Left, dim with dialog, no open in focus mode, Cut/Copy/Paste keep focus, shortcuts call `menuInvoke`); `menuModel.test.ts`; a test reading the `menu: x` ids from `docs/v010-scope.md` against `MENU_ACTION_OWNER` keys; ProjectWindow tests for each project action. Check focus returns to the editor on leaving focus mode (`focusMode.ts` leave, add `controller.focus()` if missing).
-3. e2e: `tests/e2e/flows.spec.ts` (~l.47, 123-131) and `binder-mock.ts` (~l.131) still use the native Empty Trash confirm; update flows.json test name. Smoke `tests/smoke/binder.spec.ts` (~l.161-172, 278) and other smoke specs naming the native menu.
-4. Docs: `docs/core-architecture.md` (l.11, 196), `docs/release-checklist.md` (intro l.3 and rows 11-15, section l.47), grep other docs for "native menu".
-5. Light and dark visual check on a virtual KWin or Chromium.
-6. `bun run ci` local gates, council-audit round 1, decision report to `.plan/maps/alpha-build/assets/062-in-app-menu-bar-report.md`, push (no force, `[skip ci]`), PR to `wayfinder/alpha-build-master` if repo uses PRs, timing close, resolution in this ticket (delete this section), report DONE.
+1. Light and dark visual check of the menu bar and an open menu (virtual KWin or Chromium screenshot at 900x600; Read the PNG). Fix styling in `styles.css` if wrong.
+2. Run `bun run ci` (or its parts: cargo fmt/clippy/test, biome ci, tsc, vitest, e2e). Fix failures.
+3. Council-audit round 1 on the ticket's `## Done when`, map Notes and diff against `wayfinder/alpha-build-master`. Fix problems, up to 5 rounds.
+4. Decision report to `.plan/maps/alpha-build/assets/062-in-app-menu-bar-report.md` (no unslop). Commit with `[skip ci]`, no Co-Authored-By.
+5. Push (no force), PR to `wayfinder/alpha-build-master` if the repo uses PRs, link it. Run the timing close, write the resolution and Decisions line in this ticket (delete this section), commit, return DONE.
 
-Read first: `apps/desktop/src/MenuBar.tsx`, `ProjectWindow.tsx` (actions block ~l.195-260), `TitleBar.tsx`.
+Read first: `apps/desktop/src/MenuBar.tsx`, `MenuBar.test.tsx`, `ProjectWindow.tsx` (actions ~l.229-250).

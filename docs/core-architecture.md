@@ -8,7 +8,7 @@ It builds on `docs/project-format.md` (what is on disk), `docs/markdown-dialect.
 
 - **`crates/lazuli-core`** owns every disk read and write. It has no Tauri dependency. It reports what happens through an `EventSink` trait, so the desktop app forwards events to windows and the CLI prints them.
 - **`crates/lazuli-cli`** (`lazuli`) drives the core from the command line. Tests use it with assert_cmd, and the kill-mid-save test runs it as a child process.
-- **`apps/desktop`** is the Tauri shell: windows, the native menu, dialogs, and thin command wrappers over the core. Commands are typed with a pinned tauri-specta and run on Tauri's async runtime, so the UI thread never waits on disk. On Linux and Windows the windows have no OS decorations and the page draws the title bar (`docs/adr/0004-own-window-chrome.md`). macOS keeps the OS one.
+- **`apps/desktop`** is the Tauri shell: windows, the menu table (drawn in the page on Linux and Windows, native on macOS), dialogs, and thin command wrappers over the core. Commands are typed with a pinned tauri-specta and run on Tauri's async runtime, so the UI thread never waits on disk. On Linux and Windows the windows have no OS decorations and the page draws the title bar (`docs/adr/0004-own-window-chrome.md`). macOS keeps the OS one.
 - **The UI** (React, CodeMirror 6) holds the live text, counts words, and decides when to save.
 
 ## Who holds the text
@@ -193,7 +193,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | `document_changed { id, text, hash }` | an outside change to the window's open Document; a clean editor reloads, a dirty one saves, an open conflict dialog updates its outside side |
 | `document_missing { id }` | the open Document vanished |
 | `prefs_changed { theme, zoom }` | to every window, after any window changes them |
-| `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder |
+| `menu { action }` | a menu item the UI handles: Save, Undo, Redo, Find, Replace, Rename, Move to Trash, New Document, New Folder, Focus mode, Hide Binder, Empty Trash |
 | `flush_request { token }` | before a close or quit; the UI saves and answers `flush_done(token, ok)` |
 | `project_changed { labels, statuses }` | `project.json` was changed from outside and reloaded; the whole lists |
 | `project_file_invalid { error }` | `project.json` was changed from outside to a newer `format` (`FormatTooNew`) or something unusable (`Damaged`); the open Project is untouched |
@@ -201,7 +201,9 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 
 The shell sends four more events that never touch the core: `new_project_requested { parentDir }` (New Project; the UI asks for the name, with `parentDir` as the starting location (the home folder, or a folder picked first when the OS names no home), then calls `project_create`), `open_failed { failure }` (a Project picked from Open Project or Open Recent would not open; the UI shows the open failed dialog), `project_attached` (the start screen's window now holds a Project; the UI loads it with `window_project`) and `action_failed { error }` (a menu action failed). `menu` reaches the UI as the `MenuChosen` event.
 
-The Rust side handles New Project (it sends the home folder to the UI, with no picker unless the OS names no home), Open Project and Open Recent (native dialogs, then a window), Close Window, Quit, Theme, Zoom, Empty Trash (it asks, then calls the core) and About.
+The Rust side handles New Project (it sends the home folder to the UI, with no picker unless the OS names no home), Open Project and Open Recent (native dialogs, then a window), Close Window, Quit, Theme, Zoom and About. Empty Trash is asked in the page's own dialog, which then calls `trash_empty`.
+
+The menu is one table in `menu.rs`. On Linux and Windows the page's title bar draws File, Edit, View and Help from `menu_table`, reads the enabled items, the theme and Open Recent from `menu_state`, and runs every item and shortcut through `menu_invoke`: an item the shell handles runs there, and a `menu:` item comes back as the `menu` event. Cut, Copy and Paste act on the field or editor that had focus before the menu opened. With a dialog open the menus are dimmed and do not open, and focus mode hides them. macOS builds its native menu from the same table, and a test checks the table against `docs/v010-scope.md`.
 
 ## Core modules
 

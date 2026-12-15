@@ -1,6 +1,6 @@
 # Release checklist
 
-The manual checks for a release build. They cover what the automated suites cannot reach: the native menu, real input methods, a real window manager, the native file dialog, and Obsidian. Run them on Arch with the packages from the draft release (see `docs/releasing.md`, step 10). Every row has a result box. A failed row becomes a new ticket on the alpha-build map before the release goes out.
+The manual checks for a release build. They cover what the automated suites cannot reach: the in-app menu bar, real input methods, a real window manager, the native file dialog, and Obsidian. Run them on Arch with the packages from the draft release (see `docs/releasing.md`, step 10). Every row has a result box. A failed row becomes a new ticket on the alpha-build map before the release goes out.
 
 **Known limitation to print in the release notes:** window position is not restored on Wayland. Tiling compositors and scripts set a tiled window's size.
 
@@ -44,15 +44,15 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
 | 10 | On a GNOME or X11 desktop if you have one, repeat rows 4 to 6. | Same as above. Skip and say so if you have none. | ☐ |
 
-### Native menu and windows (tickets 036, 048, 049)
+### In-app menu and windows (tickets 036, 048, 049, 062)
 
 | # | Step | Expected | Pass |
 |---|---|---|---|
 | 11 | Help > About Lazuli. | A small About window opens with the right title and takes focus. | ☐ |
 | 12 | Help > Keyboard Shortcuts. | The shortcuts window opens. | ☐ |
 | 13 | Open a Document. In a terminal run `chmod -R a-w "<Project folder>"`, then type a character and wait a few seconds. | The Save failed dialog appears. Choose **Save a copy…**: the native GTK save dialog opens, and the file you pick is written with the Document's text. Afterwards run `chmod -R u+w "<Project folder>"` and use Retry or Close anyway. | ☐ |
-| 14 | View > Focus mode, then press Esc. Do it again with F11. Run both in light and dark. | The menu row and F11 both enter it. Esc leaves it. | ☐ |
-| 15 | In focus mode, look at the screen edge to edge. | The window fills the screen. The menu bar is hidden, and it returns on Esc. | ☐ |
+| 14 | View > Focus mode (menu bar in the title bar), then press Esc. Do it again with F11. Run both in light and dark. | The menu row and F11 both enter it. Esc leaves it and puts the cursor back in the text. | ☐ |
+| 15 | In focus mode, look at the screen edge to edge. | The window fills the screen. The title bar and its menus are hidden, Alt and F10 do nothing, and they return on Esc. | ☐ |
 
 ### Window and long chapter (tickets 041, 042, 050)
 
