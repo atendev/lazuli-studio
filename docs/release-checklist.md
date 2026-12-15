@@ -38,7 +38,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 5 | Press Space. | The candidate popup sits under the cursor. | ☐ |
 | 6 | Press Enter. | `日本語` lands once, no duplicates. The cursor goes to the end of it, not to a new line. | ☐ |
 | 7 | Repeat 4 to 6 inside `**bold**` and at the end of a heading. | It lands in the right place, nothing garbled. | ☐ |
-| 7a | With Mozc on, type `nihongo`, Space, Enter, then hold Ctrl and press Backspace. Then press Enter. Repeat inside `**bold**` and at the end of a heading. Then turn the IME off, type `one two` and press Ctrl+Backspace. | `日本語` turns back into an open composition, shown once and never twice, and Enter commits it once. With the IME off only `two` is deleted. | ☐ |
+| 7a | With Mozc on, type `nihongo`, Space, Enter, then hold Ctrl and press Backspace. Then press Enter. Repeat inside `**bold**` and at the end of a heading. Then turn the IME off, type `one two` and press Ctrl+Backspace. | `日本語` turns back into an open composition, shown once and never twice, and Enter commits it once. With the IME off only `two` is deleted. On a webview that carries out the input method's delete (none known today), type `日本語` twice first: one copy stays. | ☐ |
 | 7b | With Mozc on, repeat the first part of 7a (through the final Enter) in the New project name, the Binder rename field, Find and Replace with. | Each field shows `日本語` once, before and after Enter. | ☐ |
 | 8 | Type `nihongo`, then press Escape. | The preedit text disappears, nothing is left behind. | ☐ |
 | 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
