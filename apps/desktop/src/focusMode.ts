@@ -20,6 +20,7 @@ export type FocusMode = {
 export function useFocusMode(
   onEntered: () => void,
   onFailure?: (error: unknown) => void,
+  onLeft?: () => void,
 ): FocusMode {
   const [focused, setFocused] = useState(false);
   const [hint, setHint] = useState(false);
@@ -28,8 +29,8 @@ export function useFocusMode(
   const entering = useRef(false);
   /** Only the latest request may change the state, so a quick F11 twice cannot cross over. */
   const ticket = useRef(0);
-  const hold = useRef({ onEntered, onFailure });
-  hold.current = { onEntered, onFailure };
+  const hold = useRef({ onEntered, onFailure, onLeft });
+  hold.current = { onEntered, onFailure, onLeft };
 
   const set = useCallback(async (next: boolean) => {
     if (next === now.current) return;
@@ -50,6 +51,7 @@ export function useFocusMode(
     setFocused(next);
     setHint(next);
     if (next) hold.current.onEntered();
+    else hold.current.onLeft?.();
   }, []);
 
   const toggle = useCallback(() => void set(!now.current), [set]);
