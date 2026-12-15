@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { registerDialog } from "./dialogOpen";
 
 type ModalProps = {
   title: string;
@@ -11,6 +12,8 @@ type ModalProps = {
 export function Modal({ title, narrow, onCancel, children }: ModalProps) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => registerDialog(), []);
 
   useEffect(() => {
     const root = ref.current;

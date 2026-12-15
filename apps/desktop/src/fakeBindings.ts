@@ -1,5 +1,12 @@
 import { vi } from "vitest";
-import type { OpenFailureDto, PrefsDto, ProjectViewDto } from "./bindings";
+import type {
+  MenuDto,
+  MenuItemDto,
+  MenuStateDto,
+  OpenFailureDto,
+  PrefsDto,
+  ProjectViewDto,
+} from "./bindings";
 
 type Listener = (event: { payload: unknown }) => void;
 
@@ -18,6 +25,83 @@ function fakeEvent(name: string) {
   };
 }
 
+function item(
+  id: string,
+  label: string,
+  accelerator: string | null,
+  needsProject: boolean,
+  native = false,
+): { kind: "item"; item: MenuItemDto } {
+  return { kind: "item", item: { id, label, accelerator, needsProject, native } };
+}
+
+const SEP = { kind: "separator" } as const;
+
+/** The menu table as the shell sends it, in the order of `docs/v010-scope.md`. */
+export const FAKE_MENU: MenuDto[] = [
+  {
+    label: "File",
+    rows: [
+      item("new_project", "New Project…", "CmdOrCtrl+Alt+N", false),
+      item("open_project", "Open Project…", "CmdOrCtrl+O", false),
+      { kind: "recent", label: "Open Recent" },
+      SEP,
+      item("new_document", "New Document", "CmdOrCtrl+N", true),
+      item("new_folder", "New Folder", "CmdOrCtrl+Shift+N", true),
+      item("save", "Save", "CmdOrCtrl+S", true),
+      SEP,
+      item("close_window", "Close Window", "CmdOrCtrl+W", false),
+      item("quit", "Quit", "CmdOrCtrl+Q", false),
+    ],
+  },
+  {
+    label: "Edit",
+    rows: [
+      item("undo", "Undo", "CmdOrCtrl+Z", true),
+      item("redo", "Redo", "CmdOrCtrl+Shift+Z", true),
+      SEP,
+      item("cut", "Cut", "CmdOrCtrl+X", false, true),
+      item("copy", "Copy", "CmdOrCtrl+C", false, true),
+      item("paste", "Paste", "CmdOrCtrl+V", false, true),
+      SEP,
+      item("find", "Find", "CmdOrCtrl+F", true),
+      item("replace", "Replace", "CmdOrCtrl+H", true),
+      SEP,
+      item("rename", "Rename", "F2", true),
+      item("move_to_trash", "Move to Trash", null, true),
+      item("empty_trash", "Empty Trash…", null, true),
+    ],
+  },
+  {
+    label: "View",
+    rows: [
+      item("focus_mode", "Focus mode", "F11", true),
+      item("hide_binder", "Hide Binder", "CmdOrCtrl+\\", true),
+      SEP,
+      {
+        kind: "theme",
+        label: "Theme",
+        items: [
+          item("theme_system", "System", null, false).item,
+          item("theme_light", "Light", null, false).item,
+          item("theme_dark", "Dark", null, false).item,
+        ],
+      },
+      SEP,
+      item("zoom_in", "Zoom in", "CmdOrCtrl+=", false),
+      item("zoom_out", "Zoom out", "CmdOrCtrl+-", false),
+      item("zoom_reset", "Actual size", "CmdOrCtrl+0", false),
+    ],
+  },
+  {
+    label: "Help",
+    rows: [
+      item("shortcuts", "Keyboard Shortcuts", null, false),
+      item("about", "About Lazuli", null, false),
+    ],
+  },
+];
+
 /** A stand-in for the generated `commands`. Every test resets it with `resetFakes`. */
 export const commands = {
   appVersion: vi.fn<() => Promise<string>>(),
@@ -35,7 +119,10 @@ export const commands = {
   itemMove: vi.fn(),
   itemTrash: vi.fn(),
   itemPutBack: vi.fn(),
-  trashEmptyAsk: vi.fn(),
+  trashEmpty: vi.fn(),
+  menuTable: vi.fn<() => Promise<MenuDto[]>>(),
+  menuState: vi.fn<() => Promise<MenuStateDto>>(),
+  menuInvoke: vi.fn<(id: string) => Promise<null>>(),
   documentOpen: vi.fn(),
   documentSave: vi.fn(),
   documentClose: vi.fn(),
@@ -112,7 +199,12 @@ export function resetFakes() {
   commands.itemMove.mockReset().mockResolvedValue(null);
   commands.itemTrash.mockReset().mockResolvedValue(null);
   commands.itemPutBack.mockReset().mockResolvedValue(null);
-  commands.trashEmptyAsk.mockReset().mockResolvedValue(0);
+  commands.trashEmpty.mockReset().mockResolvedValue(0);
+  commands.menuTable.mockReset().mockResolvedValue(FAKE_MENU);
+  commands.menuState
+    .mockReset()
+    .mockResolvedValue({ hasProject: true, theme: "system", recents: [] });
+  commands.menuInvoke.mockReset().mockResolvedValue(null);
   commands.documentOpen.mockReset();
   commands.documentSave.mockReset();
   commands.documentClose.mockReset().mockResolvedValue(null);

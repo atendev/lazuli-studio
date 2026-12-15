@@ -339,13 +339,38 @@ test("a binder_changed event replaces the whole tree and keeps the selection and
   await vi.waitFor(() => expect(row("A").elements()).toHaveLength(0));
 });
 
-test("Empty Trash from the Trash header asks the native confirmation command", async () => {
+test("Empty Trash from the Trash header opens the in-app dialog, and Cancel changes nothing", async () => {
   await render(
     <ProjectWindow view={project(tree([], [], [doc("t", "Gone")]))} binderHidden={false} />,
   );
   await row("Trash").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await vi.waitFor(() => expect(fake.commands.trashEmptyAsk).toHaveBeenCalledTimes(1));
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog).toHaveTextContent("1 item");
+  await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+});
+
+test("Escape closes the Empty Trash dialog without emptying, and Empty Trash confirms", async () => {
+  await render(
+    <ProjectWindow view={project(tree([], [], [doc("t", "Gone")]))} binderHidden={false} />,
+  );
+  await row("Trash").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect.element(dialog).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+
+  await row("Trash").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  await page.getByRole("button", { name: "Empty Trash" }).click();
+  await vi.waitFor(() => expect(fake.commands.trashEmpty).toHaveBeenCalledTimes(1));
+  await expect.element(dialog).not.toBeInTheDocument();
 });
 
 test("the Binder width drag is clamped and reported for the restore state", async () => {
