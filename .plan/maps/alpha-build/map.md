@@ -98,6 +98,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 
 - [bun install rewrites bun.lock](./tickets/068-bun-install-rewrites-bun-lock.md) — `bun.lock` was stale (desktop 0.0.0 vs `package.json` 0.1.0); now 0.1.0, and a fresh clone with `bun install` leaves no tracked file changed.
 - [Turn off Mozc workaround where delete works](./tickets/066-turn-off-mozc-workaround-where-delete-works.md) — no shipped webview is known to carry out the IME's delete, so `imeUndo.ts` detects it at runtime and skips the undo for that chord (a delete `beforeinput` after the commit, or text shorter at composition start than at the chord's keydown). WebKitGTK 2.54.2 still removes the old copy. The real-app check is row 7a of the release checklist.
+- [In-app menu bar](./tickets/062-in-app-menu-bar.md) — Linux and Windows draw File, Edit, View and Help in the title bar from the one table in `menu.rs`, and macOS keeps its native menu from the same table. The page handles every shortcut (start window and focus mode included) and every item runs through `menu_invoke`. Cut, Copy and Paste go to the focused field, and Empty Trash asks in the in-app dialog from the menu and the Binder. Menus dim under a dialog and hide in focus mode. The built-app specs were edited but their first run is CI; a real KWin and macOS check is not done.
 
 ## Not yet specified
 
