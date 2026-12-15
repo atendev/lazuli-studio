@@ -47,6 +47,9 @@ test("a letter accelerator needs the exact modifiers, and the physical key cover
   expect(matchesAccelerator(quit, key("a", { ctrlKey: true, code: "KeyQ" }))).toBe(false);
   expect(matchesAccelerator(close, key("z", { ctrlKey: true, code: "KeyW" }))).toBe(false);
   expect(matchesAccelerator(quit, key("q", { ctrlKey: true, code: "KeyA" }))).toBe(true);
+  // Dvorak: Ctrl+' sits on KeyQ and Ctrl+, on KeyW.
+  expect(matchesAccelerator(quit, key("'", { ctrlKey: true, code: "KeyQ" }))).toBe(false);
+  expect(matchesAccelerator(close, key(",", { ctrlKey: true, code: "KeyW" }))).toBe(false);
   const redo = parseAccelerator("CmdOrCtrl+Shift+Z");
   expect(matchesAccelerator(redo, key("Z", { ctrlKey: true, shiftKey: true }))).toBe(true);
   expect(matchesAccelerator(redo, key("z", { ctrlKey: true }))).toBe(false);
