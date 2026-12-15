@@ -1,5 +1,5 @@
 import type { KeyboardEvent as ReactKey, MouseEvent as ReactMouse } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   type Drop,
   dropTarget,
@@ -19,7 +19,7 @@ export type BinderApi = {
   move: (id: string, parent: ParentDto, index: number) => Promise<void>;
   trash: (id: string) => Promise<void>;
   putBack: (id: string) => Promise<void>;
-  /** Asks the native confirmation, then empties the Trash. */
+  /** Opens the Empty Trash dialog. */
   emptyTrash: () => Promise<void>;
   /** The shell's flush hook. It rejects when the open Document could not be saved. */
   before: () => Promise<void>;
@@ -33,6 +33,13 @@ type Props = {
   expanded: ReadonlySet<string>;
   onExpanded: (next: Set<string>) => void;
   api: BinderApi;
+  handle?: Ref<BinderHandle>;
+};
+
+/** What the menu can ask of the Binder. */
+export type BinderHandle = {
+  /** Starts renaming the selected row. */
+  rename: () => void;
 };
 
 type MenuState = {
@@ -48,7 +55,7 @@ const SECTIONS: { id: SectionDto; title: string; icon: "book" | "library" | "tra
 ];
 
 /** The Binder: Manuscript, Research and Trash as one labelled ARIA tree of icon and title rows. */
-export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }: Props) {
+export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, handle }: Props) {
   const rows = useMemo(() => visibleRows(tree, expanded), [tree, expanded]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -56,6 +63,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
   const [adding, setAdding] = useState<SectionDto | null>(null);
   const [drop, setDrop] = useState<(Drop & { over: string }) | null>(null);
   const dragId = useRef<string | null>(null);
+  const selectedRow = useRef<Row | undefined>(undefined);
+  selectedRow.current = rows.find((r) => r.node.id === selectedId);
 
   useEffect(() => {
     if (!menu && !adding) return;
@@ -100,6 +109,12 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api }
     setRenaming(row.node.id);
     setDraft(titleOf(row.node));
   }
+
+  useImperativeHandle(handle, () => ({
+    rename: () => {
+      if (selectedRow.current) startRename(selectedRow.current);
+    },
+  }));
 
   function commitRename(row: Row) {
     const name = draft.trim();

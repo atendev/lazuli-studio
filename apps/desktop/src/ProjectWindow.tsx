@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Binder, type BinderApi } from "./Binder";
+import { Binder, type BinderApi, type BinderHandle } from "./Binder";
 import {
   BINDER_MAX,
   BINDER_MIN,
@@ -7,16 +7,20 @@ import {
   findNode,
   folderIds,
   kindOf,
+  newItemTarget,
   pathOf,
+  sectionOf,
   titleOf,
 } from "./binderModel";
 import { type BinderDto, commands, events, type NodeDto, type ProjectViewDto } from "./bindings";
 import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
+import { EmptyTrashDialog } from "./EmptyTrashDialog";
 import { EditorController } from "./editorController";
 import { useFocusMode } from "./focusMode";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
 import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks";
+import type { ProjectAction } from "./menuActions";
 import { chooseSavePath } from "./native";
 import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
@@ -140,6 +144,8 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
 
   const treeNow = useRef(tree);
   treeNow.current = tree;
+  const selectedNow = useRef(selectedId);
+  selectedNow.current = selectedId;
   useEffect(() => {
     links.open = (id) => {
       const folders = ancestorFolderIds(treeNow.current, id);
@@ -190,14 +196,68 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     (error) => hold.current.onFailure?.(error),
   );
 
+  const binderRef = useRef<BinderHandle>(null);
+  /** The Empty Trash dialog: closed, asking, or emptying. */
+  const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
+
+  /** One Binder action from the menu: the flush hook first, and nothing happens when it rejects. */
+  const binderAction = useCallback(
+    async (run: () => Promise<unknown>) => {
+      try {
+        await controller.flush();
+        await hold.current.beforeBinderAction();
+        await run();
+      } catch (error) {
+        hold.current.onFailure?.(error);
+      }
+    },
+    [controller],
+  );
+
+  const createItem = (kind: "document" | "folder") => {
+    const { parent, index } = newItemTarget(treeNow.current, selectedNow.current);
+    void binderAction(async () => {
+      const node = await commands.itemCreate(parent, index, kind, null);
+      if ("item" in parent && parent.item) {
+        const folder = parent.item;
+        setExpanded((current) => new Set(current).add(folder));
+      }
+      void requestSelect(node.id);
+    });
+  };
+
+  const actions: Record<ProjectAction, () => void> = {
+    focus_mode: () => focus.toggle(),
+    save: () => controller.saveNow().catch(() => {}),
+    undo: () => controller.undo(),
+    redo: () => controller.redo(),
+    find: () => controller.openFind(false),
+    replace: () => controller.openFind(true),
+    new_document: () => createItem("document"),
+    new_folder: () => createItem("folder"),
+    rename: () => binderRef.current?.rename(),
+    move_to_trash: () => {
+      const id = selectedNow.current;
+      const node = id ? findNode(treeNow.current, id) : null;
+      if (id && node && sectionOf(treeNow.current, id) !== "trash")
+        void binderAction(() => commands.itemTrash(id));
+    },
+    empty_trash: () => void binderAction(async () => setTrashAsk("ask")),
+  };
   useEvent(events.menuChosen, ({ action }) => {
-    if (action === "focus_mode") focus.toggle();
-    else if (action === "save") controller.saveNow().catch(() => {});
-    else if (action === "undo") controller.undo();
-    else if (action === "redo") controller.redo();
-    else if (action === "find") controller.openFind(false);
-    else if (action === "replace") controller.openFind(true);
+    if (action in actions) actions[action as ProjectAction]();
   });
+
+  async function confirmEmptyTrash() {
+    setTrashAsk("working");
+    try {
+      await commands.trashEmpty();
+    } catch (error) {
+      hold.current.onFailure?.(error);
+    }
+    setTrashAsk(null);
+    controller.focus();
+  }
 
   const api = useMemo<BinderApi>(
     () => ({
@@ -216,7 +276,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
         await commands.itemPutBack(id);
       },
       emptyTrash: async () => {
-        await commands.trashEmptyAsk();
+        setTrashAsk("ask");
       },
       before: async () => {
         await controller.flush();
@@ -279,6 +339,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
                 saveState({ expanded: [...next] });
               }}
               api={api}
+              handle={binderRef}
             />
             {/* biome-ignore lint/a11y/useSemanticElements: a draggable splitter, not a thematic break */}
             <div
@@ -324,6 +385,18 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       </div>
       <OutsideChangeLayer controller={controller} name={selected?.name ?? ""} state={editor} />
       <SaveFailedLayer controller={controller} name={selected?.name ?? ""} state={editor} />
+      {trashAsk ? (
+        <EmptyTrashDialog
+          project={view.name}
+          count={tree.trash.length}
+          working={trashAsk === "working"}
+          onCancel={() => {
+            setTrashAsk(null);
+            controller.focus();
+          }}
+          onConfirm={() => void confirmEmptyTrash()}
+        />
+      ) : null}
       {focus.focused ? (
         <footer className="focus-footer">
           <span className="focus-hint" data-faded={focus.hint ? undefined : "true"}>
