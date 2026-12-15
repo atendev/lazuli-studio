@@ -133,6 +133,7 @@ export function MenuBar() {
   const dialog = useDialogOpen();
   const root = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
   const live = useRef({ table, state, nav });
   live.current = { table, state, nav };
 
@@ -163,7 +164,7 @@ export function MenuBar() {
     const was = live.current.nav;
     setNav(null);
     setShowMnemonics(false);
-    if (restore && was?.kbd) {
+    if (restore && (was?.kbd || root.current?.contains(document.activeElement))) {
       const back = returnTo.current;
       if (back?.isConnected) back.focus();
     }
@@ -352,9 +353,20 @@ export function MenuBar() {
       }
     };
 
+    // The pointer takes over from the keyboard on a press or a real move. A browser may also fire
+    // mouseenter at a parked pointer when a menu opens under it, which must not steer the menu.
+    const takeOver = () => setNav((n) => (n?.kbd ? { ...n, kbd: false } : n));
     const onPointer = (e: MouseEvent) => {
       altAlone = false;
-      if (live.current.nav && !root.current?.contains(e.target as Node)) close(false);
+      if (!live.current.nav) return;
+      if (!root.current?.contains(e.target as Node)) close(false);
+      else takeOver();
+    };
+    const onMove = (e: MouseEvent) => {
+      const last = pointerAt.current;
+      const moved = last !== null && (last.x !== e.clientX || last.y !== e.clientY);
+      pointerAt.current = { x: e.clientX, y: e.clientY };
+      if (moved && live.current.nav?.kbd && root.current?.contains(e.target as Node)) takeOver();
     };
     const onBlur = () => {
       altAlone = false;
@@ -365,12 +377,14 @@ export function MenuBar() {
     window.addEventListener("keyup", onKeyUp, true);
     window.addEventListener("keydown", onShortcut);
     window.addEventListener("mousedown", onPointer, true);
+    window.addEventListener("mousemove", onMove, true);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("keydown", onShortcut);
       window.removeEventListener("mousedown", onPointer, true);
+      window.removeEventListener("mousemove", onMove, true);
       window.removeEventListener("blur", onBlur);
     };
   }, [entries, open, close, run, refresh, remember]);
@@ -442,7 +456,7 @@ export function MenuBar() {
                 else open(top, false);
               }}
               onMouseEnter={() => {
-                if (nav?.open && nav.top !== top) open(top, nav.kbd, nav.kbd ? 0 : -1);
+                if (nav?.open && !nav.kbd && nav.top !== top) open(top, false);
               }}
             >
               <Mnemonic label={menu.label} show={showMnemonics} />
@@ -456,7 +470,7 @@ export function MenuBar() {
                       entry,
                       `i${top}.${i}`,
                       () => {
-                        if (nav) setNav({ ...nav, item: i, sub: entry.sub && !nav.kbd ? 0 : null });
+                        if (nav && !nav.kbd) setNav({ ...nav, item: i, sub: entry.sub ? 0 : null });
                       },
                       () => {
                         if (nav) setNav({ ...nav, item: i, sub: 0 });
