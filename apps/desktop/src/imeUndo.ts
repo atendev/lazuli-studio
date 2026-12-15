@@ -7,12 +7,19 @@ import { type EditorView, ViewPlugin } from "@codemirror/view";
  * `delete-surrounding`), so the word would show twice. This removes the old copy.
  *
  * It acts only when all of these hold: Control is still down, the composition that starts is the text of
- * the last commit, and that text sits right before the caret. Any other key or a click forgets the commit.
+ * the last commit, that text sits right before the caret, and the webview has not already carried out the
+ * delete. Any other key or a click forgets the commit.
+ *
+ * A webview that does carry the delete out (no such webview is known today) shows it as a delete
+ * `beforeinput`, or as a shorter text by the time the composition starts. The editor measures the live DOM text,
+ * because the document only follows the DOM once CodeMirror has flushed its observer. Either one turns this off for
+ * that chord, so a word typed twice keeps both copies.
  *
  * The editor listens on the content element itself. CodeMirror's event observers skip key events during
  * a composition, and in WebKit the first one right after it, so Control would be missed or stay held.
  */
 const EVENTS = [
+  "beforeinput",
   "keydown",
   "keyup",
   "mousedown",
@@ -26,14 +33,21 @@ class ImeUndo {
   private committed = "";
   private control = false;
   private starting = false;
+  private lengthAtChord: number | null = null;
 
-  constructor(private readonly removeCopy: (text: string, target: EventTarget | null) => void) {}
+  constructor(
+    private readonly removeCopy: (text: string, target: EventTarget | null) => void,
+    private readonly lengthOf: (target: EventTarget | null) => number,
+  ) {}
 
   handleEvent(event: Event) {
-    if (event.type === "keydown") {
+    if (event.type === "beforeinput") {
+      if ((event as InputEvent).inputType.startsWith("delete")) this.committed = "";
+    } else if (event.type === "keydown") {
       const { key, keyCode } = event as KeyboardEvent;
       if (key === "Control") this.control = true;
       else if (key !== "Unidentified" && keyCode !== 229) this.committed = "";
+      else if (this.control && this.committed) this.lengthAtChord = this.lengthOf(event.target);
     } else if (event.type === "keyup") {
       if ((event as KeyboardEvent).key === "Control") this.control = false;
     } else if (event.type === "compositionstart") {
@@ -41,13 +55,17 @@ class ImeUndo {
     } else if (event.type === "compositionupdate") {
       // By `beforeinput` WebKit has picked where the composition goes, and a delete there leaves it unpainted.
       const { data } = event as CompositionEvent;
-      if (this.starting && this.control && data && data === this.committed) {
+      const deleted =
+        this.lengthAtChord !== null && this.lengthOf(event.target) < this.lengthAtChord;
+      if (this.starting && this.control && data && data === this.committed && !deleted) {
         this.committed = "";
         this.removeCopy(data, event.target);
       }
       this.starting = false;
+      this.lengthAtChord = null;
     } else if (event.type === "compositionend") {
       this.starting = false;
+      this.lengthAtChord = null;
       this.committed = (event as CompositionEvent).data;
     } else {
       if (event.type === "blur") this.control = false;
@@ -65,7 +83,10 @@ function removeFromEditor(view: EditorView, text: string) {
 
 export function imeUndo(): Extension {
   return ViewPlugin.define((view) => {
-    const undo = new ImeUndo((text) => removeFromEditor(view, text));
+    const undo = new ImeUndo(
+      (text) => removeFromEditor(view, text),
+      () => view.contentDOM.textContent?.length ?? 0,
+    );
     for (const type of EVENTS) view.contentDOM.addEventListener(type, undo);
     return {
       destroy() {
@@ -88,7 +109,13 @@ function removeFromField(field: EventTarget | null, text: string) {
  * card. Returns the function that removes it.
  */
 export function imeUndoInFields(): () => void {
-  const undo = new ImeUndo((text, target) => removeFromField(target, text));
+  const undo = new ImeUndo(
+    (text, target) => removeFromField(target, text),
+    (target) =>
+      target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+        ? target.value.length
+        : 0,
+  );
   for (const type of EVENTS) document.addEventListener(type, undo, true);
   return () => {
     for (const type of EVENTS) document.removeEventListener(type, undo, true);
