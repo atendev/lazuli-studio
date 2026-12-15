@@ -422,3 +422,18 @@ test("a click opens a submenu even after the keyboard moved through the menu", a
   await page.getByRole("menuitem", { name: "Theme" }).click();
   await expect.element(page.getByRole("menuitemradio", { name: "Light" })).toBeVisible();
 });
+
+test("a pointer parked over the bar does not steer a menu the keyboard opened", async () => {
+  await setup();
+  await press("F10");
+  await press("ArrowRight");
+  await press("ArrowRight");
+  await press("ArrowDown");
+  // WebKit fires mouseenter at a parked pointer when the layout changes under it.
+  top("File")
+    .element()
+    .dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+  await settle();
+  await expect.element(menuOf("View")).toBeVisible();
+  await expect.element(menuOf("File")).not.toBeInTheDocument();
+});
