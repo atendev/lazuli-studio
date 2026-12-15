@@ -1,9 +1,9 @@
 //! The typed commands the UI calls. Each is a thin wrapper over a [`Shell`] method.
 
 use crate::dto::{
-    BinderDto, CoreErrorDto, ItemKindDto, MenuDto, MenuStateDto, NodeDto, OpenFailureDto, OpenResultDto, OpenedDto,
-    ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto, ResolveOutcomeDto, RestorePatchDto,
-    SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
+    BinderDto, CoreErrorDto, ItemKindDto, MenuDto, MenuStateDto, NodeDto, OpenFailureDto,
+    OpenResultDto, OpenedDto, ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto,
+    ResolveOutcomeDto, RestorePatchDto, SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
 use crate::shell::Shell;
 use std::path::PathBuf;

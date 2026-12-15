@@ -432,12 +432,19 @@ pub struct MenuItemDto {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum MenuRowDto {
-    Item { item: MenuItemDto },
+    Item {
+        item: MenuItemDto,
+    },
     Separator,
     /// The Open Recent submenu, filled from `MenuStateDto.recents`.
-    Recent { label: String },
+    Recent {
+        label: String,
+    },
     /// The Theme submenu: one radio item each.
-    Theme { label: String, items: Vec<MenuItemDto> },
+    Theme {
+        label: String,
+        items: Vec<MenuItemDto>,
+    },
 }
 
 /// A top-level menu of the in-app menu bar.
