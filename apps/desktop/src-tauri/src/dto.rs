@@ -388,6 +388,7 @@ pub enum MenuActionDto {
     Replace,
     Rename,
     MoveToTrash,
+    EmptyTrash,
     NewDocument,
     NewFolder,
     FocusMode,
@@ -404,12 +405,64 @@ impl From<MenuAction> for MenuActionDto {
             MenuAction::Replace => MenuActionDto::Replace,
             MenuAction::Rename => MenuActionDto::Rename,
             MenuAction::MoveToTrash => MenuActionDto::MoveToTrash,
+            MenuAction::EmptyTrash => MenuActionDto::EmptyTrash,
             MenuAction::NewDocument => MenuActionDto::NewDocument,
             MenuAction::NewFolder => MenuActionDto::NewFolder,
             MenuAction::FocusMode => MenuActionDto::FocusMode,
             MenuAction::HideBinder => MenuActionDto::HideBinder,
         }
     }
+}
+
+/// One choosable item of the in-app menu bar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MenuItemDto {
+    pub id: String,
+    pub label: String,
+    /// `CmdOrCtrl+Shift+Z` style; `CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere.
+    pub accelerator: Option<String>,
+    /// Disabled while the window shows the start screen.
+    pub needs_project: bool,
+    /// The webview's own clipboard item: the page keeps its key to the browser.
+    pub native: bool,
+}
+
+/// One row of an in-app menu.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum MenuRowDto {
+    Item {
+        item: MenuItemDto,
+    },
+    Separator,
+    /// The Open Recent submenu, filled from `MenuStateDto.recents`.
+    Recent {
+        label: String,
+    },
+    /// The Theme submenu: one radio item each.
+    Theme {
+        label: String,
+        items: Vec<MenuItemDto>,
+    },
+}
+
+/// A top-level menu of the in-app menu bar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct MenuDto {
+    pub label: String,
+    pub rows: Vec<MenuRowDto>,
+}
+
+/// What the in-app menu shows for one window right now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MenuStateDto {
+    /// The window holds a Project, so the items that need one are enabled.
+    pub has_project: bool,
+    pub theme: ThemeDto,
+    /// Labels of the recent Projects, newest first. Item `open_recent:N` opens entry N.
+    pub recents: Vec<String>,
 }
 
 /// A Document read from disk: its text with `\n` line breaks and the hash of the file bytes.

@@ -69,10 +69,9 @@ async function setTheme(theme: "light" | "dark"): Promise<void> {
   });
 }
 
-// View > Focus mode and F11 are native menu rows, and WebDriver cannot click a native menu. The
-// shell answers a chosen row with the `menu-chosen` event, so this sends that event to the window
-// and the page runs its own handler: the hook calls `focus_mode_set` and the Rust shell goes full
-// screen. Only the click on the native row is left out.
+// View > Focus mode is an in-app menu row that sends `menu-chosen` to the page. This sends that
+// event to the window and the page runs its own handler: the hook calls `focus_mode_set` and the
+// Rust shell goes full screen. Only the click on the in-app row is left out.
 const chooseFocusMode = (): Promise<void> => emitEvent("menu-chosen", { action: "focus_mode" });
 
 // Waits until the window is full screen in Rust and the page shows focus mode with the editor focused.
@@ -235,9 +234,9 @@ describe("focus mode in the built app", () => {
   });
 
   it("F11 enters focus mode", async function () {
-    // F11 is a native accelerator on the View row. Whether WebKitWebDriver's synthetic key reaches
-    // the native menu's accelerator is not something this host could check, so a window that does
-    // not respond is reported as skipped, not as a pass; the release checklist covers the real key.
+    // F11 is a shortcut the page handles itself, through `menu_invoke`. A window that does not
+    // respond to WebKitWebDriver's synthetic key is reported as skipped, not as a pass; the
+    // release checklist covers the real key.
     await browser.keys("F11");
     const entered = await browser
       .waitUntil(async () => (await layout()).focusFooter && (await isFullscreen()), {

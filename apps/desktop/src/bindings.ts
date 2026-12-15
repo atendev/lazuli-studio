@@ -26,8 +26,14 @@ export const commands = {
 	prefsGet: (options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_get", undefined, options),
 	/** Changes the theme or zoom for every window. */
 	prefsSet: (theme: ThemeDto | null, zoom: number | null, options?: InvokeOptions) => __TAURI_INVOKE<PrefsDto>("prefs_set", { theme, zoom }, options),
-	/** Enters or leaves focus mode: full screen, with the menu bar hidden where the platform has one in the window. */
+	/** Enters or leaves focus mode: full screen. The page hides its own title bar and menus. */
 	focusModeSet: (on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("focus_mode_set", { on }, options),
+	/** The in-app menu bar, from the table the macOS menu is also built from. */
+	menuTable: (options?: InvokeOptions) => __TAURI_INVOKE<MenuDto[]>("menu_table", undefined, options),
+	/** What the in-app menu shows in this window: enabled items, the Theme tick and the recent Projects. */
+	menuState: (options?: InvokeOptions) => __TAURI_INVOKE<MenuStateDto>("menu_state", undefined, options),
+	/** Runs the menu item `id` for this window, from a click or from the item's shortcut. */
+	menuInvoke: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("menu_invoke", { id }, options),
 	/** Saves what this Project remembers between runs. */
 	restoreStateSet: (patch: RestorePatchDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("restore_state_set", { patch }, options),
 	binderGet: (options?: InvokeOptions) => __TAURI_INVOKE<BinderDto>("binder_get", undefined, options),
@@ -38,8 +44,6 @@ export const commands = {
 	itemPutBack: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_put_back", { id }, options),
 	/** Empties the Trash and returns how many Items went. */
 	trashEmpty: (options?: InvokeOptions) => __TAURI_INVOKE<number>("trash_empty", undefined, options),
-	/** Asks the native Empty Trash confirmation, then empties the Trash. `None` means the writer cancelled. */
-	trashEmptyAsk: (options?: InvokeOptions) => __TAURI_INVOKE<number | null>("trash_empty_ask", undefined, options),
 	/** Reads Document `id`, sets the base from disk and returns its text and hash. */
 	documentOpen: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OpenedDto>("document_open", { id }, options),
 	documentSave: (id: string, baseHash: string, text: string, options?: InvokeOptions) => __TAURI_INVOKE<SaveOutcomeDto>("document_save", { id, baseHash, text }, options),
@@ -160,11 +164,45 @@ export type LabelDto = {
 };
 
 /**  A menu item the UI handles itself. Mirrors the core's `MenuAction`. */
-export type MenuActionDto = "save" | "undo" | "redo" | "find" | "replace" | "rename" | "move_to_trash" | "new_document" | "new_folder" | "focus_mode" | "hide_binder";
+export type MenuActionDto = "save" | "undo" | "redo" | "find" | "replace" | "rename" | "move_to_trash" | "empty_trash" | "new_document" | "new_folder" | "focus_mode" | "hide_binder";
 
 /**  A menu item the UI handles. Sent to the focused window. */
 export type MenuChosen = {
 	action: MenuActionDto,
+};
+
+/**  A top-level menu of the in-app menu bar. */
+export type MenuDto = {
+	label: string,
+	rows: MenuRowDto[],
+};
+
+/**  One choosable item of the in-app menu bar. */
+export type MenuItemDto = {
+	id: string,
+	label: string,
+	/**  `CmdOrCtrl+Shift+Z` style; `CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere. */
+	accelerator?: string | null,
+	/**  Disabled while the window shows the start screen. */
+	needsProject: boolean,
+	/**  The webview's own clipboard item: the page keeps its key to the browser. */
+	native: boolean,
+};
+
+/**  One row of an in-app menu. */
+export type MenuRowDto = { kind: "item"; item: MenuItemDto } | { kind: "separator" } | 
+/**  The Open Recent submenu, filled from `MenuStateDto.recents`. */
+{ kind: "recent"; label: string } | 
+/**  The Theme submenu: one radio item each. */
+{ kind: "theme"; label: string; items: MenuItemDto[] };
+
+/**  What the in-app menu shows for one window right now. */
+export type MenuStateDto = {
+	/**  The window holds a Project, so the items that need one are enabled. */
+	hasProject: boolean,
+	theme: ThemeDto,
+	/**  Labels of the recent Projects, newest first. Item `open_recent:N` opens entry N. */
+	recents: string[],
 };
 
 export type MissingItemDto = {

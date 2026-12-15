@@ -99,6 +99,7 @@ fn menu_actions_serialise_in_snake_case() {
         (MenuAction::Replace, "replace"),
         (MenuAction::Rename, "rename"),
         (MenuAction::MoveToTrash, "move_to_trash"),
+        (MenuAction::EmptyTrash, "empty_trash"),
         (MenuAction::NewDocument, "new_document"),
         (MenuAction::NewFolder, "new_folder"),
         (MenuAction::FocusMode, "focus_mode"),

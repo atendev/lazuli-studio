@@ -339,13 +339,128 @@ test("a binder_changed event replaces the whole tree and keeps the selection and
   await vi.waitFor(() => expect(row("A").elements()).toHaveLength(0));
 });
 
-test("Empty Trash from the Trash header asks the native confirmation command", async () => {
+test("Empty Trash from the Trash header opens the in-app dialog, and Cancel changes nothing", async () => {
   await render(
     <ProjectWindow view={project(tree([], [], [doc("t", "Gone")]))} binderHidden={false} />,
   );
   await row("Trash").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await vi.waitFor(() => expect(fake.commands.trashEmptyAsk).toHaveBeenCalledTimes(1));
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect.element(dialog).toBeVisible();
+  await expect
+    .poll(() => dialog.element().textContent)
+    .toContain("1 item in the Trash of “My Novel”");
+  await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+});
+
+test("Escape closes the Empty Trash dialog without emptying, and Empty Trash confirms", async () => {
+  await render(
+    <ProjectWindow view={project(tree([], [], [doc("t", "Gone")]))} binderHidden={false} />,
+  );
+  await row("Trash").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect.element(dialog).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+
+  await row("Trash").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  await page.getByRole("button", { name: "Empty Trash" }).click();
+  await vi.waitFor(() => expect(fake.commands.trashEmpty).toHaveBeenCalledTimes(1));
+  await expect.element(dialog).not.toBeInTheDocument();
+});
+
+async function chosen(action: string) {
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBeGreaterThan(0));
+  await fake.emit("menu-chosen", { action });
+}
+
+test("the menu's New Document goes after the selected Document, and New Folder into a selected Folder", async () => {
+  fake.commands.itemCreate.mockResolvedValue(doc("n", "N"));
+  await render(
+    <ProjectWindow
+      view={project(tree([folder("f", "F", [doc("x", "X")]), doc("a", "A")]), { expanded: ["f"] })}
+      binderHidden={false}
+    />,
+  );
+  await row("A").click();
+  await chosen("new_document");
+  await vi.waitFor(() =>
+    expect(fake.commands.itemCreate).toHaveBeenCalledWith(
+      { section: "manuscript" },
+      2,
+      "document",
+      null,
+    ),
+  );
+  await row("F").click();
+  await chosen("new_folder");
+  await vi.waitFor(() =>
+    expect(fake.commands.itemCreate).toHaveBeenLastCalledWith({ item: "f" }, null, "folder", null),
+  );
+});
+
+test("the menu's New Document with nothing selected goes to the end of the Manuscript", async () => {
+  fake.commands.itemCreate.mockResolvedValue(doc("n", "N"));
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await chosen("new_document");
+  await vi.waitFor(() =>
+    expect(fake.commands.itemCreate).toHaveBeenCalledWith(
+      { section: "manuscript" },
+      null,
+      "document",
+      null,
+    ),
+  );
+});
+
+test("the menu's Move to Trash trashes the selection, and does nothing for an item already in the Trash", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "A")], [], [doc("t", "Gone")]))}
+      binderHidden={false}
+    />,
+  );
+  await row("A").click();
+  await chosen("move_to_trash");
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
+  fake.commands.itemTrash.mockClear();
+  await row("Gone").click();
+  await chosen("move_to_trash");
+  await new Promise((r) => setTimeout(r, 100));
+  expect(fake.commands.itemTrash).not.toHaveBeenCalled();
+});
+
+test("the menu's Rename opens the name field on the selection", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await chosen("rename");
+  await expect.element(page.getByRole("textbox")).toBeVisible();
+  await userEvent.keyboard("{Control>}a{/Control}B{Enter}");
+  await vi.waitFor(() => expect(fake.commands.itemRename).toHaveBeenCalledWith("a", "B"));
+});
+
+test("the menu's Empty Trash opens the same dialog, with the Project name and Cancel focused", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([], [], [doc("t", "Gone"), doc("u", "Also")]))}
+      binderHidden={false}
+    />,
+  );
+  await chosen("empty_trash");
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect
+    .poll(() => dialog.element().textContent)
+    .toContain("2 items in the Trash of “My Novel”");
+  await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
 });
 
 test("the Binder width drag is clamped and reported for the restore state", async () => {

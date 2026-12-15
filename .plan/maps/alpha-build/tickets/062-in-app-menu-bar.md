@@ -46,3 +46,12 @@ Skills: `blast-radius`, `tdd`.
 - [ ] macOS still builds the native menu from the same table.
 - [ ] The "Handled by" column in `docs/v010-scope.md`, `docs/core-architecture.md`, `docs/release-checklist.md` and the built-app specs match the new menus, and CI passes.
 
+## Answer
+
+Linux and Windows now draw File, Edit, View and Help in the title bar from the one menu table in `menu.rs`; macOS keeps its native menu from the same table. The page handles every shortcut (so they work in the start window and in focus mode) and runs every item through `menu_invoke`. Cut, Copy and Paste go to the focused field. Empty Trash asks in the in-app dialog from the menu and the Binder, with focus on Cancel. Menus dim under a dialog and hide in focus mode, where Alt and F10 do nothing. The scope, architecture and release-checklist docs match.
+
+Council round 3: claude 9, gemini 8 (GPT seat skipped, Copilot credits low). 596 Vitest, 55 Playwright (Chromium), 431 Rust tests pass. The wdio smoke suite did not run and neither did a real KWin or macOS check. Report: [062 report](../assets/062-in-app-menu-bar-report.md).
+
+Open: the built-app specs were edited but not run; four rare minor problems were declined (Alt-then-mouse focus return for Cut, Copy and Paste; a submenu opened by click after keyboard navigation collapses on hover).
+
+Timing: wall 4m, active 4m, user 0s, wait 0s, blocked 0s | implement 4m | tools 31 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 159k | cost $1.52 sonnet-5-5
