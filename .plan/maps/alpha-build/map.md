@@ -96,6 +96,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Mozc Ctrl+Backspace in text fields](./tickets/067-mozc-ctrl-backspace-in-text-fields.md) — the Project name, rename, Find and Replace with fields doubled the word too; one set of `document` listeners, sharing the editor's state machine, now removes the old copy.
 - [Custom title bar and window controls](./tickets/061-custom-title-bar-and-window-controls.md) — Lazuli draws its own bar and window controls on Linux and Windows. About and Shortcuts also hide the native menu strip; the other windows keep it until 062, so they ship together. The user's KDE check passed.
 
+- [bun install rewrites bun.lock](./tickets/068-bun-install-rewrites-bun-lock.md) — `bun.lock` was stale (desktop 0.0.0 vs `package.json` 0.1.0); now 0.1.0, and a fresh clone with `bun install` leaves no tracked file changed.
+- [Turn off Mozc workaround where delete works](./tickets/066-turn-off-mozc-workaround-where-delete-works.md) — no shipped webview is known to carry out the IME's delete, so `imeUndo.ts` detects it at runtime and skips the undo for that chord (a delete `beforeinput` after the commit, or text shorter at composition start than at the chord's keydown). WebKitGTK 2.54.2 still removes the old copy. The real-app check is row 7a of the release checklist.
+
 ## Not yet specified
 
 - Core word counter and its parity test with the UI counter. It arrives with the outline and targets, after v0.1.0.
