@@ -44,7 +44,7 @@ async function mockCore(page: Page, answers: Answers, texts: Record<string, stri
           w.__calls.push({ cmd, args });
           if (cmd === "document_open") return { text: bodies[args.id as string] ?? "", hash: "h0" };
           if (cmd === "document_save") return { result: "Saved", hash: `h${++saves}` };
-          if (cmd === "trash_empty_ask") {
+          if (cmd === "trash_empty") {
             const tree = (fixed.window_project as { tree: Record<string, unknown> }).tree;
             void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash: [] } });
             return 1;
@@ -120,7 +120,7 @@ test("a recent Project opens from the start screen, and one already open keeps t
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("Empty Trash asks the native confirmation and the Trash empties", async ({ page }) => {
+test("Empty Trash asks in the in-app dialog and the Trash empties", async ({ page }) => {
   await mockCore(page, { ...base, window_project: view("My Novel", [doc("t", "Old draft.md")]) });
   await page.goto("/");
   const trash = page.getByRole("treeitem", { name: "Trash", exact: true });
@@ -128,7 +128,16 @@ test("Empty Trash asks the native confirmation and the Trash empties", async ({ 
 
   await trash.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await expect.poll(async () => (await calls(page, "trash_empty_ask")).length).toBe(1);
+  const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
+  await expect(dialog).toContainText("1 item in the Trash of “My Novel”");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect((await calls(page, "trash_empty")).length).toBe(0);
+  await expect(page.getByRole("treeitem", { name: "Old draft" })).toBeVisible();
+  await trash.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
+  await dialog.getByRole("button", { name: "Empty Trash" }).click();
+  await expect.poll(async () => (await calls(page, "trash_empty")).length).toBe(1);
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toHaveCount(0);
   await expect(page.getByRole("treeitem", { name: "Chapter 1", exact: true })).toBeVisible();
   await expect(page.getByRole("treeitem", { name: "Chapter 2", exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import { type ReactNode, useEffect, useState } from "react";
+import { MenuBar } from "./MenuBar";
 import { isMac } from "./shortcutHelp";
 
 const MAC = isMac();
@@ -89,7 +90,9 @@ export function WindowFrame({ title, controls, children }: Props) {
           if (!all && e.detail === 2) e.stopPropagation();
         }}
       >
-        <div className="tb-menus" data-tauri-drag-region />
+        <div className="tb-menus" data-tauri-drag-region>
+          {all ? <MenuBar /> : null}
+        </div>
         <div className="tb-name" title={title} data-tauri-drag-region>
           {title}
         </div>

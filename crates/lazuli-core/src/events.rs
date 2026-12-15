@@ -17,6 +17,7 @@ pub enum MenuAction {
     Replace,
     Rename,
     MoveToTrash,
+    EmptyTrash,
     NewDocument,
     NewFolder,
     FocusMode,

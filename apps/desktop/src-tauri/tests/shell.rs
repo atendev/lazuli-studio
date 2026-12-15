@@ -81,9 +81,6 @@ impl WindowHost for Fake {
     fn home_dir(&self) -> Option<PathBuf> {
         None
     }
-    fn confirm(&self, _: &str, _: &str, _: &str) -> bool {
-        false
-    }
     fn refresh_menu(&self, _: &MenuState) {}
     fn allow_project_assets(&self, root: &Path) {
         self.calls.lock().unwrap().push(Call::Assets(root.into()));

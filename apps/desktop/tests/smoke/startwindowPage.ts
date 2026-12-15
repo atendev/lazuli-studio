@@ -7,8 +7,8 @@ export type Outcome = { ok: boolean; value?: unknown; error?: unknown };
 
 /**
  * Calls a Rust command the way the app's own bindings do and reports the answer or the rejection.
- * The menu's Theme items and the folder picker reach the same Rust functions, but a native menu
- * and a native dialog cannot be driven over WebDriver, so the spec calls the command directly.
+ * The menu's Theme items and the folder picker reach the same Rust functions, but a native
+ * folder dialog cannot be driven over WebDriver, so the spec calls the command directly.
  *
  * The outcome goes back as one JSON string, and `parseOutcome` reads it. A rejection is an object
  * (the CoreErrorDto, `{ kind: "NotAProject", ... }`), and WebKitWebDriver fails a script with

@@ -186,3 +186,43 @@ export function pathOf(tree: BinderDto, id: string): string[] | null {
     walk(tree.manuscript, []) ?? walk(tree.research, ["Research"]) ?? walk(tree.trash, ["Trash"])
   );
 }
+
+/** The first section of a tree holding `id`, so the Trash can be told apart from the rest. */
+export function sectionOf(tree: BinderDto, id: string): SectionDto | null {
+  for (const section of ["manuscript", "research", "trash"] as const) {
+    if (
+      findNode({ ...tree, manuscript: [], research: [], trash: [], [section]: tree[section] }, id)
+    )
+      return section;
+  }
+  return null;
+}
+
+/**
+ * Where File > New Document and New Folder put the new Item: inside the selected Folder, after the
+ * selected Item in its Folder, or at the end of the Manuscript when nothing outside the Trash is selected.
+ */
+export function newItemTarget(
+  tree: BinderDto,
+  selectedId: string | null,
+): { parent: ParentDto; index: number | null } {
+  const fallback = { parent: { section: "manuscript" } as ParentDto, index: null };
+  if (!selectedId) return fallback;
+  const section = sectionOf(tree, selectedId);
+  const node = findNode(tree, selectedId);
+  if (!section || !node || section === "trash") return fallback;
+  if (node.children != null) return { parent: { item: node.id }, index: null };
+  const locate = (
+    nodes: NodeDto[],
+    parent: ParentDto,
+  ): { parent: ParentDto; index: number } | null => {
+    const at = nodes.findIndex((n) => n.id === selectedId);
+    if (at >= 0) return { parent, index: at + 1 };
+    for (const n of nodes) {
+      const inner = n.children ? locate(n.children, { item: n.id }) : null;
+      if (inner) return inner;
+    }
+    return null;
+  };
+  return locate(tree[section], { section }) ?? fallback;
+}

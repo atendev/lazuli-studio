@@ -157,9 +157,8 @@ async function dragOnto(from: Pointed, to: Pointed): Promise<void> {
 }
 
 /**
- * Empties the Trash through the command the native confirmation leads to. The confirmation is a
- * blocking OS dialog that WebDriver cannot answer, so the Empty Trash menu item is not clicked
- * here; Rust tests cover the confirmation and its wording.
+ * Empties the Trash through the command the in-app confirmation leads to. The dialog and its
+ * wording are covered by the Vitest and Playwright specs, so this spec calls the command directly.
  */
 async function emptyTrash(): Promise<number> {
   const result = await browser.executeAsync(
