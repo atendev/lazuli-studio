@@ -1,12 +1,11 @@
 //! The typed commands the UI calls. Each is a thin wrapper over a [`Shell`] method.
 
 use crate::dto::{
-    BinderDto, CoreErrorDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, OpenedDto,
+    BinderDto, CoreErrorDto, ItemKindDto, MenuDto, MenuStateDto, NodeDto, OpenFailureDto, OpenResultDto, OpenedDto,
     ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto, ResolveOutcomeDto, RestorePatchDto,
     SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
 use crate::shell::Shell;
-use crate::window_chrome::Kind;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{State, WebviewWindow};
@@ -64,13 +63,35 @@ pub async fn launch_report(shell: Shared<'_>) -> Res<Vec<OpenFailureDto>> {
     Ok(shell.launch_report())
 }
 
+/// The in-app menu bar, from the table the macOS menu is also built from.
+#[tauri::command]
+pub fn menu_table() -> Vec<MenuDto> {
+    crate::menu::table()
+}
+
+/// What the in-app menu shows in this window: enabled items, the Theme tick and the recent Projects.
+#[tauri::command]
+pub async fn menu_state(window: WebviewWindow, shell: Shared<'_>) -> Res<MenuStateDto> {
+    Ok(MenuStateDto::from(&shell.menu_state_for(window.label())))
+}
+
+/// Runs the menu item `id` for this window, from a click or from the item's shortcut.
+#[tauri::command]
+pub async fn menu_invoke(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<()> {
+    let shell = Arc::clone(&shell);
+    let label = window.label().to_string();
+    // Pickers and the close flush wait for answers, so the item runs off the async runtime.
+    tauri::async_runtime::spawn_blocking(move || shell.menu_invoke_in(&label, &id));
+    Ok(())
+}
+
 /// The recently opened Projects' paths, newest first.
 #[tauri::command]
 pub async fn recent_projects(shell: Shared<'_>) -> Res<Vec<String>> {
     Ok(shell.recent_projects())
 }
 
-/// Enters or leaves focus mode: full screen, with the menu bar hidden where the platform has one in the window.
+/// Enters or leaves focus mode: full screen. The page hides its own title bar and menus.
 #[tauri::command]
 pub async fn focus_mode_set(window: WebviewWindow, on: bool) -> Res<()> {
     window.set_fullscreen(on).map_err(|e| {
@@ -78,12 +99,6 @@ pub async fn focus_mode_set(window: WebviewWindow, on: bool) -> Res<()> {
             message: e.to_string(),
         })
     })?;
-    // The menu bar may not exist on this platform (macOS keeps it in the screen's bar), so a failure is not one.
-    let _ = if on || !Kind::of(window.label()).menu_strip() {
-        window.hide_menu()
-    } else {
-        window.show_menu()
-    };
     Ok(())
 }
 
@@ -164,12 +179,6 @@ pub async fn item_put_back(window: WebviewWindow, shell: Shared<'_>, id: String)
 #[tauri::command]
 pub async fn trash_empty(window: WebviewWindow, shell: Shared<'_>) -> Res<u32> {
     Ok(shell.trash_empty(window.label())?)
-}
-
-/// Asks the native Empty Trash confirmation, then empties the Trash. `None` means the writer cancelled.
-#[tauri::command]
-pub async fn trash_empty_ask(window: WebviewWindow, shell: Shared<'_>) -> Res<Option<u32>> {
-    Ok(shell.trash_empty_ask(window.label())?)
 }
 
 /// Reads Document `id`, sets the base from disk and returns its text and hash.

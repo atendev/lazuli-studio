@@ -48,12 +48,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuHandles)> {
                     }
                 },
                 Row::Recent => {
-                    let submenu = Submenu::with_id(app, "open_recent", "Open Recent", true)?;
+                    let submenu = Submenu::with_id(app, "open_recent", menu::RECENT_LABEL, true)?;
                     sub = sub.item(&submenu);
                     recent = Some(submenu);
                 }
                 Row::Theme(list) => {
-                    let submenu = Submenu::with_id(app, "theme", "Theme", true)?;
+                    let submenu = Submenu::with_id(app, "theme", menu::THEME_LABEL, true)?;
                     for item in *list {
                         let Handler::Theme(which) = item.handler else {
                             continue;

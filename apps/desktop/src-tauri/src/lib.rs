@@ -55,6 +55,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::prefs_get,
             commands::prefs_set,
             commands::focus_mode_set,
+            commands::menu_table,
+            commands::menu_state,
+            commands::menu_invoke,
             commands::restore_state_set,
             commands::binder_get,
             commands::item_create,
@@ -63,7 +66,6 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::item_trash,
             commands::item_put_back,
             commands::trash_empty,
-            commands::trash_empty_ask,
             commands::document_open,
             commands::document_save,
             commands::document_resolve,
@@ -181,9 +183,12 @@ pub fn run() {
         })
         .setup(move |app| {
             builder.mount_events(app)?;
-            let (menu, handles) = native_menu::build(app.handle())?;
-            app.set_menu(menu)?;
-            app.manage(handles);
+            // Linux and Windows draw the menus in the page; only macOS keeps the native bar.
+            if !window_chrome::OWN_CHROME {
+                let (menu, handles) = native_menu::build(app.handle())?;
+                app.set_menu(menu)?;
+                app.manage(handles);
+            }
             let host = Arc::new(TauriHost {
                 app: app.handle().clone(),
             });

@@ -1,11 +1,15 @@
 //! The menu bar as data. `docs/v010-scope.md` has the table this mirrors; the Tauri side (`host`) builds
 //! real menu items from it and the shell runs the handlers.
 
-use crate::dto::ThemeDto;
+use crate::dto::{MenuDto, MenuItemDto, MenuRowDto, MenuStateDto, ThemeDto};
 use lazuli_core::events::MenuAction;
 
 /// Prefix of the ids of the dynamic Open Recent items; the rest is the position in the recents list.
 pub const RECENT_PREFIX: &str = "open_recent:";
+
+/// Labels of the two submenus.
+pub const RECENT_LABEL: &str = "Open Recent";
+pub const THEME_LABEL: &str = "Theme";
 
 /// Items the webview handles on its own (clipboard), built as the OS's predefined items.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +32,6 @@ pub enum Handler {
     ZoomIn,
     ZoomOut,
     ZoomReset,
-    EmptyTrash,
     About,
     Shortcuts,
     Native(Native),
@@ -208,7 +211,7 @@ const EDIT: &[Row] = &[
         "empty_trash",
         "Empty Trash…",
         None,
-        Handler::EmptyTrash,
+        Ui(MenuAction::EmptyTrash),
         true,
     ),
 ];
@@ -308,6 +311,43 @@ pub fn recent_index(id: &str) -> Option<usize> {
     id.strip_prefix(RECENT_PREFIX)?.parse().ok()
 }
 
+fn item_dto(item: &Item) -> MenuItemDto {
+    MenuItemDto {
+        id: item.id.to_string(),
+        label: item.label.to_string(),
+        accelerator: item.accelerator.map(str::to_string),
+        needs_project: item.needs_project,
+        native: matches!(item.handler, Handler::Native(_)),
+    }
+}
+
+/// The menu bar the page draws, from the same table the macOS menu is built from.
+pub fn table() -> Vec<MenuDto> {
+    MENUS
+        .iter()
+        .map(|menu| MenuDto {
+            label: menu.label.to_string(),
+            rows: menu
+                .rows
+                .iter()
+                .map(|row| match row {
+                    Row::Item(item) => MenuRowDto::Item {
+                        item: item_dto(item),
+                    },
+                    Row::Separator => MenuRowDto::Separator,
+                    Row::Recent => MenuRowDto::Recent {
+                        label: RECENT_LABEL.to_string(),
+                    },
+                    Row::Theme(items) => MenuRowDto::Theme {
+                        label: THEME_LABEL.to_string(),
+                        items: items.iter().map(item_dto).collect(),
+                    },
+                })
+                .collect(),
+        })
+        .collect()
+}
+
 /// The id of the Open Recent item at `index`.
 pub fn recent_id(index: usize) -> String {
     format!("{RECENT_PREFIX}{index}")
@@ -327,6 +367,16 @@ pub struct MenuState {
     pub has_project: bool,
     pub theme: ThemeDto,
     pub recents: Vec<Recent>,
+}
+
+impl From<&MenuState> for MenuStateDto {
+    fn from(state: &MenuState) -> Self {
+        MenuStateDto {
+            has_project: state.has_project,
+            theme: state.theme,
+            recents: state.recents.iter().map(|r| r.label.clone()).collect(),
+        }
+    }
 }
 
 impl MenuState {
