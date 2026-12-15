@@ -61,7 +61,7 @@ async function setup(props: { focusMode?: boolean; dialog?: boolean } = {}) {
       <WindowFrame title="My Novel" controls="all">
         <input aria-label="Name" />
         <textarea aria-label="Notes" defaultValue="hello" />
-        <div contentEditable suppressContentEditableWarning aria-label="Plain">
+        <div contentEditable suppressContentEditableWarning data-testid="plain">
           x
         </div>
         {props.dialog ? (
@@ -112,15 +112,14 @@ test("items that need a Project are disabled on the start screen", async () => {
   fake.commands.menuState.mockResolvedValue({ hasProject: false, theme: "system", recents: [] });
   await setup();
   await top("File").click();
-  await expect.element(page.getByRole("menuitem", { name: /^Save/ })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  await expect
+    .element(page.getByRole("menuitem", { name: /^Save/ }))
+    .toHaveAttribute("aria-disabled", "true");
   await page.getByRole("menuitem", { name: /^Save/ }).click({ force: true });
   expect(fake.commands.menuInvoke).not.toHaveBeenCalled();
-  await expect.element(page.getByRole("menuitem", { name: /^Quit/ })).not.toHaveAttribute(
-    "aria-disabled",
-  );
+  await expect
+    .element(page.getByRole("menuitem", { name: /^Quit/ }))
+    .not.toHaveAttribute("aria-disabled");
 });
 
 test("Open Recent lists the run-time Projects and opens one by index", async () => {
@@ -141,14 +140,12 @@ test("Theme is a submenu of radio items with the current one checked", async () 
   await setup();
   await top("View").click();
   await page.getByRole("menuitem", { name: "Theme" }).hover();
-  await expect.element(page.getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  await expect.element(page.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await expect
+    .element(page.getByRole("menuitemradio", { name: "Dark" }))
+    .toHaveAttribute("aria-checked", "true");
+  await expect
+    .element(page.getByRole("menuitemradio", { name: "Light" }))
+    .toHaveAttribute("aria-checked", "false");
   await page.getByRole("menuitemradio", { name: "Light" }).click();
   expect(fake.commands.menuInvoke).toHaveBeenCalledWith("theme_light");
 });

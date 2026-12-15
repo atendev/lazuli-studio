@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
+import scope from "../../../docs/v010-scope.md?raw";
 import type { MenuDto } from "./bindings";
 import { FAKE_MENU } from "./fakeBindings";
-import scope from "../../../docs/v010-scope.md?raw";
 import { MENU_ACTION_OWNER } from "./menuActions";
 import {
   displayAccelerator,

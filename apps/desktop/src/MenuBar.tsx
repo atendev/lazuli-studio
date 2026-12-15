@@ -148,7 +148,10 @@ export function MenuBar() {
   }, []);
 
   const refresh = useCallback(() => {
-    commands.menuState().then((s) => s && setState(s), () => {});
+    commands.menuState().then(
+      (s) => s && setState(s),
+      () => {},
+    );
   }, []);
 
   const remember = useCallback(() => {
