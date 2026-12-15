@@ -105,3 +105,17 @@ test("a field keeps both copies when Control was not held", async () => {
   commitThenUndo(field, false);
   expect(field.value).toBe(WORD + WORD);
 });
+
+test("a field keeps one copy where the webview already deleted the committed word", async () => {
+  fake.resetFakes();
+  render(<App />);
+  await page.getByRole("button", { name: "New project…" }).click();
+  const field = await textbox("Name");
+  compose(field, WORD + WORD);
+  field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: WORD }));
+  key(field, "keydown", "Control");
+  key(field, "keydown", "Unidentified");
+  field.setRangeText("", 3, 6, "end");
+  compose(field, WORD);
+  expect(field.value).toBe(WORD + WORD);
+});

@@ -86,6 +86,47 @@ describe("Mozc's Ctrl+Backspace after a commit", () => {
     expect(view.state.doc.toString()).toBe("日本語");
   });
 
+  describe("where the webview carries out the input method's delete", () => {
+    const hostDeletes = (how: "event" | "text") => {
+      open("日本語日本語");
+      commit("日本語");
+      key("keydown", "Control");
+      key("keydown", "Unidentified");
+      if (how === "event")
+        send(new InputEvent("beforeinput", { inputType: "deleteContentBackward" }));
+      else view.dispatch({ changes: { from: 3, to: 6 } });
+      compose("日本語");
+    };
+
+    test("keeps the text when the delete shows only as a delete beforeinput", () => {
+      hostDeletes("event");
+      expect(view.state.doc.toString()).toBe("日本語日本語");
+    });
+
+    test("keeps one copy when the delete shows only as shorter text", () => {
+      hostDeletes("text");
+      expect(view.state.doc.toString()).toBe("日本語");
+    });
+
+    test("keeps one copy when the DOM was shortened before CodeMirror read it", async () => {
+      open("日本語日本語");
+      commit("日本語");
+      key("keydown", "Control");
+      key("keydown", "Unidentified");
+      view.contentDOM.querySelector(".cm-line")?.replaceChildren("日本語");
+      compose("日本語");
+      expect(view.state.doc.toString()).toBe("日本語日本語");
+      await expect.poll(() => view.state.doc.toString()).toBe("日本語");
+    });
+
+    test("still removes the old copy on the next chord", () => {
+      hostDeletes("text");
+      commit("日本語");
+      undoChord("日本語");
+      expect(view.state.doc.toString()).toBe("");
+    });
+  });
+
   test("keeps the text when the composition is another word", () => {
     open("日本語");
     commit("日本語");
