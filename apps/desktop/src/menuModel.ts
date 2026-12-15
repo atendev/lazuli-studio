@@ -26,7 +26,9 @@ export function matchesAccelerator(a: Accelerator, e: KeyLike): boolean {
   const key = e.key.toLowerCase();
   if (key === a.key) return true;
   if (a.key === "=" && key === "+") return true;
-  return letter && e.code === `Key${a.key.toUpperCase()}`;
+  // The physical key only stands in when the layout gives no Latin letter (Cyrillic, Greek...).
+  // On AZERTY Ctrl+A is KeyQ with key "a", which must not read as Ctrl+Q.
+  return letter && !/^[a-z]$/.test(key) && e.code === `Key${a.key.toUpperCase()}`;
 }
 
 /** What the item's hint shows: `CmdOrCtrl+Shift+Z` as `Ctrl+Shift+Z`. */

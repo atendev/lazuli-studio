@@ -41,6 +41,12 @@ test("a letter accelerator needs the exact modifiers, and the physical key cover
   expect(matchesAccelerator(save, key("s"))).toBe(false);
   expect(matchesAccelerator(save, key("s", { ctrlKey: true, metaKey: true }))).toBe(false);
   expect(matchesAccelerator(save, key("ы", { ctrlKey: true, code: "KeyS" }))).toBe(true);
+  // AZERTY: Ctrl+A sits on KeyQ and Ctrl+Z on KeyW, and neither is Quit or Close Window.
+  const quit = parseAccelerator("CmdOrCtrl+Q");
+  const close = parseAccelerator("CmdOrCtrl+W");
+  expect(matchesAccelerator(quit, key("a", { ctrlKey: true, code: "KeyQ" }))).toBe(false);
+  expect(matchesAccelerator(close, key("z", { ctrlKey: true, code: "KeyW" }))).toBe(false);
+  expect(matchesAccelerator(quit, key("q", { ctrlKey: true, code: "KeyA" }))).toBe(true);
   const redo = parseAccelerator("CmdOrCtrl+Shift+Z");
   expect(matchesAccelerator(redo, key("Z", { ctrlKey: true, shiftKey: true }))).toBe(true);
   expect(matchesAccelerator(redo, key("z", { ctrlKey: true }))).toBe(false);

@@ -280,7 +280,7 @@ export function MenuBar() {
             refresh();
             go({ open: true, item: Math.max(count - 1, 0) });
           } else if (cur.sub !== null) go({ sub: wrap(at - 1, list.length) });
-          else go({ item: wrap(at - 1, count) });
+          else go({ item: wrap(at < 0 ? -1 : at - 1, count) });
           break;
         case "Home":
           if (cur.open) go(cur.sub !== null ? { sub: 0 } : { item: 0 });
@@ -375,7 +375,12 @@ export function MenuBar() {
     };
   }, [entries, open, close, run, refresh, remember]);
 
-  const renderEntry = (entry: Entry, k: string, onHover?: () => void): ReactNode => (
+  const renderEntry = (
+    entry: Entry,
+    k: string,
+    onHover?: () => void,
+    onOpenSub?: () => void,
+  ): ReactNode => (
     <button
       key={entry.key}
       type="button"
@@ -389,7 +394,10 @@ export function MenuBar() {
       onMouseEnter={onHover}
       onClick={() => {
         if (entry.disabled) return;
-        if (entry.sub) return;
+        if (entry.sub) {
+          onOpenSub?.();
+          return;
+        }
         if (entry.id) run(entry.id);
       }}
     >
@@ -444,9 +452,16 @@ export function MenuBar() {
                 {entries.map((entry, i) => (
                   <div key={entry.key} className="mi-wrap" role="none">
                     {seps.has(i) ? <hr className="mi-sep" /> : null}
-                    {renderEntry(entry, `i${top}.${i}`, () => {
-                      if (nav) setNav({ ...nav, item: i, sub: entry.sub && !nav.kbd ? 0 : null });
-                    })}
+                    {renderEntry(
+                      entry,
+                      `i${top}.${i}`,
+                      () => {
+                        if (nav) setNav({ ...nav, item: i, sub: entry.sub && !nav.kbd ? 0 : null });
+                      },
+                      () => {
+                        if (nav) setNav({ ...nav, item: i, sub: 0 });
+                      },
+                    )}
                     {entry.sub && nav?.item === i && nav.sub !== null ? (
                       <div className="menu app sub" role="menu" aria-label={entry.label}>
                         {entry.sub.map((s, j) => renderEntry(s, `s${top}.${i}.${j}`))}
