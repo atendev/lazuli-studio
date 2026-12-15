@@ -139,7 +139,7 @@ export function MenuBar() {
   useEffect(() => {
     let alive = true;
     commands.menuTable().then(
-      (t) => alive && setTable(t),
+      (t) => alive && Array.isArray(t) && setTable(t),
       () => {},
     );
     return () => {
@@ -148,7 +148,7 @@ export function MenuBar() {
   }, []);
 
   const refresh = useCallback(() => {
-    commands.menuState().then(setState, () => {});
+    commands.menuState().then((s) => s && setState(s), () => {});
   }, []);
 
   const remember = useCallback(() => {

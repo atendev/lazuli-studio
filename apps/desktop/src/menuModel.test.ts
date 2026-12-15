@@ -79,7 +79,7 @@ function scopeIds(handler: "menu" | "rust"): string[] {
   const ids: string[] = [];
   for (const line of scope.split("\n")) {
     const m = line.match(new RegExp(`^\\|[^|]*\\|[^|]*\\|[^|]*\\|\\s*${handler}: (\\w+)\\s*\\|`));
-    if (m) ids.push(m[1]);
+    if (m?.[1]) ids.push(m[1]);
   }
   return ids;
 }
