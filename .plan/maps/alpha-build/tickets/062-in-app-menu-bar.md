@@ -46,26 +46,12 @@ Skills: `blast-radius`, `tdd`.
 - [ ] macOS still builds the native menu from the same table.
 - [ ] The "Handled by" column in `docs/v010-scope.md`, `docs/core-architecture.md`, `docs/release-checklist.md` and the built-app specs match the new menus, and CI passes.
 
-## Handoff
+## Answer
 
-Branch `t3/in-app-menu-bar-auto-mode-5` (from `c5d06a0`), base `wayfinder/alpha-build-master`, last commit is the SHA at the top of `git log` (message "fix: AZERTY accelerator match..."). Tag `wfm-alpha-build-062-1797324015-h4` (h3 is used up). Audit rounds used: 1 of 5. `bun install --frozen-lockfile` is needed in a fresh worktree.
+Linux and Windows now draw File, Edit, View and Help in the title bar from the one menu table in `menu.rs`; macOS keeps its native menu from the same table. The page handles every shortcut (so they work in the start window and in focus mode) and runs every item through `menu_invoke`. Cut, Copy and Paste go to the focused field. Empty Trash asks in the in-app dialog from the menu and the Binder, with focus on Cancel. Menus dim under a dialog and hide in focus mode, where Alt and F10 do nothing. The scope, architecture and release-checklist docs match.
 
-**Done:** visual check light and dark (bar, open File menu, Open Recent submenu all fine). Local gates pass: cargo fmt, clippy, 431 Rust tests, bindings current, scripts, contrast, tsc, biome (5 style warnings only), 591 Vitest, 55 Playwright (Chromium). `cargo-nextest` is not installed, so `cargo test --workspace` stood in. wdio smoke not run. Round 1 council (claude + gemini; gpt skipped, Copilot 18 credits): claude DISAPPROVE 6, gemini DISAPPROVE 7.
+Council round 3: claude 9, gemini 8 (GPT seat skipped, Copilot credits low). 596 Vitest, 55 Playwright (Chromium), 431 Rust tests pass. The wdio smoke suite did not run and neither did a real KWin or macOS check. Report: [062 report](../assets/062-in-app-menu-bar-report.md).
 
-**Round 1 ledger (all handled in code, seats have not re-checked):**
-- claude 1 (test derived from table): fixed, new MenuBar.test.tsx tests drive every FAKE_MENU item and check shortcut-case coverage.
-- claude 2 (quit/close_window/open_project untested): rebutted, `menu.rs` tests `close_window_on_the_last_window_quits...` and `open_project_picks_a_folder...` cover them; comments added.
-- claude 3 (Trash count top-level only): rebutted, core `trash_empty` also counts top-level nodes.
-- claude 4 (refresh_menu panics on Linux): rebutted, `host.rs:324` uses `try_state`.
-- claude 5 minor: declined (Rust covers it).
-- gemini 1 (AZERTY Ctrl+A = quit): fixed in `menuModel.ts` + test.
-- gemini 2 (no Playwright test of the bar): fixed, `tests/e2e/menuBar.spec.ts`.
-- gemini 3, 5 minor: fixed (submenu click, ArrowUp). gemini 4 minor: declined (Alt focus then mouse Cut, rare).
+Open: the built-app specs were edited but not run; four rare minor problems were declined (Alt-then-mouse focus return for Cut, Copy and Paste; a submenu opened by click after keyboard navigation collapses on hover).
 
-**Left, in order:**
-1. Council round 2 on both seats (dissenters). Delta patch since round 1: `/tmp/claude-1000/-home-aten--t3-worktrees-lazuli-studio-t3-c4d44387-05ce615da26384a3/202d1c17-4ae6-4cab-92dc-831575842b76/scratchpad/062-diff-r2.patch` (may be gone; rebuild with `git diff c5d06a0..HEAD -- . ':!.plan'`). Full round 1 diff: `git diff wayfinder/alpha-build-master...HEAD`.
-2. Fix problems, up to round 5.
-3. Decision report to `.plan/maps/alpha-build/assets/062-in-app-menu-bar-report.md` (no unslop). Commit `[skip ci]`, no Co-Authored-By.
-4. Push, PR to `wayfinder/alpha-build-master`, link it. Timing close, resolution and Decisions line in this ticket (delete this section), commit, return DONE.
-
-Read first: `apps/desktop/src/MenuBar.tsx`, `menuModel.ts`, `tests/e2e/menuBar.spec.ts`.
+Timing: wall 4m, active 4m, user 0s, wait 0s, blocked 0s | implement 4m | tools 31 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 159k | cost $1.52 sonnet-5-5
