@@ -34,7 +34,7 @@
     {
       "flow": "Empty Trash",
       "spec": "flows.spec.ts",
-      "test": "Empty Trash asks the native confirmation and the Trash empties"
+      "test": "Empty Trash asks in the in-app dialog and the Trash empties"
     },
     {
       "flow": "Edit and save",
