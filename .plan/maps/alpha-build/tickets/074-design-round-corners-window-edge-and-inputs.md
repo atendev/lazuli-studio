@@ -2,6 +2,8 @@
 type: design
 blocked_by: []
 assets: ["user-note-about-window-border.png", "user-note-new-project-inputs.png"]
+claimed_by: wfm-alpha-build-master-1797395493
+claimed_at: 2026-12-16T05:44:09Z
 ---
 
 ## Question
