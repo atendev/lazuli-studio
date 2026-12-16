@@ -5,6 +5,7 @@
 //! is never deleted. A snapshot the Project can't hold goes to the app data `rescue/` folder. Rules:
 //! `docs/core-architecture.md`, "Snapshots made by the core".
 
+use crate::names::DOCUMENT_EXT;
 use crate::{atomic, CoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -219,9 +220,9 @@ fn write_numbered(dir: &Path, base: &str, bytes: &[u8]) -> Result<PathBuf, CoreE
     let mut n = 1u32;
     loop {
         let name = if n == 1 {
-            format!("{base}.md")
+            format!("{base}{DOCUMENT_EXT}")
         } else {
-            format!("{base} {n}.md")
+            format!("{base} {n}{DOCUMENT_EXT}")
         };
         let path = dir.join(name);
         if !path.exists() {
