@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lazuli proposal 074: corners, window edge and inputs</title>
+<style>
+/* tokens:start */
+/*
+ * Lazuli design tokens.
+ * Source of truth for color, type, spacing, radius, elevation and motion.
+ * The notes in this folder explain each value. Change values here first, then update the notes.
+ *
+ * Theme selection: the app sets data-theme="light" or "dark" on <html>.
+ * Without the attribute, the OS preference decides.
+ */
+
+:root {
+  /* Lazuli blue scale */
+  --lz-blue-50: #f2f5fd;
+  --lz-blue-100: #e8edfa;
+  --lz-blue-200: #c9d5f5;
+  --lz-blue-300: #afc2f8;
+  --lz-blue-400: #8aa6f5;
+  --lz-blue-500: #3a62d4;
+  --lz-blue-600: #2450b8;
+  --lz-blue-700: #1d43a0;
+  --lz-blue-800: #1e2a4a;
+
+  /* Neutral scale, tinted slightly toward blue */
+  --lz-gray-0: #ffffff;
+  --lz-gray-50: #f7f8fa;
+  --lz-gray-100: #f0f2f5;
+  --lz-gray-200: #e3e6eb;
+  --lz-gray-300: #cdd1d9;
+  --lz-gray-400: #878d98;
+  --lz-gray-500: #646a75;
+  --lz-gray-600: #585e69;
+  --lz-gray-700: #3a3f47;
+  --lz-gray-800: #2a2e35;
+  --lz-gray-850: #1b1e23;
+  --lz-gray-900: #16181c;
+  --lz-gray-950: #121418;
+
+  /* Typography */
+  --lz-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lz-font-manuscript: "Literata", "Source Serif 4", Georgia, serif;
+  --lz-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --lz-text-xs: 11px;
+  --lz-text-sm: 12px;
+  --lz-text-md: 13px;
+  --lz-text-lg: 15px;
+  --lz-text-xl: 18px;
+  --lz-text-2xl: 22px;
+
+  --lz-leading-ui: 1.4;
+  --lz-weight-regular: 400;
+  --lz-weight-medium: 500;
+  --lz-weight-semibold: 600;
+
+  /* Manuscript defaults. Users can override all of these per project. */
+  --lz-ms-size: 18px;
+  --lz-ms-leading: 1.65;
+  --lz-ms-measure: 68ch;
+  --lz-ms-paragraph-gap: 0.9em;
+
+  /* Spacing, 4px base */
+  --lz-space-0: 0;
+  --lz-space-1: 2px;
+  --lz-space-2: 4px;
+  --lz-space-3: 8px;
+  --lz-space-4: 12px;
+  --lz-space-5: 16px;
+  --lz-space-6: 24px;
+  --lz-space-7: 32px;
+  --lz-space-8: 48px;
+  --lz-space-9: 64px;
+
+  /* Radius */
+  --lz-radius-sm: 4px;
+  --lz-radius-md: 6px;
+  --lz-radius-lg: 10px;
+  --lz-radius-full: 999px;
+
+  /* Sizes */
+  --lz-control-sm: 24px;
+  --lz-control-md: 28px;
+  --lz-control-lg: 32px;
+  --lz-row-height: 26px;
+  --lz-titlebar-height: 38px;
+  --lz-statusbar-height: 24px;
+  --lz-binder-width: 260px;
+  --lz-inspector-width: 300px;
+
+  /* Motion */
+  --lz-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --lz-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --lz-duration-fast: 100ms;
+  --lz-duration-base: 160ms;
+  --lz-duration-slow: 240ms;
+
+  /* Z order */
+  --lz-z-panel: 10;
+  --lz-z-popover: 100;
+  --lz-z-modal: 200;
+  --lz-z-toast: 300;
+}
+
+/* Light theme semantic tokens */
+:root,
+.lz-light {
+  color-scheme: light;
+
+  --lz-bg-canvas: var(--lz-gray-50);
+  --lz-bg-sidebar: var(--lz-gray-100);
+  --lz-bg-page: var(--lz-gray-0);
+  --lz-bg-raised: var(--lz-gray-0);
+  --lz-bg-hover: rgba(27, 29, 34, 0.05);
+  --lz-bg-active: rgba(27, 29, 34, 0.09);
+  --lz-bg-selected: var(--lz-blue-100);
+  --lz-bg-selected-strong: var(--lz-blue-600);
+
+  --lz-text-primary: #1b1d22;
+  --lz-text-secondary: var(--lz-gray-600);
+  --lz-text-tertiary: var(--lz-gray-500);
+  --lz-text-on-accent: #ffffff;
+  --lz-text-on-danger: #ffffff;
+  --lz-text-link: var(--lz-blue-600);
+
+  --lz-border-subtle: var(--lz-gray-200);
+  --lz-border-default: var(--lz-gray-300);
+  --lz-border-strong: var(--lz-gray-400);
+
+  --lz-accent: var(--lz-blue-600);
+  --lz-accent-hover: var(--lz-blue-700);
+  --lz-accent-subtle: var(--lz-blue-100);
+  --lz-accent-text: var(--lz-blue-700);
+  --lz-focus-ring: var(--lz-blue-500);
+
+  --lz-danger: #b42318;
+  --lz-danger-subtle: #fdecea;
+  --lz-warning: #8a5a00;
+  --lz-warning-subtle: #fdf3dc;
+  --lz-success: #17733f;
+  --lz-success-subtle: #e5f5ec;
+
+  --lz-selection-text: rgba(58, 98, 212, 0.22);
+  --lz-highlight-search: rgba(229, 180, 84, 0.45);
+  --lz-highlight-mark: rgba(246, 222, 92, 0.45);
+
+  --lz-shadow-sm: 0 1px 2px rgba(16, 20, 28, 0.06);
+  --lz-shadow-md: 0 4px 12px rgba(16, 20, 28, 0.08), 0 1px 3px rgba(16, 20, 28, 0.06);
+  --lz-shadow-lg: 0 12px 32px rgba(16, 20, 28, 0.14), 0 2px 6px rgba(16, 20, 28, 0.08);
+}
+
+/* Dark theme semantic tokens */
+
+
+/* Same values as the media query above, for an explicit dark choice */
+.lz-dark {
+  color-scheme: dark;
+
+  --lz-bg-canvas: var(--lz-gray-900);
+  --lz-bg-sidebar: var(--lz-gray-950);
+  --lz-bg-page: var(--lz-gray-850);
+  --lz-bg-raised: #23262c;
+  --lz-bg-hover: rgba(230, 232, 236, 0.06);
+  --lz-bg-active: rgba(230, 232, 236, 0.1);
+  --lz-bg-selected: var(--lz-blue-800);
+  --lz-bg-selected-strong: var(--lz-blue-500);
+
+  --lz-text-primary: #e6e8ec;
+  --lz-text-secondary: #a3a9b4;
+  --lz-text-tertiary: #8a909b;
+  --lz-text-on-accent: #ffffff;
+  --lz-text-on-danger: #16181c;
+  --lz-text-link: var(--lz-blue-400);
+
+  --lz-border-subtle: #24272d;
+  --lz-border-default: var(--lz-gray-800);
+  --lz-border-strong: #6a707b;
+
+  --lz-accent: var(--lz-blue-500);
+  --lz-accent-hover: #3157c6;
+  --lz-accent-subtle: var(--lz-blue-800);
+  --lz-accent-text: var(--lz-blue-300);
+  --lz-focus-ring: var(--lz-blue-400);
+
+  --lz-danger: #f28b82;
+  --lz-danger-subtle: #3a1f1d;
+  --lz-warning: #e5b454;
+  --lz-warning-subtle: #3a2f17;
+  --lz-success: #6ccb97;
+  --lz-success-subtle: #17322a;
+
+  --lz-selection-text: rgba(138, 166, 245, 0.28);
+  --lz-highlight-search: rgba(229, 180, 84, 0.35);
+  --lz-highlight-mark: rgba(232, 204, 74, 0.24);
+
+  --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --lz-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/*
+ * Proposal 074: rounder corners, a quiet window edge and one input anatomy.
+ * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
+ * design-system/preview/index.html shows it. On approval, the app ticket moves these values
+ * into the blocks above and deletes this one.
+ */
+[data-proposal="074"] {
+  --lz-radius-sm: 6px;
+  --lz-radius-md: 8px;
+  --lz-radius-lg: 12px;
+  --lz-radius-window: 12px;
+  --lz-menu-padding: 6px;
+
+  --lz-input-height: var(--lz-control-lg);
+  --lz-input-pad-x: 10px;
+  --lz-field-label-gap: 6px;
+  --lz-field-stack-gap: var(--lz-space-5);
+  --lz-focus-halo-width: 3px;
+
+  --lz-input-bg: var(--lz-gray-0);
+  --lz-input-bg-readonly: var(--lz-gray-50);
+  --lz-input-border: var(--lz-gray-400);
+  --lz-input-border-hover: var(--lz-gray-500);
+  --lz-focus-halo: rgba(36, 80, 184, 0.22);
+  --lz-danger-halo: rgba(180, 35, 24, 0.2);
+  --lz-window-edge: inset 0 0 0 1px rgba(16, 20, 28, 0.18);
+}
+
+
+
+.lz-dark [data-proposal="074"] {
+  --lz-input-bg: var(--lz-gray-850);
+  --lz-input-bg-readonly: var(--lz-gray-900);
+  --lz-input-border: #6a707b;
+  --lz-input-border-hover: #8a909b;
+  --lz-focus-halo: rgba(138, 166, 245, 0.3);
+  --lz-danger-halo: rgba(242, 139, 130, 0.25);
+  --lz-window-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lz-duration-fast: 0ms;
+    --lz-duration-base: 0ms;
+    --lz-duration-slow: 0ms;
+  }
+}
+/* tokens:end */
+/* logo:start */
+:root { --logo: url("data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTAwIDUwMCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMXtmaWxsOnVybCgjbGluZWFyLWdyYWRpZW50LTEpfQogICAgICAuY2xzLTJ7ZmlsbDp1cmwoI2xpbmVhci1ncmFkaWVudC0yKX0KICAgICAgLmNscy0ze2ZpbGw6dXJsKCNyYWRpYWwtZ3JhZGllbnQtMSl9CiAgICAgIC5jbHMtNHtmaWxsOnVybCgjbGluZWFyLWdyYWRpZW50LTMpfQogICAgICAuY2xzLTV7ZmlsbDojZmZmZmZmO29wYWNpdHk6MC4yfQogICAgICAuY2xzLTZ7ZmlsbDojZmZmZmZmO29wYWNpdHk6MC4zfQogICAgPC9zdHlsZT4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ibGluZWFyLWdyYWRpZW50LTEiIHgxPSIyNDguODY2IiB5MT0iNDIuOTc5IiB4Mj0iMjA2LjY2OSIgeTI9IjI5MC4wOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNTg3YWVhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41MzIiIHN0b3AtY29sb3I9IiM3YzliZjQiIGRhdGEtdmMtbWlkcG9pbnQ9IjAuNjA1OSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuODc4IiBzdG9wLWNvbG9yPSIjYTBiY2ZlIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJsaW5lYXItZ3JhZGllbnQtMiIgeDE9IjI3OS4wNzYiIHkxPSI0MC4wMDYiIHgyPSIzODkuNjEzIiB5Mj0iMzk3Ljc1MyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuMTMzIiBzdG9wLWNvbG9yPSIjMmI0MGJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41Mjc0IiBzdG9wLWNvbG9yPSIjMzg1OWNmIiBkYXRhLXZjLW1pZHBvaW50PSIwLjQ1NDkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDQ3MmUyIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJyYWRpYWwtZ3JhZGllbnQtMSIgY3g9IjI1My44MTQiIGN5PSIzMDQuMjU0IiByPSIxMzYuNDk0IiBmeD0iMjUzLjgxNCIgZnk9IjMwMS4wMTUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNDE0ZGYxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI1MjY5MyIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ibGluZWFyLWdyYWRpZW50LTMiIHgxPSIxMjQuOTI0IiB5MT0iMjEyLjMwMyIgeDI9IjE2NS41ODMiIHkyPSI0NTEuMTQ1IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMC4zMTMiIHN0b3AtY29sb3I9IiMyNjIzOGQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjU5MTMiIHN0b3AtY29sb3I9IiMzZTNmYjMiIGRhdGEtdmMtbWlkcG9pbnQ9IjAuNDA1MSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1NjViZDkiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDx0aXRsZT5BcnRib2FyZCAxPC90aXRsZT4KICA8ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIj4KICAgIDxwYXRoIGQ9Ik0xMjQuOTI0IDIxMi4zMDMgQzE3MC4xMDUgMTE4LjE2NSAyNTAgMjkuNTg4IDI1MCAyOS41ODggTDI1MCAyOS41ODggQzI1MC4wMDIgMjkuNTkyIDI1NS40NzUgMzguNDg2IDI1Ny44ODUgNDMuMTE5IEMyNjAuOTQ4IDQ5LjAxMSAyNjMuNzU5IDU1LjAzOSAyNjUuOTcyIDYxLjMwNCBDMjY4LjczNiA2OS4xMjcgMjcwLjkwMiA3Ny4xNjkgMjcxLjkgODUuNDE2IEMyNzIuNzgxIDkyLjcwMiAyNzIuOTg1IDEwMC4wNjUgMjcyLjIwMSAxMDcuMzY4IEMyNzEuMzggMTE1LjAzMSAyNjkuMTA3IDEyMi40MiAyNjYuODc3IDEyOS43NzMgQzI2NC41MTEgMTM3LjU2OSAyNjAuODkxIDE0NC45MTUgMjU4LjI4NyAxNTIuNjI5IEMyNTYuMTkgMTU4LjgzOCAyNTMuOTg0IDE2NS4wMjQgMjUyLjUxIDE3MS40MTYgQzI1MC45MDYgMTc4LjM3MyAyNDkuOTEgMTg1LjQ1MSAyNDkuMzQ1IDE5Mi41NjUgQzI0OC42OTggMjAwLjcwNiAyNDguNzE0IDIwOC44ODYgMjQ5LjM0NSAyMTcuMDI5IEMyNDkuOTUzIDIyNC44NzYgMjUxLjM1MiAyMzIuNjI5IDI1Mi45MTIgMjQwLjMzNyBDMjU1LjQ3OCAyNTMuMDIyIDI1OS4zNDYgMjY1LjM4NiAyNjMuNTYxIDI3Ny42MSBDMjY0LjcyMiAyODAuOTc4IDI2NS44NzkgMjg0LjM0OSAyNjcuMTk0IDI4Ny42NjEgQzI2OC40MjQgMjkwLjc2MSAyNjkuODA5IDI5My43OTYgMjcxLjE1NCAyOTYuODQ3IEMyNjUuMzkyIDI5Ni4zOTUgMjU5LjU5NSAyOTYuMzcyIDI1My44MTQgMjk2LjQwNyBDMjQzLjI2OSAyOTYuNDY5IDIzMi43NTYgMjk3LjQzNSAyMjIuMzI3IDI5OC45NjkgQzIxMy41NzMgMzAwLjI1OCAyMDQuODkzIDMwMi4wMTMgMTk2LjMzMyAzMDQuMjU0IEMxOTUuMzgzIDMwMC4xMDggMTk0LjIzOCAyOTYuMDA4IDE5Mi44NzIgMjkxLjk3NSBDMTg4LjU1NiAyNzkuMjM0IDE4Mi4xMzUgMjY3LjMzMyAxNzQuMjM1IDI1Ni40NiBDMTY5Ljc3NSAyNTAuMzIxIDE2NC43NjIgMjQ0LjYxMSAxNTkuNDE2IDIzOS4yMyBDMTU1LjI5OCAyMzUuMDg0IDE1MC45MTkgMjMxLjIwOSAxNDYuNDAyIDIyNy41MDQgQzE0MS44MDEgMjIzLjczIDEzNy4wMzYgMjIwLjE2IDEzMi4wODkgMjE2Ljg1MiBDMTI5LjczOCAyMTUuMjc5IDEyNC45MjUgMjEyLjMwNCAxMjQuOTI0IDIxMi4zMDMgWiIgY2xhc3M9ImNscy0xIi8+CiAgICA8cGF0aCBkPSJNMjU3Ljg4NSA0My4xMTkgQzI1NS40NzUgMzguNDg2IDI1MC4wMDIgMjkuNTkyIDI1MCAyOS41ODggQzI1MC4wMTUgMjkuNjA0IDQwNS4zMDQgMjAxLjY4NCA0MDUuMzA0IDMyMS4xNDUgQzQwNS4zMDQgMzUwLjQxMiAzOTguODggMzc1LjYyNiAzODcuNTY2IDM5Ni41NjMgQzM4Ny41NjYgMzk2LjU2MyAzNzkuNDE4IDM3OS40NTcgMzc0LjYzNiAzNzEuMjggQzM3MC42NDggMzY0LjQ2IDM2Ni40MTYgMzU3Ljc4IDM2MS43MyAzNTEuNDE3IEMzNTYuODk1IDM0NC44NTMgMzUxLjg0MyAzMzguNDI5IDM0Ni4wNzggMzMyLjY1MyBDMzQwLjUxNSAzMjcuMDggMzM0LjUzNyAzMjEuOTI0IDMyOC4wNDYgMzE3LjQ1OSBDMzE5LjYxNCAzMTEuNjU5IDMxMC40ODEgMzA2Ljk0OSAzMDAuODYxIDMwMy40NTQgQzI5My43OTMgMzAwLjg4NyAyODYuNSAyOTguOTgxIDI3OS4wNzYgMjk3Ljc4IEMyNzYuNDQ2IDI5Ny4zNTQgMjczLjgwNCAyOTcuMDU1IDI3MS4xNTQgMjk2Ljg0NyBDMjY5LjgwOSAyOTMuNzk2IDI2OC40MjQgMjkwLjc2MSAyNjcuMTk0IDI4Ny42NjEgQzI2NS44NzkgMjg0LjM0OSAyNjQuNzIyIDI4MC45NzggMjYzLjU2MSAyNzcuNjEgQzI1OS4zNDYgMjY1LjM4NiAyNTUuNDc4IDI1My4wMjIgMjUyLjkxMiAyNDAuMzM3IEMyNTEuMzUyIDIzMi42MjkgMjQ5Ljk1MyAyMjQuODc2IDI0OS4zNDUgMjE3LjAyOSBDMjQ4LjcxNCAyMDguODg2IDI0OC42OTggMjAwLjcwNiAyNDkuMzQ1IDE5Mi41NjUgQzI0OS45MSAxODUuNDUxIDI1MC45MDYgMTc4LjM3MyAyNTIuNTEgMTcxLjQxNiBDMjUzLjk4NCAxNjUuMDI0IDI1Ni4xOSAxNTguODM4IDI1OC4yODcgMTUyLjYyOSBDMjYwLjg5MSAxNDQuOTE1IDI2NC41MTEgMTM3LjU2OSAyNjYuODc3IDEyOS43NzMgQzI2OS4xMDcgMTIyLjQyIDI3MS4zOCAxMTUuMDMxIDI3Mi4yMDEgMTA3LjM2OCBDMjcyLjk4NSAxMDAuMDY1IDI3Mi43ODEgOTIuNzAyIDI3MS45IDg1LjQxNiBDMjcwLjkwMiA3Ny4xNjkgMjY4LjczNiA2OS4xMjcgMjY1Ljk3MiA2MS4zMDQgQzI2My43NTkgNTUuMDM5IDI2MC45NDggNDkuMDExIDI1Ny44ODUgNDMuMTE5IFoiIGNsYXNzPSJjbHMtMiIvPgogICAgPHBhdGggZD0iTTI1My44MTQgMjk2LjQwNyBDMjU0Ljg5NCAyOTYuNCAyNTUuOTc0IDI5Ni4zOTYgMjU3LjA1NSAyOTYuMzk2IEwyNTcuMDU1IDI5Ni4zOTYgTDI1Ny4wNTUgMjk2LjM5NiBDMjYxLjc2IDI5Ni4zOTYgMjY2LjQ2OCAyOTYuNDggMjcxLjE1NCAyOTYuODQ3IEMyNzMuODA0IDI5Ny4wNTUgMjc2LjQ0NiAyOTcuMzU0IDI3OS4wNzYgMjk3Ljc4IEMyODYuNSAyOTguOTgxIDI5My43OTMgMzAwLjg4NyAzMDAuODYxIDMwMy40NTQgQzMxMC40ODEgMzA2Ljk0OSAzMTkuNjE0IDMxMS42NTkgMzI4LjA0NiAzMTcuNDU5IEMzMzQuNTM3IDMyMS45MjQgMzQwLjUxNSAzMjcuMDggMzQ2LjA3OCAzMzIuNjUzIEMzNTEuODQzIDMzOC40MjkgMzU2Ljg5NSAzNDQuODUzIDM2MS43MyAzNTEuNDE3IEMzNjYuNDE2IDM1Ny43OCAzNzAuNjQ4IDM2NC40NiAzNzQuNjM2IDM3MS4yOCBDMzc5LjQxOCAzNzkuNDU3IDM4Ny41NjYgMzk2LjU2MyAzODcuNTY2IDM5Ni41NjMgQzM2MS40NjEgNDQ0Ljg3NCAzMDkuMzIxIDQ3MC40MTIgMjUwIDQ3MC40MTIgQzIxOS4yODMgNDcwLjQxMiAxOTAuNDkxIDQ2My41ODkgMTY2LjI0MiA0NTAuMyBDMTY2LjI0NCA0NTAuMjk3IDE4Ny4zMzUgNDA3LjYwMiAxOTMuMTIzIDM4NC41MDUgQzE5Ni4xNzUgMzcyLjMyNSAxOTguNzQzIDM1OS45ODcgMTk5LjUwMiAzNDcuNDMzIEMyMDAuMTMxIDMzNy4wNDQgMjAwLjAxMiAzMjYuNjAzIDE5OC41NDggMzE2LjI4OCBDMTk3Ljk3NCAzMTIuMjQ3IDE5Ny4yNDQgMzA4LjIyOSAxOTYuMzMzIDMwNC4yNTQgQzIwNC44OTMgMzAyLjAxMyAyMTMuNTczIDMwMC4yNTggMjIyLjMyNyAyOTguOTY5IEMyMzIuNzU2IDI5Ny40MzUgMjQzLjI2OSAyOTYuNDY5IDI1My44MTQgMjk2LjQwNyBaIiBjbGFzcz0iY2xzLTMiLz4KICAgIDxwYXRoIGQ9Ik05NC42OTYgMzIxLjE0NSBDOTQuNjk2IDI4Ny4zOTEgMTA3LjExMiAyNDkuNDE1IDEyNC45MjQgMjEyLjMwMyBDMTI0LjkyNSAyMTIuMzA0IDEyOS43MzggMjE1LjI3OSAxMzIuMDg5IDIxNi44NTIgQzEzNy4wMzYgMjIwLjE2IDE0MS44MDEgMjIzLjczIDE0Ni40MDIgMjI3LjUwNCBDMTUwLjkxOSAyMzEuMjA5IDE1NS4yOTggMjM1LjA4NCAxNTkuNDE2IDIzOS4yMyBDMTY0Ljc2MiAyNDQuNjExIDE2OS43NzUgMjUwLjMyMSAxNzQuMjM1IDI1Ni40NiBDMTgyLjEzNSAyNjcuMzMzIDE4OC41NTYgMjc5LjIzNCAxOTIuODcyIDI5MS45NzUgQzE5NC4yMzggMjk2LjAwOCAxOTUuMzgzIDMwMC4xMDggMTk2LjMzMyAzMDQuMjU0IEMxOTcuMjQ0IDMwOC4yMjkgMTk3Ljk3NCAzMTIuMjQ3IDE5OC41NDggMzE2LjI4OCBDMjAwLjAxMiAzMjYuNjAzIDIwMC4xMzEgMzM3LjA0NCAxOTkuNTAyIDM0Ny40MzMgQzE5OC43NDMgMzU5Ljk4NyAxOTYuMTc1IDM3Mi4zMjUgMTkzLjEyMyAzODQuNTA1IEMxODcuMzM1IDQwNy42MDIgMTY2LjI0NCA0NTAuMjk3IDE2Ni4yNDIgNDUwLjMgQzEyMy4zNjcgNDI2LjgwMyA5NC42OTYgMzgzLjA5MyA5NC42OTYgMzIxLjE0NSBaIiBjbGFzcz0iY2xzLTQiLz4KICAgIDxwYXRoIGQ9Ik0yNTcuMjMgNDIuMTA2IEMyNTUuMDUgMzcuODIgMjUwLjAyOCAyOS42MzQgMjUwIDI5LjU4OCBDMjUwLjAzIDI5LjYzNiAyNTUuNDgxIDM4LjQ5OCAyNTcuODg1IDQzLjExOSBDMjYwLjk0OCA0OS4wMTEgMjYzLjc1OSA1NS4wMzkgMjY1Ljk3MiA2MS4zMDQgQzI2OC43MzYgNjkuMTI3IDI3MC45MDIgNzcuMTY5IDI3MS45IDg1LjQxNiBDMjcyLjc4MSA5Mi43MDIgMjcyLjk4NSAxMDAuMDY1IDI3Mi4yMDEgMTA3LjM2OCBDMjcxLjM4IDExNS4wMzEgMjY5LjEwNyAxMjIuNDIgMjY2Ljg3NyAxMjkuNzczIEMyNjQuNTExIDEzNy41NjkgMjYwLjg5MSAxNDQuOTE1IDI1OC4yODcgMTUyLjYyOSBDMjU2LjE5IDE1OC44MzggMjUzLjk4NCAxNjUuMDI0IDI1Mi41MSAxNzEuNDE2IEMyNTAuOTA2IDE3OC4zNzMgMjQ5LjkxIDE4NS40NTEgMjQ5LjM0NSAxOTIuNTY1IEMyNDguNjk4IDIwMC43MDYgMjQ4LjcxNCAyMDguODg2IDI0OS4zNDUgMjE3LjAyOSBDMjQ5Ljk1MyAyMjQuODc2IDI1MS4zNTIgMjMyLjYyOSAyNTIuOTEyIDI0MC4zMzcgQzI1NS40NzggMjUzLjAyMiAyNTkuMzQ2IDI2NS4zODYgMjYzLjU2MSAyNzcuNjEgQzI2NC43MjIgMjgwLjk3OCAyNjUuODc5IDI4NC4zNDkgMjY3LjE5NCAyODcuNjYxIEMyNjguNDI0IDI5MC43NjEgMjY5LjgwOSAyOTMuNzk2IDI3MS4xNTQgMjk2Ljg0NyBDMjY1LjM5MiAyOTYuMzk1IDI1OS41OTUgMjk2LjM3MiAyNTMuODE0IDI5Ni40MDcgQzI0My4yNjkgMjk2LjQ2OSAyMzIuNzU2IDI5Ny40MzUgMjIyLjMyNyAyOTguOTY5IEMyMTMuNTczIDMwMC4yNTggMjA0Ljg5MyAzMDIuMDEzIDE5Ni4zMzMgMzA0LjI1NCBDMTk1LjUxOSAzMDAuNzAxIDE5NC41NjIgMjk3LjE4MyAxOTMuNDQ1IDI5My43MSBMMTkzLjQ0NSAyOTMuNzEgQzE5My4yNTggMjkzLjEzMSAxOTMuMDY3IDI5Mi41NTIgMTkyLjg3MiAyOTEuOTc1IEMxODguNTU2IDI3OS4yMzQgMTgyLjEzNSAyNjcuMzMzIDE3NC4yMzUgMjU2LjQ2IEMxNjkuNzc1IDI1MC4zMjEgMTY0Ljc2MiAyNDQuNjExIDE1OS40MTYgMjM5LjIzIEMxNTUuMjk4IDIzNS4wODQgMTUwLjkxOSAyMzEuMjA5IDE0Ni40MDIgMjI3LjUwNCBDMTQxLjgwMSAyMjMuNzMgMTM3LjAzNiAyMjAuMTYgMTMyLjA4OSAyMTYuODUyIEMxMzAuNzIxIDIxNS45MzcgMTI4LjUxOSAyMTQuNTQ3IDEyNi45MTcgMjEzLjU0NCBDMTMwLjA0NCAyMTUuMjUxIDEzMy4wNjcgMjE2Ljk3MSAxMzUuMzMyIDIxOC40MDcgQzEzOS44ODYgMjIxLjI5MyAxNDQuMzM3IDIyNC4zNDEgMTQ4LjYxOCAyMjcuNjE5IEMxNTMuNTE4IDIzMS4zNzIgMTU4LjIzMSAyMzUuMzY0IDE2Mi42NzkgMjM5LjY0NCBDMTY5LjQ3OSAyNDYuMTg3IDE3NS44MTcgMjUzLjIxOSAxODEuMjAxIDI2MC45NzkgQzE4NS42MDEgMjY3LjMxOSAxODkuMzk1IDI3NC4wNTUgMTkyLjY0NSAyODEuMDUzIEMxOTUuNDAxIDI4Ni45OSAxOTkuNjI3IDI5OS4zODEgMTk5LjYyNyAyOTkuMzgxIEMxOTkuNjI3IDI5OS4zODEgMjIyLjE3OSAyOTQuMzg1IDIzMy42NjUgMjkzLjE3NCBDMjM5LjQwMiAyOTIuNTcgMjQ1LjE1NiAyOTIuMDkxIDI1MC45MjYgMjkyLjAxMSBDMjU1LjQ4OCAyOTEuOTQ3IDI2NC42IDI5Mi4zOTkgMjY0LjYgMjkyLjM5OSBDMjY0LjYgMjkyLjM5OSAyNTUuOTcxIDI2OS4zOTcgMjUyLjk2MyAyNTcuNDg4IEMyNDkuNTM5IDI0My45MzMgMjQ2Ljg0MSAyMzAuMTYyIDI0Ni4xNzUgMjE2LjE3NiBDMjQ1LjYwNCAyMDQuMTg1IDI0NS45MjEgMTkyLjEzNCAyNDguMDE3IDE4MC4yOTYgQzI0OS41NDUgMTcxLjY2OCAyNTIuMDk4IDE2My4yNzUgMjU0LjkwMiAxNTQuOTg1IEMyNTcuNDE0IDE0Ny41NTkgMjYxLjA4MiAxNDAuNTc4IDI2My42MyAxMzMuMTY2IEMyNjYuMTE2IDEyNS45MzUgMjY4Ljc1NSAxMTguNzEzIDI3MC4wMyAxMTEuMTUyIEMyNzEuNDUxIDEwMi43MjggMjcxLjg0MiA5NC4xNTQgMjcxIDg1LjY0OCBDMjcwLjE2MiA3Ny4xNzUgMjY3Ljc4OSA2OC45NyAyNjUuMDg1IDYwLjkyIEMyNjIuOTE4IDU0LjQ2OSAyNjAuMzE1IDQ4LjE3MiAyNTcuMjMgNDIuMTA2IFoiIGNsYXNzPSJjbHMtNSIvPgogICAgPHBhdGggZD0iTTI3MS4xNTQgMjk2Ljg0NyBDMjcwLjU4NiAyOTUuNTU5IDI3MC4wMTEgMjk0LjI3MyAyNjkuNDQzIDI5Mi45ODQgQzI3MC4wMTYgMjkzLjA1NCAyNzAuNTU1IDI5My4xMTkgMjcxIDI5My4xNzQgQzI3NC41OTUgMjkzLjYxNyAyNzguMjA5IDI5My45MiAyODEuNzc5IDI5NC41NCBDMzAwLjIzNyAyOTcuNzQ1IDMxNy42NTkgMzA1LjMwMyAzMzIuNjU0IDMxNi41MjggQzM0MS43NTQgMzIzLjM0IDM0OS42MTcgMzMxLjYwNyAzNTYuNjQ0IDM0MC41MTggQzM2Mi4xNjIgMzQ3LjUxNSAzNjYuNzI2IDM1NS4xODQgMzcxLjE1OSAzNjIuODk5IEMzNzQuMjIgMzY4LjIyNSAzNzYuOTUgMzczLjczMSAzNzkuNzQgMzc5LjIwMiBDMzgyLjAxNiAzODMuNjY0IDM4NS41NDkgMzkwLjk0IDM4Ny45MzIgMzk1Ljg4MiBDMzg3LjgxMSAzOTYuMTA5IDM4Ny42ODkgMzk2LjMzNiAzODcuNTY2IDM5Ni41NjMgQzM4Ny41NjYgMzk2LjU2MyAzNzkuNDE4IDM3OS40NTcgMzc0LjYzNiAzNzEuMjggQzM3MC42NDggMzY0LjQ2IDM2Ni40MTYgMzU3Ljc4IDM2MS43MyAzNTEuNDE3IEMzNTYuODk1IDM0NC44NTMgMzUxLjg0MyAzMzguNDI5IDM0Ni4wNzggMzMyLjY1MyBDMzQwLjUxNSAzMjcuMDggMzM0LjUzNyAzMjEuOTI0IDMyOC4wNDYgMzE3LjQ1OSBDMzE5LjYxNCAzMTEuNjU5IDMxMC40ODEgMzA2Ljk0OSAzMDAuODYxIDMwMy40NTQgQzI5My43OTMgMzAwLjg4NyAyODYuNSAyOTguOTgxIDI3OS4wNzYgMjk3Ljc4IEMyNzYuNDQ2IDI5Ny4zNTQgMjczLjgwNCAyOTcuMDU1IDI3MS4xNTQgMjk2Ljg0NyBaIiBjbGFzcz0iY2xzLTYiLz4KICAgIDxwYXRoIGQ9Ik0xOTYuMzMzIDMwNC4yNTQgQzE5Ny42NDggMzAzLjkxIDE5OC45NjYgMzAzLjU3NyAyMDAuMjg2IDMwMy4yNTUgQzIwMC45NTEgMzA3LjI1NiAyMDEuOTI5IDMxMy40MzYgMjAyLjI5NyAzMTcuMjQ2IEMyMDMuOTUyIDMzNC4zNzMgMjAyLjc2OCAzNTEuNjE1IDE5OS42MjcgMzY4LjUxMiBDMTk2LjQzNiAzODUuNjcyIDE5MC40MSA0MDIuMTA5IDE4My4zNDUgNDE4LjAzMiBDMTc5LjgzOCA0MjUuOTM2IDE3My4yMSA0MzcuNzA5IDE2OC4xMDkgNDQ2LjQ1NCBDMTczLjM5NCA0MzUuNDQ4IDE4OC4zODUgNDAzLjQxMSAxOTMuMTIzIDM4NC41MDUgQzE5Ni4xNzUgMzcyLjMyNSAxOTguNzQzIDM1OS45ODcgMTk5LjUwMiAzNDcuNDMzIEMyMDAuMTMxIDMzNy4wNDQgMjAwLjAxMiAzMjYuNjAzIDE5OC41NDggMzE2LjI4OCBDMTk3Ljk3NCAzMTIuMjQ3IDE5Ny4yNDQgMzA4LjIyOSAxOTYuMzMzIDMwNC4yNTQgWiIgY2xhc3M9ImNscy01Ii8+CiAgPC9nPgo8L3N2Zz4K"); }
+/* logo:end */
+
+.sheet { font: 400 13px/1.4 var(--lz-font-ui); display: grid; gap: 16px; }
+.sheet h1 { margin: 0; font: 600 15px/1.3 var(--lz-font-ui); text-wrap: balance; }
+.sheet .intro p { margin: 4px 0 0; font-size: 12px; opacity: 0.75; text-wrap: pretty; }
+
+.board {
+  background: var(--lz-bg-canvas);
+  color: var(--lz-text-primary);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.board > h2 { margin: 0; font: 600 13px var(--lz-font-ui); letter-spacing: 0.02em; text-transform: uppercase; color: var(--lz-text-secondary); }
+.board > h3 { margin: 10px 0 0; font: 600 12px var(--lz-font-ui); color: var(--lz-text-primary); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cols > .tag { font: 500 12px var(--lz-font-ui); color: var(--lz-text-tertiary); }
+.note { margin: 0; font-size: 12px; color: var(--lz-text-tertiary); text-wrap: pretty; }
+
+/* Scenery around the mocks */
+.desk { padding: 18px 16px; border-radius: 8px; display: grid; place-items: center; }
+.lz-light .desk { background: linear-gradient(160deg, #d9dde4, #b9bfca); }
+.lz-dark .desk { background: linear-gradient(160deg, #1d2026, #0c0d10); }
+.under { padding: 16px 12px; border-radius: 8px; background: linear-gradient(rgba(10, 12, 16, 0.42), rgba(10, 12, 16, 0.42)), var(--lz-bg-canvas); }
+
+/* Window mock, shared parts */
+.win { width: 100%; max-width: 300px; height: 300px; display: flex; flex-direction: column; background: var(--lz-bg-raised); }
+.win .bar { height: var(--lz-titlebar-height); flex: none; display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; background: var(--lz-bg-raised); font-weight: 500; text-align: center; }
+.win .bar svg { justify-self: center; color: var(--lz-text-secondary); }
+.win .about { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px 16px; }
+.win .logo { width: 56px; height: 56px; background: var(--logo) center / contain no-repeat; }
+.win .about b { margin-top: 10px; font: 600 var(--lz-text-xl) var(--lz-font-ui); }
+.win .about .ver { margin-top: 2px; font-size: 12px; color: var(--lz-text-secondary); }
+.win .about .desc { margin-top: 12px; text-wrap: balance; }
+.win .about .lic { margin-top: 8px; font-size: 12px; color: var(--lz-text-tertiary); }
+
+/* Before: the v0.1.0 rules from apps/desktop/src/styles.css */
+.before .win { border: 1px solid var(--lz-border-strong); }
+.before .dialog { background: var(--lz-bg-raised); border: 1px solid var(--lz-border-default); border-radius: var(--lz-radius-lg); box-shadow: var(--lz-shadow-lg); padding: var(--lz-space-6); }
+.before .dialog h4 { margin: 0; font: 600 var(--lz-text-lg) var(--lz-font-ui); }
+.before .fld { display: flex; flex-direction: column; gap: var(--lz-space-2); margin-top: 14px; }
+.before .fld > span { font: 400 var(--lz-text-sm) var(--lz-font-ui); color: var(--lz-text-secondary); }
+.before .fld .row { display: flex; gap: var(--lz-space-3); }
+.before .inp { flex: 1; height: var(--lz-control-md); padding: 0 var(--lz-space-3); border-radius: var(--lz-radius-md); border: 1px solid var(--lz-border-strong); background: var(--lz-bg-page); color: var(--lz-text-primary); display: flex; align-items: center; min-width: 0; font: inherit; }
+.before .inp:focus { outline: none; }
+.before .inp.is-focus { outline: 2px solid var(--lz-focus-ring); outline-offset: 2px; }
+.before .inp[aria-invalid="true"] { border-color: var(--lz-danger); }
+.before .inp.ro { background: var(--lz-bg-sidebar); border-color: var(--lz-border-default); color: var(--lz-text-secondary); }
+.before .err { font: 400 var(--lz-text-sm) var(--lz-font-ui); color: var(--lz-danger); }
+.before .pv { margin-top: 14px; font-size: var(--lz-text-sm); color: var(--lz-text-secondary); }
+.before .btns { display: flex; justify-content: flex-end; gap: var(--lz-space-3); margin-top: 20px; }
+.before .btn { height: var(--lz-control-md); padding: 0 var(--lz-space-4); border-radius: var(--lz-radius-md); font: 500 var(--lz-text-md) var(--lz-font-ui); border: 1px solid transparent; }
+.before .btn.primary { background: var(--lz-accent); color: var(--lz-text-on-accent); }
+.before .btn.secondary { background: var(--lz-bg-raised); color: var(--lz-text-primary); border-color: var(--lz-border-default); }
+
+/* After: proposal 074 */
+.after .win { position: relative; border-radius: var(--lz-radius-window); overflow: hidden; }
+.after .win::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--lz-window-edge); pointer-events: none; }
+.after .dialog { background: var(--lz-bg-raised); border: 1px solid var(--lz-border-default); border-radius: var(--lz-radius-lg); box-shadow: var(--lz-shadow-lg); padding: var(--lz-space-6); }
+.after .dialog h4 { margin: 0 0 var(--lz-space-5); font: 600 var(--lz-text-lg) var(--lz-font-ui); }
+.after .fld { display: grid; gap: var(--lz-field-label-gap); }
+.after .fld + .fld { margin-top: var(--lz-field-stack-gap); }
+.after .fld > span { font: 500 var(--lz-text-sm) / 1.3 var(--lz-font-ui); color: var(--lz-text-secondary); }
+.after .row { display: flex; gap: var(--lz-space-3); }
+.after .row > .inp { flex: 1; }
+.after .inp {
+  width: 100%;
+  min-width: 0;
+  height: var(--lz-input-height);
+  padding: 0 var(--lz-input-pad-x);
+  border: 1px solid var(--lz-input-border);
+  border-radius: var(--lz-radius-md);
+  background: var(--lz-input-bg);
+  color: var(--lz-text-primary);
+  font: 400 var(--lz-text-md) var(--lz-font-ui);
+  outline: none;
+  transition: border-color var(--lz-duration-fast) ease;
+}
+.after .inp.is-hover { border-color: var(--lz-input-border-hover); }
+.after .inp.is-focus { border-color: var(--lz-focus-ring); box-shadow: 0 0 0 var(--lz-focus-halo-width) var(--lz-focus-halo); }
+.after .inp[readonly] { background: var(--lz-input-bg-readonly); }
+.after .inp:disabled { opacity: 0.45; }
+.after .inp[aria-invalid="true"] { border-color: var(--lz-danger); }
+.after .inp[aria-invalid="true"].is-focus { box-shadow: 0 0 0 var(--lz-focus-halo-width) var(--lz-danger-halo); }
+.after .sel { position: relative; display: block; }
+.after .sel .inp { appearance: none; padding-right: 30px; }
+.after .sel svg { position: absolute; right: 9px; top: 50%; translate: 0 -50%; color: var(--lz-text-secondary); pointer-events: none; }
+.after .err { display: flex; align-items: center; gap: 6px; font: 400 var(--lz-text-sm) var(--lz-font-ui); color: var(--lz-danger); }
+.after .pv { margin-top: var(--lz-space-4); font-size: var(--lz-text-sm); color: var(--lz-text-secondary); }
+.after .btns { display: flex; justify-content: flex-end; gap: var(--lz-space-3); margin-top: var(--lz-space-6); }
+.after .btn { height: var(--lz-input-height); padding: 0 14px; border-radius: var(--lz-radius-md); font: 500 var(--lz-text-md) var(--lz-font-ui); border: 1px solid transparent; white-space: nowrap; }
+.after .btn.primary { background: var(--lz-accent); color: var(--lz-text-on-accent); }
+.after .btn.secondary { background: var(--lz-bg-hover); color: var(--lz-text-primary); border-color: var(--lz-border-default); }
+
+code { font: 400 var(--lz-text-sm) var(--lz-font-mono); }
+
+/* Input state table */
+.states { display: grid; grid-template-columns: 78px 1fr 1fr; gap: 10px 12px; align-items: start; }
+.states > .st { padding-top: 7px; font-size: 12px; color: var(--lz-text-secondary); }
+.states > .cell { background: var(--lz-bg-raised); border-radius: 8px; padding: 10px; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="intro">
+    <h1>Proposal 074: rounder corners, a quiet window edge, one input anatomy</h1>
+    <p>Before is v0.1.0 as built. After uses the values under <code>[data-proposal="074"]</code> in <code>design-system/tokens.css</code>. Light on top, dark below. Hover and focus are pinned on so they can be compared.</p>
+  </header>
+  <section class="board lz-light" data-name="Light"></section>
+  <section class="board lz-dark" data-name="Dark"></section>
+</main>
+
+<template id="board">
+  <h2></h2>
+  <div class="cols"><span class="tag">Before · v0.1.0</span><span class="tag">After · proposal 074</span></div>
+
+  <h3>About window, not maximised</h3>
+  <div class="cols">
+    <div class="desk before"><div class="win" data-win></div></div>
+    <div class="desk after" data-proposal="074"><div class="win" data-win></div></div>
+  </div>
+  <p class="note">Before: a 1px <code>--lz-border-strong</code> frame and square corners. After: 12px corners and a hairline edge drawn above the page, gone when maximised or full screen.</p>
+
+  <h3>New project dialog</h3>
+  <div class="cols">
+    <div class="under before">
+      <div class="dialog">
+        <h4>New project</h4>
+        <label class="fld"><span>Name</span><input class="inp is-focus" value="New P"></label>
+        <div class="fld"><span>Location</span><div class="row"><input class="inp" value="/home/aten" readonly><button class="btn secondary">Choose…</button></div></div>
+        <div class="fld"><span>Template</span><div class="inp ro">Blank</div></div>
+        <p class="pv">Creates <code>/home/aten/New P</code></p>
+        <div class="btns"><button class="btn secondary">Cancel</button><button class="btn primary">Create</button></div>
+      </div>
+    </div>
+    <div class="under after" data-proposal="074">
+      <div class="dialog">
+        <h4>New project</h4>
+        <label class="fld"><span>Name</span><input class="inp is-focus" value="New P"></label>
+        <div class="fld"><span>Location</span><div class="row"><input class="inp" value="/home/aten" readonly><button class="btn secondary">Choose…</button></div></div>
+        <label class="fld"><span>Template</span><span class="sel"><select class="inp"><option>Blank</option></select><svg data-chev></svg></span></label>
+        <p class="pv">Creates <code>/home/aten/New P</code></p>
+        <div class="btns"><button class="btn secondary">Cancel</button><button class="btn primary">Create</button></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Before: Name and Template collapse to about 20px because <code>.inp</code> has <code>flex: 1</code> inside a column, Location keeps 28px, and Template's border all but vanishes. After: every control is 32px with one border, one radius and one focus style.</p>
+
+  <h3>Text input, every state</h3>
+  <div class="states" data-states></div>
+
+  <h3>Select and button row</h3>
+  <div class="cols">
+    <div class="under before"><div class="dialog">
+      <div class="fld" style="margin-top:0"><span>Template</span><div class="inp ro">Blank</div></div>
+      <div class="btns"><button class="btn secondary">Cancel</button><button class="btn primary">Create</button></div>
+    </div></div>
+    <div class="under after" data-proposal="074"><div class="dialog">
+      <label class="fld"><span>Template</span><span class="sel"><select class="inp is-hover"><option>Blank</option></select><svg data-chev></svg></span></label>
+      <div class="btns"><button class="btn secondary">Cancel</button><button class="btn primary">Create</button></div>
+    </div></div>
+  </div>
+  <p class="note">After: the select shares the input anatomy with a 16px chevron. Buttons in a form row match the 32px field height. Secondary buttons get a light fill so Cancel and Choose… read as buttons on the dark dialog.</p>
+</template>
+
+<template id="window">
+  <div class="bar"><span></span><span>About Lazuli</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></div>
+  <div class="about">
+    <div class="logo"></div>
+    <b>Lazuli</b>
+    <span class="ver">Version 0.1.0</span>
+    <span class="desc">A writing app for long manuscripts, built on plain Markdown files.</span>
+    <span class="lic">Released under the MIT licence.</span>
+  </div>
+</template>
+
+<script>
+const chevron = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
+const alert = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75M8 11.1v.01"/></svg>';
+const message = "A project with that name is already there.";
+
+const states = [
+  ["Rest", 'value="The Long Road"'],
+  ["Hover", 'value="The Long Road"', "is-hover"],
+  ["Focus", 'value="The Long Road"', "is-focus"],
+  ["Read-only", 'value="/home/aten" readonly'],
+  ["Disabled", 'value="The Long Road" disabled'],
+  ["Error", 'value="Draft" aria-invalid="true"', "", true],
+  ["Error, focus", 'value="Draft" aria-invalid="true"', "is-focus", true],
+];
+
+function stateCell(side, attrs, cls, err) {
+  const icon = side === "after" ? alert : "";
+  const msg = err ? `<div class="err">${icon}${message}</div>` : "";
+  const proposal = side === "after" ? ' data-proposal="074"' : "";
+  return `<div class="cell ${side}"${proposal}><div class="fld" style="margin-top:0"><input class="inp ${cls ?? ""}" ${attrs}>${msg}</div></div>`;
+}
+
+for (const board of document.querySelectorAll(".board")) {
+  board.append(document.getElementById("board").content.cloneNode(true));
+  board.querySelector("h2").textContent = board.dataset.name;
+  for (const win of board.querySelectorAll("[data-win]")) {
+    win.append(document.getElementById("window").content.cloneNode(true));
+  }
+  for (const svg of board.querySelectorAll("svg[data-chev]")) svg.outerHTML = chevron;
+  board.querySelector("[data-states]").innerHTML = states
+    .map(([name, attrs, cls, err]) => `<span class="st">${name}</span>${stateCell("before", attrs, cls, err)}${stateCell("after", attrs, cls, err)}`)
+    .join("");
+}
+</script>
+</body>
+</html>
