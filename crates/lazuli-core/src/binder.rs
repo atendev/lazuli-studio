@@ -10,355 +10,22 @@
 //! `item_rename` take the title. A Folder, an image, a PDF or any other file is named by its file name.
 //! Rename, move, Trash and put back also rewrite the links to the Documents they move (`journal`).
 
+mod trash;
+mod tree;
+
+pub use trash::{DirTrash, SystemTrash, Trasher};
+pub use tree::{Binder, ItemKind, Loc, MissingItem, Node, Origin, Parent, Section};
+
+use self::tree::Dest;
 use crate::index::{hash_bytes, Index};
-use crate::names::{has_document_ext, strip_document_ext, DOCUMENT_EXT};
+use crate::names::{strip_document_ext, DOCUMENT_EXT};
 use crate::project::{Project, BINDER_FILE};
 use crate::{atomic, names, CoreError};
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Map;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const FOLDER_UNTITLED: &str = "Untitled Folder";
-const NOTES_DIR: &str = "notes";
-const SNAPSHOTS_DIR: &str = "snapshots";
-
-/// One of the three section folders at the Project root.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Section {
-    Manuscript,
-    Research,
-    Trash,
-}
-
-impl Section {
-    pub const ALL: [Section; 3] = [Section::Manuscript, Section::Research, Section::Trash];
-
-    /// The folder's fixed name at the Project root.
-    pub fn dir_name(self) -> &'static str {
-        match self {
-            Section::Manuscript => "Manuscript",
-            Section::Research => "Research",
-            Section::Trash => "Trash",
-        }
-    }
-
-    /// The key in `binder.json`, also the name a Trash origin uses for a section's top level.
-    pub fn key(self) -> &'static str {
-        match self {
-            Section::Manuscript => "manuscript",
-            Section::Research => "research",
-            Section::Trash => "trash",
-        }
-    }
-}
-
-/// Where a top-level Trash node came from.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Origin {
-    pub section: Section,
-    /// The parent Folder's id, or the section key when the Item sat at the section's top level.
-    pub parent: String,
-    pub index: usize,
-    /// The name before any clash rename in the Trash.
-    pub name: String,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-/// A node of the tree: a Folder (it has `children`) or a file.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Node {
-    pub id: String,
-    /// The on-disk name, extension included.
-    pub name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub children: Option<Vec<Node>>,
-    /// Only on top-level Trash nodes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub origin: Option<Origin>,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-impl Node {
-    pub fn is_folder(&self) -> bool {
-        self.children.is_some()
-    }
-
-    /// A Markdown file that is not a Folder.
-    pub fn is_document(&self) -> bool {
-        !self.is_folder() && has_document_ext(&self.name)
-    }
-
-    /// Whether `id` is anywhere below this node.
-    pub fn has_descendant(&self, id: &str) -> bool {
-        self.children
-            .iter()
-            .flatten()
-            .any(|c| c.id == id || c.has_descendant(id))
-    }
-
-    /// This node's id and the ids of everything below it.
-    pub fn subtree_ids(&self) -> Vec<String> {
-        let mut ids = vec![self.id.clone()];
-        for child in self.children.iter().flatten() {
-            ids.extend(child.subtree_ids());
-        }
-        ids
-    }
-}
-
-/// An Item the last reconcile could not find on disk. Reconcile owns these.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MissingItem {
-    pub id: String,
-    pub path: String,
-    #[serde(default)]
-    pub parent: String,
-    #[serde(default)]
-    pub index: usize,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-/// The whole of `binder.json`. Keys Lazuli does not understand are kept.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Binder {
-    #[serde(default)]
-    pub manuscript: Vec<Node>,
-    #[serde(default)]
-    pub research: Vec<Node>,
-    #[serde(default)]
-    pub trash: Vec<Node>,
-    #[serde(default)]
-    pub missing: Vec<MissingItem>,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-/// Where an Item sits: its section, its ancestor Folders (id and name, outermost first) and its index.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Loc {
-    pub section: Section,
-    pub ancestors: Vec<(String, String)>,
-    pub index: usize,
-}
-
-impl Loc {
-    fn parent_id(&self) -> Option<&str> {
-        self.ancestors.last().map(|(id, _)| id.as_str())
-    }
-}
-
-impl Binder {
-    /// The top-level nodes of a section.
-    pub fn list(&self, section: Section) -> &[Node] {
-        match section {
-            Section::Manuscript => &self.manuscript,
-            Section::Research => &self.research,
-            Section::Trash => &self.trash,
-        }
-    }
-
-    fn list_mut(&mut self, section: Section) -> &mut Vec<Node> {
-        match section {
-            Section::Manuscript => &mut self.manuscript,
-            Section::Research => &mut self.research,
-            Section::Trash => &mut self.trash,
-        }
-    }
-
-    /// The node with this id, anywhere in the three sections.
-    pub fn node(&self, id: &str) -> Option<&Node> {
-        fn search<'a>(list: &'a [Node], id: &str) -> Option<&'a Node> {
-            for node in list {
-                if node.id == id {
-                    return Some(node);
-                }
-                if let Some(found) = node.children.as_deref().and_then(|c| search(c, id)) {
-                    return Some(found);
-                }
-            }
-            None
-        }
-        Section::ALL.iter().find_map(|s| search(self.list(*s), id))
-    }
-
-    fn node_mut(&mut self, id: &str) -> Option<&mut Node> {
-        let section = Section::ALL.into_iter().find(|s| {
-            self.list(*s)
-                .iter()
-                .any(|n| n.id == id || n.has_descendant(id))
-        })?;
-        find_mut(self.list_mut(section), id)
-    }
-
-    /// Where the node with this id sits.
-    pub fn locate(&self, id: &str) -> Option<Loc> {
-        fn search(list: &[Node], id: &str, trail: &mut Vec<(String, String)>) -> Option<usize> {
-            for (i, node) in list.iter().enumerate() {
-                if node.id == id {
-                    return Some(i);
-                }
-                if let Some(children) = &node.children {
-                    trail.push((node.id.clone(), node.name.clone()));
-                    if let Some(found) = search(children, id, trail) {
-                        return Some(found);
-                    }
-                    trail.pop();
-                }
-            }
-            None
-        }
-        Section::ALL.iter().find_map(|section| {
-            let mut ancestors = Vec::new();
-            search(self.list(*section), id, &mut ancestors).map(|index| Loc {
-                section: *section,
-                ancestors,
-                index,
-            })
-        })
-    }
-
-    /// The children of a Folder, or of the section's top level when `parent` is `None`.
-    fn children(&self, section: Section, parent: Option<&str>) -> Option<&[Node]> {
-        match parent {
-            None => Some(self.list(section)),
-            Some(id) => self.node(id)?.children.as_deref(),
-        }
-    }
-
-    fn take(&mut self, id: &str) -> Option<Node> {
-        fn remove(list: &mut Vec<Node>, id: &str) -> Option<Node> {
-            if let Some(pos) = list.iter().position(|n| n.id == id) {
-                return Some(list.remove(pos));
-            }
-            list.iter_mut()
-                .filter_map(|n| n.children.as_mut())
-                .find_map(|children| remove(children, id))
-        }
-        Section::ALL
-            .into_iter()
-            .find_map(|s| remove(self.list_mut(s), id))
-    }
-
-    /// Inserts `node` at `index` (clamped, `None` for the end) in a Folder or a section's top level.
-    fn insert(&mut self, section: Section, parent: Option<&str>, index: Option<usize>, node: Node) {
-        let list = match parent {
-            None => Some(self.list_mut(section)),
-            Some(id) => find_mut(self.list_mut(section), id).and_then(|n| n.children.as_mut()),
-        };
-        if let Some(list) = list {
-            let at = index.unwrap_or(list.len()).min(list.len());
-            list.insert(at, node);
-        }
-    }
-
-    pub(crate) fn all_ids(&self) -> Vec<String> {
-        let mut ids = Vec::new();
-        for section in Section::ALL {
-            for node in self.list(section) {
-                ids.extend(node.subtree_ids());
-            }
-        }
-        ids.extend(self.missing.iter().map(|m| m.id.clone()));
-        ids
-    }
-}
-
-fn find_mut<'a>(list: &'a mut [Node], id: &str) -> Option<&'a mut Node> {
-    for node in list.iter_mut() {
-        if node.id == id {
-            return Some(node);
-        }
-        if node.has_descendant(id) {
-            return find_mut(node.children.as_mut()?, id);
-        }
-    }
-    None
-}
-
-/// What kind of Item `item_create` makes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ItemKind {
-    Document,
-    Folder,
-}
-
-/// Where an Item goes: the top of a section, or inside a Folder.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Parent {
-    Section(Section),
-    Item(String),
-}
-
-/// Moves things to the system trash. Empty Trash goes through this so tests can use a folder instead.
-pub trait Trasher {
-    fn trash(&self, path: &Path) -> Result<(), CoreError>;
-}
-
-/// The freedesktop Trash on Linux, the Recycle Bin on Windows, the Trash on macOS.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SystemTrash;
-
-impl Trasher for SystemTrash {
-    fn trash(&self, path: &Path) -> Result<(), CoreError> {
-        trash::delete(path).map_err(|e| CoreError::Io {
-            message: e.to_string(),
-        })
-    }
-}
-
-/// A stand-in for the system trash that moves things into a folder. A clash gets ` 2`, ` 3`…
-#[derive(Debug, Clone)]
-pub struct DirTrash {
-    dir: PathBuf,
-}
-
-impl DirTrash {
-    pub fn new(dir: impl Into<PathBuf>) -> Self {
-        DirTrash { dir: dir.into() }
-    }
-}
-
-impl Trasher for DirTrash {
-    fn trash(&self, path: &Path) -> Result<(), CoreError> {
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let mut target = self.dir.join(&name);
-        for n in 2u64.. {
-            if fs::symlink_metadata(&target).is_err() {
-                break;
-            }
-            target = self.dir.join(format!("{name} {n}"));
-        }
-        fs::rename(path, target)?;
-        Ok(())
-    }
-}
-
-/// A resolved destination: a section's top level (`chain` empty) or a live Folder (`chain` is the
-/// Folder and its ancestors, outermost first).
-struct Dest {
-    section: Section,
-    chain: Vec<(String, String)>,
-}
-
-impl Dest {
-    fn parent_id(&self) -> Option<&str> {
-        self.chain.last().map(|(id, _)| id.as_str())
-    }
-
-    fn folder_title(&self) -> Option<&str> {
-        self.chain.last().map(|(_, name)| name.as_str())
-    }
-}
 
 impl Project {
     /// The whole tree, for the UI.
@@ -466,10 +133,7 @@ impl Project {
     pub fn item_rename(&mut self, id: &str, name: &str) -> Result<(), CoreError> {
         let loc = self.live_loc(id)?;
         let node = self.live_node(id)?;
-        let dest = Dest {
-            section: loc.section,
-            chain: loc.ancestors.clone(),
-        };
+        let dest = loc.dest();
         let new_file = if node.is_document() {
             format!("{name}{DOCUMENT_EXT}")
         } else {
@@ -515,28 +179,34 @@ impl Project {
 
         let from_rel = self.item_path(id)?;
         let to_rel = sibling_rel(&from_rel, &new_file);
-        let journal = self.begin_rewrite("rename", &from_rel, &to_rel)?;
-        let result = (|| {
-            rename_path(&old_path, &new_path)?;
-            if has_text {
-                if let Err(err) = rename_path(&new_path.join(&old_text), &new_path.join(&new_text))
-                {
-                    let _ = rename_path(&new_path, &old_path);
-                    return Err(err);
+        self.rewrite(
+            "rename",
+            &from_rel,
+            &to_rel,
+            || {
+                rename_path(&old_path, &new_path)?;
+                if has_text {
+                    if let Err(err) =
+                        rename_path(&new_path.join(&old_text), &new_path.join(&new_text))
+                    {
+                        let _ = rename_path(&new_path, &old_path);
+                        return Err(err);
+                    }
                 }
-            }
-            let before = self.snapshot();
-            if let Some(target) = self.binder.node_mut(id) {
-                target.name = new_file;
-            }
-            self.commit(before, || {
+                Ok(())
+            },
+            || {
                 if has_text {
                     let _ = rename_path(&new_path.join(&new_text), &new_path.join(&old_text));
                 }
                 let _ = rename_path(&new_path, &old_path);
-            })
-        })();
-        self.settle_rewrite(journal, result)
+            },
+            |binder| {
+                if let Some(target) = binder.node_mut(id) {
+                    target.name = new_file.clone();
+                }
+            },
+        )
     }
 
     /// Moves a live Item into `parent` at `index`, which is the Item's final position (`None` for the
@@ -553,241 +223,33 @@ impl Project {
         if dest.chain.iter().any(|(ancestor, _)| ancestor == id) {
             return Err(CoreError::NotFound);
         }
-        let same_parent = dest.section == loc.section && dest.parent_id() == loc.parent_id();
-        let mut moved_from = None;
-        let mut journal = None;
-        if !same_parent {
-            if node.is_document() {
-                names::check_document_name(strip_document_ext(&node.name), dest.folder_title())?;
+        let relocate = |binder: &mut Binder| {
+            if let Some(taken) = binder.take(id) {
+                binder.insert(dest.section, dest.parent_id(), index, taken);
             }
-            let siblings = self.sibling_names(&dest, None);
-            names::check_free(&node.name, siblings.iter().map(String::as_str))?;
-            let from = self
-                .dest_dir(&Dest {
-                    section: loc.section,
-                    chain: loc.ancestors.clone(),
-                })
-                .join(&node.name);
-            let to = self.dest_dir(&dest).join(&node.name);
-            let from_rel = self.item_path(id)?;
-            let to_rel = format!("{}/{}", self.dest_rel(&dest), node.name);
-            journal = self.begin_rewrite("move", &from_rel, &to_rel)?;
-            if let Err(err) = fs::rename(&from, &to) {
-                self.abort_rewrite(journal);
-                return Err(err.into());
-            }
-            moved_from = Some((from, to));
+        };
+        if dest.section == loc.section && dest.parent_id() == loc.parent_id() {
+            return self.mutate_and_commit(relocate, || {});
         }
-        let result = {
-            let before = self.snapshot();
-            if let Some(taken) = self.binder.take(id) {
-                self.binder
-                    .insert(dest.section, dest.parent_id(), index, taken);
-            }
-            self.commit(before, || {
-                if let Some((from, to)) = moved_from {
-                    let _ = fs::rename(to, from);
-                }
-            })
-        };
-        self.settle_rewrite(journal, result)
-    }
-
-    /// Moves a live Item to the top level of `Trash/` and records where it came from. A name clash in
-    /// `Trash/` adds ` 2`, ` 3`…
-    pub fn item_trash(&mut self, id: &str) -> Result<(), CoreError> {
-        let loc = self.live_loc(id)?;
-        let node = self.live_node(id)?;
-        let trash_dir = self.section_dir(Section::Trash);
-        let trash_dest = Dest {
-            section: Section::Trash,
-            chain: Vec::new(),
-        };
-        let siblings = self.sibling_names(&trash_dest, None);
-        let (stem, ext) = split_name(&node.name, node.is_folder());
-        let new_name = free_file_name(&stem, &ext, &siblings, None, false);
-
-        let from = self
-            .dest_dir(&Dest {
-                section: loc.section,
-                chain: loc.ancestors.clone(),
-            })
-            .join(&node.name);
-        let to = trash_dir.join(&new_name);
-        fs::create_dir_all(&trash_dir)?;
-        let from_rel = self.item_path(id)?;
-        let to_rel = format!("{}/{new_name}", Section::Trash.dir_name());
-        let journal = self.begin_rewrite("trash", &from_rel, &to_rel)?;
-        if let Err(err) = fs::rename(&from, &to) {
-            self.abort_rewrite(journal);
-            return Err(err.into());
+        if node.is_document() {
+            names::check_document_name(strip_document_ext(&node.name), dest.folder_title())?;
         }
-
-        let result = {
-            let before = self.snapshot();
-            if let Some(mut taken) = self.binder.take(id) {
-                taken.origin = Some(Origin {
-                    section: loc.section,
-                    parent: loc
-                        .parent_id()
-                        .map_or_else(|| loc.section.key().to_string(), str::to_string),
-                    index: loc.index,
-                    name: taken.name.clone(),
-                    extra: Map::new(),
-                });
-                taken.name = new_name;
-                self.binder.trash.push(taken);
-            }
-            self.commit(before, || {
-                let _ = fs::rename(to, from);
-            })
-        };
-        self.settle_rewrite(journal, result)
-    }
-
-    /// Puts a top-level Trash node back where it came from, or at the end of its section when the old
-    /// Folder is gone. Its old name comes back if it is free; otherwise a number is added and the id
-    /// stays.
-    pub fn item_put_back(&mut self, id: &str) -> Result<(), CoreError> {
-        let loc = self.binder.locate(id).ok_or(CoreError::NotFound)?;
-        if loc.section != Section::Trash || !loc.ancestors.is_empty() {
-            return Err(CoreError::NotFound);
-        }
-        let node = self.binder.node(id).cloned().ok_or(CoreError::NotFound)?;
-
-        let (dest, index) = match &node.origin {
-            Some(origin) if origin.section != Section::Trash => {
-                let top = Dest {
-                    section: origin.section,
-                    chain: Vec::new(),
-                };
-                if origin.parent == origin.section.key() {
-                    (top, Some(origin.index))
-                } else {
-                    match self.dest(&Parent::Item(origin.parent.clone())) {
-                        Ok(folder) => (folder, Some(origin.index)),
-                        Err(_) => (top, None),
-                    }
-                }
-            }
-            _ => (
-                Dest {
-                    section: Section::Manuscript,
-                    chain: Vec::new(),
-                },
-                None,
-            ),
-        };
-
-        let desired = node
-            .origin
-            .as_ref()
-            .map_or(node.name.as_str(), |o| o.name.as_str());
         let siblings = self.sibling_names(&dest, None);
-        let (stem, ext) = split_name(desired, node.is_folder());
-        let chosen = free_file_name(
-            &stem,
-            &ext,
-            &siblings,
-            dest.folder_title(),
-            node.is_document(),
-        );
-
-        let from = self.section_dir(Section::Trash).join(&node.name);
-        let to = self.dest_dir(&dest).join(&chosen);
+        names::check_free(&node.name, siblings.iter().map(String::as_str))?;
+        let from = self.dest_dir(&loc.dest()).join(&node.name);
+        let to = self.dest_dir(&dest).join(&node.name);
         let from_rel = self.item_path(id)?;
-        let to_rel = format!("{}/{chosen}", self.dest_rel(&dest));
-        let journal = self.begin_rewrite("put_back", &from_rel, &to_rel)?;
-        if let Err(err) = fs::rename(&from, &to) {
-            self.abort_rewrite(journal);
-            return Err(err.into());
-        }
-
-        let result = {
-            let before = self.snapshot();
-            if let Some(mut taken) = self.binder.take(id) {
-                taken.name = chosen;
-                taken.origin = None;
-                self.binder
-                    .insert(dest.section, dest.parent_id(), index, taken);
-            }
-            self.commit(before, || {
-                let _ = fs::rename(to, from);
-            })
-        };
-        self.settle_rewrite(journal, result)
-    }
-
-    /// Moves everything under `Trash/`, with the notes and snapshot folders of those Items, to the
-    /// system trash, then drops their ids. Returns how many entries of `Trash/` went.
-    ///
-    /// If one entry cannot be moved, the ones already moved stay moved and are written to
-    /// `binder.json`, and the error is returned. A move to the system trash cannot be undone, so if
-    /// `binder.json` cannot be written afterwards the in-memory tree stays pruned to match the disk, the
-    /// error is returned, and the next successful write drops the emptied Items.
-    pub fn trash_empty(&mut self, trasher: &dyn Trasher) -> Result<usize, CoreError> {
-        let trash_dir = self.section_dir(Section::Trash);
-        let lazuli = self.lazuli_dir();
-        let nodes = self.binder.trash.clone();
-        let mut count = 0;
-        let mut failure = None;
-
-        for node in &nodes {
-            let result = (|| -> Result<(), CoreError> {
-                let path = trash_dir.join(&node.name);
-                if fs::symlink_metadata(&path).is_ok() {
-                    trasher.trash(&path)?;
-                }
-                for id in node.subtree_ids() {
-                    for side in [
-                        lazuli.join(NOTES_DIR).join(format!("{id}{DOCUMENT_EXT}")),
-                        lazuli.join(SNAPSHOTS_DIR).join(&id),
-                    ] {
-                        if fs::symlink_metadata(&side).is_ok() {
-                            trasher.trash(&side)?;
-                        }
-                    }
-                }
-                Ok(())
-            })();
-            match result {
-                Ok(()) => {
-                    self.binder.trash.retain(|n| n.id != node.id);
-                    for id in node.subtree_ids() {
-                        self.index.remove(&id);
-                    }
-                    count += 1;
-                }
-                Err(err) => {
-                    failure = Some(err);
-                    break;
-                }
-            }
-        }
-
-        if failure.is_none() {
-            for name in dir_names(&trash_dir) {
-                if name.starts_with('.') {
-                    continue;
-                }
-                match trasher.trash(&trash_dir.join(&name)) {
-                    Ok(()) => count += 1,
-                    Err(err) => {
-                        failure = Some(err);
-                        break;
-                    }
-                }
-            }
-        }
-
-        if count > 0 {
-            self.write_binder()?;
-            self.write_index();
-        }
-        match failure {
-            Some(err) => Err(err),
-            None => Ok(count),
-        }
+        let to_rel = format!("{}/{}", self.dest_rel(&dest), node.name);
+        self.rewrite(
+            "move",
+            &from_rel,
+            &to_rel,
+            || Ok(fs::rename(&from, &to)?),
+            || {
+                let _ = fs::rename(&to, &from);
+            },
+            relocate,
+        )
     }
 
     fn section_dir(&self, section: Section) -> PathBuf {
@@ -898,6 +360,41 @@ impl Project {
         parts.join("/")
     }
 
+    /// Runs one change that moves an Item on disk and may rewrite links, in the order that keeps a
+    /// failure recoverable: journal the link rewrites, `fs_step` on disk, `mutate` the tree and write
+    /// `binder.json`, then finish the journal. If `fs_step` fails the journal is dropped and nothing
+    /// changed. If `binder.json` cannot be written, `undo` reverses the disk change, the tree goes back
+    /// and the journal is dropped.
+    fn rewrite(
+        &mut self,
+        op: &str,
+        from_rel: &str,
+        to_rel: &str,
+        fs_step: impl FnOnce() -> Result<(), CoreError>,
+        undo: impl FnOnce(),
+        mutate: impl FnOnce(&mut Binder),
+    ) -> Result<(), CoreError> {
+        let journal = self.begin_rewrite(op, from_rel, to_rel)?;
+        if let Err(err) = fs_step() {
+            self.abort_rewrite(journal);
+            return Err(err);
+        }
+        let result = self.mutate_and_commit(mutate, undo);
+        self.settle_rewrite(journal, result)
+    }
+
+    /// Changes the tree and writes `binder.json`; on a failed write `undo` runs and the tree and index
+    /// go back.
+    fn mutate_and_commit(
+        &mut self,
+        mutate: impl FnOnce(&mut Binder),
+        undo: impl FnOnce(),
+    ) -> Result<(), CoreError> {
+        let before = self.snapshot();
+        mutate(&mut self.binder);
+        self.commit(before, undo)
+    }
+
     /// Ends a change that may have a journal: finish the link rewrites after a success, or drop the
     /// journal after a failure.
     fn settle_rewrite(
@@ -960,7 +457,7 @@ fn sibling_rel(path: &str, name: &str) -> String {
 }
 
 /// Splits a name into the part a number goes after and the extension. Folders have no extension.
-fn split_name(name: &str, folder: bool) -> (String, String) {
+pub(super) fn split_name(name: &str, folder: bool) -> (String, String) {
     match name.rfind('.') {
         Some(pos) if !folder && pos > 0 => (name[..pos].to_string(), name[pos..].to_string()),
         _ => (name.to_string(), String::new()),
@@ -969,7 +466,7 @@ fn split_name(name: &str, folder: bool) -> (String, String) {
 
 /// `stem + ext`, or `stem 2 + ext`, `stem 3 + ext`… , the first that clashes with no sibling. A Document
 /// must also not take the name of the Folder it sits in (`folder_title`).
-fn free_file_name(
+pub(super) fn free_file_name(
     stem: &str,
     ext: &str,
     siblings: &[String],
@@ -992,7 +489,7 @@ fn free_file_name(
 }
 
 /// The entry names in a folder. A folder that cannot be read has none.
-fn dir_names(dir: &Path) -> Vec<String> {
+pub(super) fn dir_names(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .map(|entries| {
             entries

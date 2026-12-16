@@ -464,9 +464,31 @@ fn print_line(line: &serde_json::Value) {
 
 fn open(registry: &Registry, path: &std::path::Path) -> Result<Project, CoreError> {
     match registry.open(path)? {
-        OpenOutcome::Opened(project) => Ok(*project),
+        OpenOutcome::Opened(project) => {
+            let mut project = *project;
+            #[cfg(debug_assertions)]
+            stop_on_crash_env(&mut project);
+            Ok(project)
+        }
         OpenOutcome::AlreadyOpen { .. } => unreachable!("a fresh registry holds no Project"),
     }
+}
+
+/// Debug builds only: `LAZULI_TEST_CRASH_AFTER_RENAME` exits 86 after the disk rename and
+/// `LAZULI_TEST_CRASH_AFTER_REWRITES=<n>` exits 87 after n Documents are rewritten, so the crash tests
+/// can check recovery.
+#[cfg(debug_assertions)]
+fn stop_on_crash_env(project: &mut Project) {
+    use lazuli_core::journal::RewriteStage;
+    let after_rename = std::env::var_os("LAZULI_TEST_CRASH_AFTER_RENAME").is_some();
+    let after_rewrites = std::env::var("LAZULI_TEST_CRASH_AFTER_REWRITES")
+        .ok()
+        .and_then(|n| n.parse::<usize>().ok());
+    project.set_rewrite_probe(move |stage| match stage {
+        RewriteStage::AfterRename if after_rename => std::process::exit(86),
+        RewriteStage::AfterRewrites(n) if Some(n) == after_rewrites => std::process::exit(87),
+        _ => {}
+    });
 }
 
 fn report(cli: &Cli, json: &serde_json::Value, text: &str) -> Result<(), CoreError> {
