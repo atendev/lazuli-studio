@@ -275,3 +275,84 @@
     --lz-duration-slow: 0ms;
   }
 }
+
+/*
+ * Proposal 078: design-system changes from the 075 UI audit, and the bundled fonts.
+ * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
+ * .plan/maps/alpha-build/assets/078-preview.html shows it. On approval, the app tickets move these
+ * values into the blocks above and delete this one. Rules are in components.md "Proposal 078".
+ */
+[data-proposal="078"] {
+  --lz-font-ui: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  --lz-font-manuscript: "Literata Variable", "Literata", "Source Serif 4", "Noto Serif", Georgia, serif;
+  --lz-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+
+  --lz-row-height: 28px;
+  --lz-menu-row-height: var(--lz-row-height);
+  --lz-menubar-item-height: var(--lz-control-md);
+  --lz-kbd-height: 20px;
+  --lz-dropline-height: 2px;
+
+  --lz-dialog-width: 440px;
+  --lz-dialog-width-narrow: 360px;
+  --lz-dialog-width-large: 640px;
+  --lz-dialog-margin: var(--lz-space-5);
+
+  --lz-focus-ring-width: 2px;
+  --lz-focus-ring-offset: 2px;
+
+  --lz-find-pad: var(--lz-space-3);
+  --lz-find-offset: var(--lz-space-4);
+  --lz-find-clearance: var(--lz-space-3);
+  --lz-find-count-width: 12ch;
+  --lz-find-lift: 0px;
+
+  --lz-focus-footer-height: 32px;
+  --lz-focus-reveal-zone: 8px;
+  --lz-focus-reveal-delay: 120ms;
+  --lz-focus-hide-delay: 600ms;
+
+  --lz-scrollbar-size: 10px;
+  --lz-scrollbar-thumb-inset: 2px;
+  --lz-opacity-dim: 0.45;
+
+  --lz-duration-hint: var(--lz-duration-slow);
+  --lz-scale-enter: 0.96;
+  --lz-scale-press: 0.97;
+
+  --lz-scrim: rgba(10, 12, 16, 0.42);
+  --lz-danger-hover: #912018;
+  --lz-text-disabled: var(--lz-gray-500);
+  --lz-bg-disabled: var(--lz-bg-hover);
+  --lz-bg-selected-inactive: var(--lz-bg-active);
+  --lz-menu-item-active: var(--lz-bg-active);
+  --lz-highlight-search-current: rgba(236, 150, 40, 0.55);
+  --lz-scrollbar-thumb: #80868f;
+  --lz-scrollbar-thumb-hover: var(--lz-text-tertiary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-proposal="078"] {
+    --lz-scrim: rgba(0, 0, 0, 0.55);
+    --lz-danger-hover: #f5a39c;
+    --lz-text-disabled: #9aa0ab;
+    --lz-highlight-search-current: rgba(214, 130, 40, 0.55);
+    --lz-scrollbar-thumb: var(--lz-border-strong);
+  }
+}
+
+:root[data-theme="dark"] [data-proposal="078"] {
+  --lz-scrim: rgba(0, 0, 0, 0.55);
+  --lz-danger-hover: #f5a39c;
+  --lz-text-disabled: #9aa0ab;
+  --lz-highlight-search-current: rgba(214, 130, 40, 0.55);
+  --lz-scrollbar-thumb: var(--lz-border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-proposal="078"] {
+    --lz-duration-hint: 0ms;
+    --lz-scale-enter: 1;
+    --lz-scale-press: 1;
+  }
+}
