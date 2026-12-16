@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { planDecorations } from "./decorations";
+import { planDecorations } from "./plan";
 import { parseText } from "./testing";
 
 function planWithSelection(text: string, anchor: number, head: number): string[] {
