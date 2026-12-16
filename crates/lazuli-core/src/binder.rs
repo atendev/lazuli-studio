@@ -457,7 +457,7 @@ fn sibling_rel(path: &str, name: &str) -> String {
 }
 
 /// Splits a name into the part a number goes after and the extension. Folders have no extension.
-pub(super) fn split_name(name: &str, folder: bool) -> (String, String) {
+fn split_name(name: &str, folder: bool) -> (String, String) {
     match name.rfind('.') {
         Some(pos) if !folder && pos > 0 => (name[..pos].to_string(), name[pos..].to_string()),
         _ => (name.to_string(), String::new()),
@@ -466,7 +466,7 @@ pub(super) fn split_name(name: &str, folder: bool) -> (String, String) {
 
 /// `stem + ext`, or `stem 2 + ext`, `stem 3 + ext`… , the first that clashes with no sibling. A Document
 /// must also not take the name of the Folder it sits in (`folder_title`).
-pub(super) fn free_file_name(
+fn free_file_name(
     stem: &str,
     ext: &str,
     siblings: &[String],
@@ -489,7 +489,7 @@ pub(super) fn free_file_name(
 }
 
 /// The entry names in a folder. A folder that cannot be read has none.
-pub(super) fn dir_names(dir: &Path) -> Vec<String> {
+fn dir_names(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .map(|entries| {
             entries
