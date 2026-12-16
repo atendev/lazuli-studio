@@ -15,60 +15,61 @@ pub fn to_u32(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
 
-/// The same enum as `lazuli_core::CoreError`, for the IPC boundary.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(tag = "kind")]
-pub enum CoreErrorDto {
-    NotAProject,
-    FormatTooNew,
-    Damaged,
-    NameBlocked,
-    NameTaken,
-    NotFound,
-    NotText,
-    Io { message: String },
+/// Declares a DTO that mirrors a core enum variant for variant, with `From` both ways. Both `match`es
+/// have no wildcard, so a variant added to the core enum stops the build until the DTO has it too.
+macro_rules! mirror_enum {
+    (
+        $(#[$meta:meta])*
+        $dto:ident <=> $core:ident {
+            $($variant:ident $({ $($(#[$field_meta:meta])* $field:ident: $ty:ty),* $(,)? })?),+ $(,)?
+        }
+    ) => {
+        $(#[$meta])*
+        pub enum $dto {
+            $($variant $({ $($(#[$field_meta])* $field: $ty),* })?),+
+        }
+
+        impl From<$core> for $dto {
+            fn from(value: $core) -> Self {
+                match value {
+                    $($core::$variant $({ $($field),* })? => $dto::$variant $({ $($field),* })?),+
+                }
+            }
+        }
+
+        impl From<$dto> for $core {
+            fn from(value: $dto) -> Self {
+                match value {
+                    $($dto::$variant $({ $($field),* })? => $core::$variant $({ $($field),* })?),+
+                }
+            }
+        }
+    };
 }
 
-impl From<CoreError> for CoreErrorDto {
-    fn from(err: CoreError) -> Self {
-        match err {
-            CoreError::NotAProject => CoreErrorDto::NotAProject,
-            CoreError::FormatTooNew => CoreErrorDto::FormatTooNew,
-            CoreError::Damaged => CoreErrorDto::Damaged,
-            CoreError::NameBlocked => CoreErrorDto::NameBlocked,
-            CoreError::NameTaken => CoreErrorDto::NameTaken,
-            CoreError::NotFound => CoreErrorDto::NotFound,
-            CoreError::NotText => CoreErrorDto::NotText,
-            CoreError::Io { message } => CoreErrorDto::Io { message },
-        }
+mirror_enum! {
+    /// The same enum as `lazuli_core::CoreError`, for the IPC boundary.
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(tag = "kind")]
+    CoreErrorDto <=> CoreError {
+        NotAProject,
+        FormatTooNew,
+        Damaged,
+        NameBlocked,
+        NameTaken,
+        NotFound,
+        NotText,
+        Io { message: String },
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum SectionDto {
-    Manuscript,
-    Research,
-    Trash,
-}
-
-impl From<Section> for SectionDto {
-    fn from(s: Section) -> Self {
-        match s {
-            Section::Manuscript => SectionDto::Manuscript,
-            Section::Research => SectionDto::Research,
-            Section::Trash => SectionDto::Trash,
-        }
-    }
-}
-
-impl From<SectionDto> for Section {
-    fn from(s: SectionDto) -> Self {
-        match s {
-            SectionDto::Manuscript => Section::Manuscript,
-            SectionDto::Research => Section::Research,
-            SectionDto::Trash => Section::Trash,
-        }
+mirror_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "lowercase")]
+    SectionDto <=> Section {
+        Manuscript,
+        Research,
+        Trash,
     }
 }
 
@@ -243,31 +244,13 @@ impl From<&ProjectView> for ProjectViewDto {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ThemeDto {
-    System,
-    Light,
-    Dark,
-}
-
-impl From<Theme> for ThemeDto {
-    fn from(t: Theme) -> Self {
-        match t {
-            Theme::System => ThemeDto::System,
-            Theme::Light => ThemeDto::Light,
-            Theme::Dark => ThemeDto::Dark,
-        }
-    }
-}
-
-impl From<ThemeDto> for Theme {
-    fn from(t: ThemeDto) -> Self {
-        match t {
-            ThemeDto::System => Theme::System,
-            ThemeDto::Light => Theme::Light,
-            ThemeDto::Dark => Theme::Dark,
-        }
+mirror_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "lowercase")]
+    ThemeDto <=> Theme {
+        System,
+        Light,
+        Dark,
     }
 }
 
@@ -324,20 +307,13 @@ impl From<RestorePatchDto> for RestorePatch {
     }
 }
 
-/// What `item_create` makes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum ItemKindDto {
-    Document,
-    Folder,
-}
-
-impl From<ItemKindDto> for ItemKind {
-    fn from(k: ItemKindDto) -> Self {
-        match k {
-            ItemKindDto::Document => ItemKind::Document,
-            ItemKindDto::Folder => ItemKind::Folder,
-        }
+mirror_enum! {
+    /// What `item_create` makes.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "snake_case")]
+    ItemKindDto <=> ItemKind {
+        Document,
+        Folder,
     }
 }
 
@@ -377,40 +353,23 @@ pub struct OpenFailureDto {
     pub error: CoreErrorDto,
 }
 
-/// A menu item the UI handles itself. Mirrors the core's `MenuAction`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum MenuActionDto {
-    Save,
-    Undo,
-    Redo,
-    Find,
-    Replace,
-    Rename,
-    MoveToTrash,
-    EmptyTrash,
-    NewDocument,
-    NewFolder,
-    FocusMode,
-    HideBinder,
-}
-
-impl From<MenuAction> for MenuActionDto {
-    fn from(a: MenuAction) -> Self {
-        match a {
-            MenuAction::Save => MenuActionDto::Save,
-            MenuAction::Undo => MenuActionDto::Undo,
-            MenuAction::Redo => MenuActionDto::Redo,
-            MenuAction::Find => MenuActionDto::Find,
-            MenuAction::Replace => MenuActionDto::Replace,
-            MenuAction::Rename => MenuActionDto::Rename,
-            MenuAction::MoveToTrash => MenuActionDto::MoveToTrash,
-            MenuAction::EmptyTrash => MenuActionDto::EmptyTrash,
-            MenuAction::NewDocument => MenuActionDto::NewDocument,
-            MenuAction::NewFolder => MenuActionDto::NewFolder,
-            MenuAction::FocusMode => MenuActionDto::FocusMode,
-            MenuAction::HideBinder => MenuActionDto::HideBinder,
-        }
+mirror_enum! {
+    /// A menu item the UI handles itself. Mirrors the core's `MenuAction`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(rename_all = "snake_case")]
+    MenuActionDto <=> MenuAction {
+        Save,
+        Undo,
+        Redo,
+        Find,
+        Replace,
+        Rename,
+        MoveToTrash,
+        EmptyTrash,
+        NewDocument,
+        NewFolder,
+        FocusMode,
+        HideBinder,
     }
 }
 
@@ -481,93 +440,46 @@ impl From<Opened> for OpenedDto {
     }
 }
 
-/// What a save did. A conflict is a normal result, not an error. Mirrors the core's `SaveOutcome`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(tag = "result")]
-pub enum SaveOutcomeDto {
-    Saved {
-        hash: String,
-    },
-    Unchanged {
-        hash: String,
-    },
-    Merged {
-        text: String,
-        hash: String,
-    },
-    Conflict {
-        #[serde(rename = "diskText")]
-        disk_text: String,
-        #[serde(rename = "diskHash")]
-        disk_hash: String,
-    },
-    Missing,
-}
-
-impl From<SaveOutcome> for SaveOutcomeDto {
-    fn from(o: SaveOutcome) -> Self {
-        match o {
-            SaveOutcome::Saved { hash } => SaveOutcomeDto::Saved { hash },
-            SaveOutcome::Unchanged { hash } => SaveOutcomeDto::Unchanged { hash },
-            SaveOutcome::Merged { text, hash } => SaveOutcomeDto::Merged { text, hash },
-            SaveOutcome::Conflict {
-                disk_text,
-                disk_hash,
-            } => SaveOutcomeDto::Conflict {
-                disk_text,
-                disk_hash,
-            },
-            SaveOutcome::Missing => SaveOutcomeDto::Missing,
-        }
+mirror_enum! {
+    /// What a save did. A conflict is a normal result, not an error. Mirrors the core's `SaveOutcome`.
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(tag = "result")]
+    SaveOutcomeDto <=> SaveOutcome {
+        Saved { hash: String },
+        Unchanged { hash: String },
+        Merged { text: String, hash: String },
+        Conflict {
+            #[serde(rename = "diskText")]
+            disk_text: String,
+            #[serde(rename = "diskHash")]
+            disk_hash: String,
+        },
+        Missing,
     }
 }
 
-/// Which side of a File changed outside Lazuli dialog wins.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub enum ResolveChoiceDto {
-    KeepMine,
-    UseDisk,
-}
-
-impl From<ResolveChoiceDto> for ResolveChoice {
-    fn from(c: ResolveChoiceDto) -> Self {
-        match c {
-            ResolveChoiceDto::KeepMine => ResolveChoice::KeepMine,
-            ResolveChoiceDto::UseDisk => ResolveChoice::UseDisk,
-        }
+mirror_enum! {
+    /// Which side of a File changed outside Lazuli dialog wins.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+    ResolveChoiceDto <=> ResolveChoice {
+        KeepMine,
+        UseDisk,
     }
 }
 
-/// What `document_resolve` did. Mirrors the core's `ResolveOutcome`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(tag = "result")]
-pub enum ResolveOutcomeDto {
-    Resolved {
-        text: String,
-        hash: String,
-    },
-    Conflict {
-        #[serde(rename = "diskText")]
-        disk_text: String,
-        #[serde(rename = "diskHash")]
-        disk_hash: String,
-    },
-    Missing,
-}
-
-impl From<ResolveOutcome> for ResolveOutcomeDto {
-    fn from(o: ResolveOutcome) -> Self {
-        match o {
-            ResolveOutcome::Resolved { text, hash } => ResolveOutcomeDto::Resolved { text, hash },
-            ResolveOutcome::Conflict {
-                disk_text,
-                disk_hash,
-            } => ResolveOutcomeDto::Conflict {
-                disk_text,
-                disk_hash,
-            },
-            ResolveOutcome::Missing => ResolveOutcomeDto::Missing,
-        }
+mirror_enum! {
+    /// What `document_resolve` did. Mirrors the core's `ResolveOutcome`.
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+    #[serde(tag = "result")]
+    ResolveOutcomeDto <=> ResolveOutcome {
+        Resolved { text: String, hash: String },
+        Conflict {
+            #[serde(rename = "diskText")]
+            disk_text: String,
+            #[serde(rename = "diskHash")]
+            disk_hash: String,
+        },
+        Missing,
     }
 }
 

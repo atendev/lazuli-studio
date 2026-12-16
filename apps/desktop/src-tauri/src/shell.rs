@@ -3,22 +3,22 @@
 //! [`Outbox`], and the integration tests use recording fakes.
 
 use crate::dto::{
-    BinderDto, CoreErrorDto, ItemKindDto, NodeDto, OpenFailureDto, OpenResultDto, OpenedDto,
-    ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto, ResolveOutcomeDto, RestorePatchDto,
-    SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
+    CoreErrorDto, OpenFailureDto, OpenResultDto, PrefsDto, ProjectViewDto, RestorePatchDto,
+    ThemeDto,
 };
 use crate::menu::{self, Handler, MenuState, Native};
 use lazuli_core::app_state::AppState;
 use lazuli_core::binder::Trasher;
 use lazuli_core::events::EventSink;
 use lazuli_core::project::{OpenOutcome, Project, Registry};
+use lazuli_core::sync::lock;
 use lazuli_core::watch::{watch, WatchHandle, WatchOptions};
 use lazuli_core::{CoreError, Event};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The label of the start screen's window.
@@ -96,25 +96,25 @@ pub const FLUSH_TIMEOUT: Duration = Duration::from_secs(10);
 /// [`FlushBoard::answer`].
 #[derive(Default)]
 pub struct FlushBoard {
-    last: AtomicU64,
-    pending: Mutex<HashMap<u64, (String, Sender<bool>)>>,
+    last: AtomicU32,
+    pending: Mutex<HashMap<u32, (String, Sender<bool>)>>,
 }
 
 impl FlushBoard {
-    fn open(&self, label: &str) -> (u64, Receiver<bool>) {
-        let token = self.last.fetch_add(1, Ordering::SeqCst) + 1;
+    fn open(&self, label: &str) -> (u32, Receiver<bool>) {
+        let token = self.last.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
         let (tx, rx) = channel();
         lock(&self.pending).insert(token, (label.to_string(), tx));
         (token, rx)
     }
 
-    fn forget(&self, token: u64) {
+    fn forget(&self, token: u32) {
         lock(&self.pending).remove(&token);
     }
 
     /// A window finished its flush: `ok` is false when a save failed. A token nobody waits for (a late
     /// answer after a timeout) is ignored.
-    pub fn answer(&self, token: u64, ok: bool) {
+    pub fn answer(&self, token: u32, ok: bool) {
         if let Some((_, tx)) = lock(&self.pending).remove(&token) {
             let _ = tx.send(ok);
         }
@@ -163,9 +163,16 @@ impl EventSink for WindowSink {
 
 type Shared = Arc<Mutex<Project>>;
 
+/// A Project open in a window, with the path it was opened from.
+#[derive(Clone)]
+struct Bound {
+    project: Shared,
+    path: PathBuf,
+}
+
 struct Entry {
-    project: Option<Shared>,
-    path: Option<PathBuf>,
+    /// `None` while the window shows the start screen.
+    bound: Option<Bound>,
     size: Option<(u32, u32)>,
     /// The window's top-left corner in physical pixels, when known.
     position: Option<(i32, i32)>,
@@ -185,6 +192,34 @@ struct Inner {
     closing: BTreeSet<String>,
     /// Windows whose web process has died. Nothing can answer a flush for them.
     lost: BTreeSet<String>,
+}
+
+/// The label for a Project that is being placed: the caller's window or another start screen when one
+/// is showing, else a new `project-N`. The flag says an existing window was reused.
+fn pick_label(inner: &mut Inner, caller: Option<&str>) -> (String, bool) {
+    let showing_start = |inner: &Inner, label: &str| {
+        inner
+            .windows
+            .get(label)
+            .is_some_and(|entry| entry.bound.is_none())
+    };
+    let reuse = caller
+        .filter(|label| showing_start(inner, label))
+        .map(str::to_string)
+        .or_else(|| {
+            inner
+                .windows
+                .iter()
+                .find(|(_, entry)| entry.bound.is_none())
+                .map(|(label, _)| label.clone())
+        });
+    match reuse {
+        Some(label) => (label, true),
+        None => {
+            inner.next += 1;
+            (format!("project-{}", inner.next), false)
+        }
+    }
 }
 
 enum Placed {
@@ -207,10 +242,6 @@ pub struct Shell {
     outbox: Arc<dyn Outbox>,
     host: Arc<dyn WindowHost>,
     trasher: Arc<dyn Trasher + Send + Sync>,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 impl Shell {
@@ -334,8 +365,7 @@ impl Shell {
             inner.windows.insert(
                 START_LABEL.to_string(),
                 Entry {
-                    project: None,
-                    path: None,
+                    bound: None,
                     size: None,
                     position: None,
                     watch: None,
@@ -382,7 +412,7 @@ impl Shell {
                 let label = lock(&self.inner)
                     .windows
                     .iter()
-                    .find(|(_, e)| e.path.as_deref() == Some(path.as_path()))
+                    .find(|(_, e)| e.bound.as_ref().is_some_and(|b| b.path == path))
                     .map(|(l, _)| l.clone());
                 if let Some(label) = label {
                     self.host.focus(&label);
@@ -418,28 +448,16 @@ impl Shell {
         let title = project.name();
 
         let mut inner = lock(&self.inner);
-        let reuse = caller
-            .filter(|c| inner.windows.get(*c).is_some_and(|e| e.project.is_none()))
-            .map(str::to_string)
-            .or_else(|| {
-                inner
-                    .windows
-                    .iter()
-                    .find(|(_, e)| e.project.is_none())
-                    .map(|(l, _)| l.clone())
-            });
-        let reused = reuse.is_some();
-        let label = reuse.unwrap_or_else(|| {
-            inner.next += 1;
-            format!("project-{}", inner.next)
-        });
+        let (label, reused) = pick_label(&mut inner, caller);
         let shared = Arc::new(Mutex::new(project));
         let watch = self.start_watch(&label, &shared);
         inner.windows.insert(
             label.clone(),
             Entry {
-                project: Some(shared),
-                path: Some(path),
+                bound: Some(Bound {
+                    project: shared,
+                    path,
+                }),
                 size,
                 position,
                 watch,
@@ -484,11 +502,7 @@ impl Shell {
 
     /// The Project a new window shows, or `None` for the start screen.
     pub fn window_project(&self, window: &str) -> Option<ProjectViewDto> {
-        let (project, path) = {
-            let inner = lock(&self.inner);
-            let entry = inner.windows.get(window)?;
-            (entry.project.clone()?, entry.path.clone()?)
-        };
+        let Bound { project, path } = self.bound(window).ok()?;
         let restore = lock(&self.state).restore_for(&path);
         let view = lock(&project).view(restore);
         Some(ProjectViewDto::from(&view))
@@ -518,7 +532,7 @@ impl Shell {
             }
             (entry, last, inner.quitting)
         };
-        if let Some(path) = &entry.path {
+        if let Some(Bound { path, .. }) = &entry.bound {
             let mut state = lock(&self.state);
             save_geometry(&mut state, path, entry.size, entry.position);
             if !quitting {
@@ -573,7 +587,7 @@ impl Shell {
             inner
                 .windows
                 .iter()
-                .filter(|(_, e)| e.project.is_some())
+                .filter(|(_, e)| e.bound.is_some())
                 .map(|(l, _)| l.clone())
                 .collect()
         };
@@ -609,7 +623,7 @@ impl Shell {
             std::mem::take(&mut inner.windows).into_values().collect()
         };
         for entry in entries {
-            if let Some(path) = &entry.path {
+            if let Some(Bound { path, .. }) = &entry.bound {
                 save_geometry(&mut lock(&self.state), path, entry.size, entry.position);
             }
             drop(entry);
@@ -620,7 +634,7 @@ impl Shell {
     /// A window that never answers gets `flush_timed_out`, so its Save failed dialog can show instead of
     /// the close hanging. A window that answered `ok: false` already shows that dialog.
     fn flush(&self, labels: &[String]) -> Vec<(String, Flushed)> {
-        let waiting: Vec<(String, u64, Receiver<bool>)> = labels
+        let waiting: Vec<(String, u32, Receiver<bool>)> = labels
             .iter()
             .map(|label| {
                 let (token, rx) = self.board.open(label);
@@ -655,7 +669,7 @@ impl Shell {
     }
 
     /// A window answered `flush_request`.
-    pub fn flush_done(&self, token: u64, ok: bool) {
+    pub fn flush_done(&self, token: u32, ok: bool) {
         self.board.answer(token, ok);
     }
 
@@ -734,12 +748,7 @@ impl Shell {
         self.outbox.emit(
             Target::All,
             Event::PrefsChanged {
-                theme: match ThemeDto::from(prefs.theme) {
-                    ThemeDto::System => "system",
-                    ThemeDto::Light => "light",
-                    ThemeDto::Dark => "dark",
-                }
-                .to_string(),
+                theme: prefs.theme,
                 zoom: prefs.zoom,
             },
         );
@@ -748,28 +757,32 @@ impl Shell {
     }
 
     pub fn restore_state_set(&self, window: &str, patch: RestorePatchDto) -> Result<(), CoreError> {
-        let (_, path) = self.bound(window)?;
+        let Bound { path, .. } = self.bound(window)?;
         lock(&self.state).restore_state_set(&path, patch.into())
     }
 
-    fn bound(&self, window: &str) -> Result<(Shared, PathBuf), CoreError> {
-        let inner = lock(&self.inner);
-        let entry = inner.windows.get(window).ok_or(CoreError::NotFound)?;
-        match (&entry.project, &entry.path) {
-            (Some(project), Some(path)) => Ok((project.clone(), path.clone())),
-            _ => Err(CoreError::NotFound),
-        }
+    fn bound(&self, window: &str) -> Result<Bound, CoreError> {
+        lock(&self.inner)
+            .windows
+            .get(window)
+            .and_then(|entry| entry.bound.clone())
+            .ok_or(CoreError::NotFound)
+    }
+
+    /// What empties the Trash: the system trash, or a stub in tests.
+    pub fn trasher(&self) -> Arc<dyn Trasher + Send + Sync> {
+        self.trasher.clone()
     }
 
     /// Runs `action` on the window's Project under its lock. A binder action sends `binder_changed` to the
     /// window even when it fails, because a failed Empty Trash can still have pruned the tree.
-    fn with_project<T>(
+    pub fn with_project<T>(
         &self,
         window: &str,
         action: impl FnOnce(&mut Project) -> Result<T, CoreError>,
         changes_tree: bool,
     ) -> Result<T, CoreError> {
-        let (project, _) = self.bound(window)?;
+        let Bound { project, .. } = self.bound(window)?;
         let mut project = lock(&project);
         let result = action(&mut project);
         if changes_tree {
@@ -781,138 +794,6 @@ impl Shell {
             );
         }
         result
-    }
-
-    pub fn binder_get(&self, window: &str) -> Result<BinderDto, CoreError> {
-        self.with_project(window, |p| Ok(BinderDto::from(&p.binder_get())), false)
-    }
-
-    pub fn item_create(
-        &self,
-        window: &str,
-        parent: ParentDto,
-        index: Option<u32>,
-        kind: ItemKindDto,
-        name: Option<String>,
-    ) -> Result<NodeDto, CoreError> {
-        self.with_project(
-            window,
-            |p| {
-                let node = p.item_create(
-                    &parent.into(),
-                    index.map(|i| i as usize),
-                    kind.into(),
-                    name.as_deref(),
-                )?;
-                Ok(NodeDto::from(&node))
-            },
-            true,
-        )
-    }
-
-    pub fn item_rename(&self, window: &str, id: &str, name: &str) -> Result<(), CoreError> {
-        self.with_project(window, |p| p.item_rename(id, name), true)
-    }
-
-    pub fn item_move(
-        &self,
-        window: &str,
-        id: &str,
-        parent: ParentDto,
-        index: Option<u32>,
-    ) -> Result<(), CoreError> {
-        self.with_project(
-            window,
-            |p| p.item_move(id, &parent.into(), index.map(|i| i as usize)),
-            true,
-        )
-    }
-
-    pub fn item_trash(&self, window: &str, id: &str) -> Result<(), CoreError> {
-        self.with_project(window, |p| p.item_trash(id), true)
-    }
-
-    pub fn item_put_back(&self, window: &str, id: &str) -> Result<(), CoreError> {
-        self.with_project(window, |p| p.item_put_back(id), true)
-    }
-
-    pub fn document_open(&self, window: &str, id: &str) -> Result<OpenedDto, CoreError> {
-        self.with_project(window, |p| p.document_open(id).map(Into::into), false)
-    }
-
-    pub fn document_save(
-        &self,
-        window: &str,
-        id: &str,
-        base_hash: &str,
-        text: &str,
-    ) -> Result<SaveOutcomeDto, CoreError> {
-        self.with_project(
-            window,
-            |p| p.document_save(id, base_hash, text).map(Into::into),
-            false,
-        )
-    }
-
-    pub fn document_resolve(
-        &self,
-        window: &str,
-        id: &str,
-        disk_hash: &str,
-        mine_text: &str,
-        choice: ResolveChoiceDto,
-    ) -> Result<ResolveOutcomeDto, CoreError> {
-        self.with_project(
-            window,
-            |p| {
-                p.document_resolve(id, disk_hash, mine_text, choice.into())
-                    .map(Into::into)
-            },
-            false,
-        )
-    }
-
-    pub fn snapshot_write(
-        &self,
-        window: &str,
-        id: &str,
-        text: &str,
-        reason: SnapshotReasonDto,
-    ) -> Result<(), CoreError> {
-        self.with_project(
-            window,
-            |p| p.snapshot_write(id, text, reason.into()).map(|_| ()),
-            false,
-        )
-    }
-
-    pub fn document_recreate(&self, window: &str, id: &str) -> Result<OpenedDto, CoreError> {
-        self.with_project(window, |p| p.document_recreate(id).map(Into::into), false)
-    }
-
-    pub fn document_close(&self, window: &str) -> Result<(), CoreError> {
-        self.with_project(
-            window,
-            |p| {
-                p.document_close();
-                Ok(())
-            },
-            false,
-        )
-    }
-
-    pub fn save_copy(&self, window: &str, text: &str, dest: &Path) -> Result<(), CoreError> {
-        self.with_project(window, |p| p.save_copy(text, dest), false)
-    }
-
-    /// Empties the Trash through the shell's trasher and returns how many Items went.
-    pub fn trash_empty(&self, window: &str) -> Result<u32, CoreError> {
-        let trasher = self.trasher.clone();
-        self.with_project(
-            window,
-            |p| p.trash_empty(trasher.as_ref()).map(crate::dto::to_u32),
-            true,
-        )
     }
 }
 

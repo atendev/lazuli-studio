@@ -1,3 +1,4 @@
+use lazuli_core::app_state::Theme;
 use lazuli_core::events::{Event, EventSink, MenuAction, RecordingSink};
 use serde_json::json;
 
@@ -57,7 +58,7 @@ fn the_events_serialise_with_their_names() {
         ),
         (
             Event::PrefsChanged {
-                theme: "dark".into(),
+                theme: Theme::Dark,
                 zoom: 1.25,
             },
             "prefs_changed",
