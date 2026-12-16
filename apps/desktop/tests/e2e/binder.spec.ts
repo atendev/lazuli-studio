@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { announce, calls, mockBinder } from "./binder-mock";
+import { announce, calls, holdOpen, mockBinder, releaseOpen } from "./binder-mock";
 
 const view = {
   path: "/tmp/lazuli-e2e/My Novel",
@@ -138,4 +138,36 @@ test("a Document the core names with .md shows by its title and opens in the edi
   expect(await names(page)).toEqual(["Chapter 1"]);
   const sent = (await calls(page)).find((c) => c.cmd === "item_rename");
   expect(sent?.args.name).toBe("Chapter 1");
+});
+
+test("a Document that finishes opening after a rename started leaves the rename field open", async ({
+  page,
+}) => {
+  await mockBinder(page, view);
+  await page.goto("/");
+  await expect(page.getByRole("tree", { name: "Binder" })).toBeVisible();
+  await holdOpen(page);
+
+  await addDocument(page, "Manuscript");
+  // The row is there but its open has not been answered, so the writer starts renaming at once.
+  await row(page, "Untitled").dblclick();
+  const field = page.getByRole("textbox", { name: "Name" });
+  await expect(field).toBeFocused();
+
+  // The open is answered while the field has the focus. The editor must not take it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => typeof (window as never as { __releaseOpen?: unknown }).__releaseOpen),
+    )
+    .toBe("function");
+  await releaseOpen(page);
+  // No signal says the page has handled the answer, so give its promise chain a few frames.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await page.waitForTimeout(200);
+  await expect(field).toBeFocused();
+  await field.fill("Chapter 1");
+  await field.press("Enter");
+  await expect(row(page, "Chapter 1")).toBeVisible();
 });
