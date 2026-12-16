@@ -22,3 +22,24 @@ Can `shell.rs` (1099 lines) shrink to lifecycle only, with `dto.rs` enums mirror
 
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
+
+## Handoff
+
+Branch `t3/slim-tauri-shell`, SHA in the latest `wip:` commit. Master branch: `wayfinder/alpha-build-master`. Audit round: 0 (no council run yet).
+
+Done (all compiles with `cargo check --workspace --all-targets`; nothing run yet):
+- `lazuli_core::sync::lock` is the one poison-ignoring lock; `watch.rs`, `project.rs`, `shell.rs` and `native_menu.rs` use it.
+- `Event::PrefsChanged` carries `Theme`; `Event::FlushRequest` and `FlushBoard` use `u32`; `host.rs` no longer round-trips strings or saturates the token.
+- `host.rs` `emit` and `emit_shell`: wrong `Target` now `debug_assert!`s and logs instead of dropping silently.
+- `dto.rs`: `mirror_enum!` covers CoreError, Section, Theme, ItemKind, MenuAction, SaveOutcome, ResolveChoice, ResolveOutcome (589 to 501 lines). `ParentDto` and `SnapshotReasonDto` stay by hand: ParentDto has a tuple variant, SnapshotReasonDto has fewer variants than the core.
+- `shell.rs`: `Entry.bound: Option<Bound>`, `pick_label`, pass-through `item_*`, `document_*`, `snapshot_write`, `save_copy`, `trash_empty`, `binder_get` removed; `with_project` and `trasher()` are public and `commands.rs` calls them.
+- Tests: `tests/common/mod.rs` has a `ProjectActions` trait over `with_project`, so tests keep their DTO calls.
+
+Left, in order:
+1. `cargo clippy --workspace --all-targets -- -D warnings` (check `useless_conversion` inside `mirror_enum!`), `cargo nextest run --workspace`, `bun scripts/ci.ts` gates that work here (bindings.ts diff, tsc, biome, bun test scripts). Say which gates could not run (WebKit, Playwright, smoke).
+2. Check `git diff --shortstat wayfinder/alpha-build-master` for `shell.rs` line count.
+3. Run `deslop` on the diff, base `wayfinder/alpha-build-master`.
+4. Council audit (rounds start at 1), judge against Done when.
+5. Decision report to `.plan/maps/alpha-build/assets/100-slim-the-tauri-shell-report.md`, commit, record resolution in this ticket (delete this section), Timing close, push without force, return DONE.
+
+Files to read first: `apps/desktop/src-tauri/src/shell.rs`, `dto.rs` (top macro), `host.rs` (`emit`), `commands.rs`, `tests/common/mod.rs`.
