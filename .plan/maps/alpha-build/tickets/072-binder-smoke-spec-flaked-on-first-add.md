@@ -38,3 +38,5 @@ Not run: no browser can be installed in this environment (the Playwright downloa
 Excluded: a fixed sleep in the smoke spec (waits on the field, never on time); changing the menu from ticket 062 (nothing points at it).
 
 Left for the master: run CI on the merged batch several times; if the field flakes again, the failure message names the page state.
+
+Timing: wall 10m, active 8m, user 0s, wait 2m, blocked 0s | implement 5m, audit 4m (1 round), handoff 37s | tools 60 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 160k | cost $2.12 sonnet-5-5 + $0.01 haiku-5-5
