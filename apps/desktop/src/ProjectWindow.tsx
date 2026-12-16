@@ -39,6 +39,11 @@ type Props = {
 
 const noop = () => Promise.resolve();
 
+/** True while the Binder's rename field holds the focus. */
+function renamingInBinder(): boolean {
+  return document.activeElement?.matches("input.rename") ?? false;
+}
+
 /** The app window: Binder column, breadcrumb strip, editor area and status bar. */
 export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, onFailure }: Props) {
   const [tree, setTree] = useState<BinderDto>(view.tree);
@@ -170,7 +175,9 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           if (result.ok) {
             setNotText(null);
             afterShow(selectedId);
-            controller.focus();
+            // The open can finish after the writer has started renaming a row. Stealing focus then blurs
+            // the field, which closes it, so the editor leaves the focus alone while the rename field has it.
+            if (!renamingInBinder()) controller.focus();
           } else if ((result.error as { kind?: string } | null)?.kind === "NotText") {
             setNotText(selectedId);
           } else if (restoredFailed(selectedId)) {

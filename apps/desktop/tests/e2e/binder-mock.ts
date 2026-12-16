@@ -17,6 +17,9 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
       __lazuliEmit: (event: string, payload: unknown) => Promise<void>;
       __calls: { cmd: string; args: Record<string, unknown> }[];
       __push: () => void;
+      /** While set, `document_open` waits for `__releaseOpen()` before it answers. */
+      __holdOpen?: boolean;
+      __releaseOpen?: () => void;
     };
     const tree = {
       manuscript: [] as Node[],
@@ -151,6 +154,13 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
           w.__calls.push({ cmd, args });
           return handlers[cmd]?.(args);
         }
+        if (cmd === "document_open" && w.__holdOpen)
+          return new Promise((done) => {
+            w.__releaseOpen = () => {
+              w.__holdOpen = false;
+              done(fixed[cmd]);
+            };
+          });
         return fixed[cmd];
       },
       { shouldMockEvents: true },
@@ -165,3 +175,13 @@ export const calls = (page: Page) =>
 /** Makes the core stand-in announce its whole tree, as an outside change would. */
 export const announce = (page: Page) =>
   page.evaluate(() => (window as unknown as { __push: () => void }).__push());
+
+/** Holds every later `document_open` unanswered, as a slow disk or a busy core would, until `releaseOpen`. */
+export const holdOpen = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { __holdOpen: boolean }).__holdOpen = true;
+  });
+
+/** Answers the held `document_open`. */
+export const releaseOpen = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __releaseOpen: () => void }).__releaseOpen());
