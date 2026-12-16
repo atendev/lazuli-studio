@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["074"]
 assets: ["074-design-round-corners-window-edge-and-inputs-report.md"]
+claimed_by: wfm-alpha-build-master-1797395493
+claimed_at: 2026-12-16T07:21:19Z
 ---
 
 ## Question
