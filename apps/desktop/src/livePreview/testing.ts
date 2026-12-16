@@ -2,8 +2,8 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
 import type { BinderDto, NodeDto } from "../bindings";
-import { planDecorations } from "./decorations";
 import { lazuliMarkdown } from "./grammar";
+import { planDecorations } from "./plan";
 import { ProjectLinks, projectLinks } from "./projectLinks";
 
 export function parseText(
@@ -168,6 +168,6 @@ export function planOf(text: string, cursor = text.length, project?: readonly st
   const withSel = state.update({ selection: { anchor: cursor } }).state;
   return planDecorations(withSel, [{ from: 0, to: withSel.doc.length }]).map(
     (p) =>
-      `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}${p.image ? ` ${p.image.src}${p.image.width ? ` w${p.image.width}` : ""}` : ""}`,
+      `${p.from}-${p.to} ${p.kind}${p.cls ? ` ${p.cls}` : ""}${p.widget ? ` ${p.widget}` : ""}`,
   );
 }

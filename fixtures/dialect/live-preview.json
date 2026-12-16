@@ -501,8 +501,7 @@
         "Research/pics/map.png"
       ],
       "plan": [
-        "0-12 hide",
-        "12-12 block lp-image image img:Research/pics/map.png"
+        "0-12 hide"
       ]
     },
     {
@@ -516,8 +515,7 @@
         "Research/pics/map.png"
       ],
       "plan": [
-        "0-16 hide",
-        "16-16 block lp-image image img:Research/pics/map.png w400"
+        "0-16 hide"
       ]
     },
     {
@@ -531,8 +529,7 @@
         "Research/pics/map.png"
       ],
       "plan": [
-        "0-12 mark lp-embed-src",
-        "12-12 block lp-image image img:Research/pics/map.png"
+        "0-12 mark lp-embed-src"
       ]
     },
     {
@@ -546,8 +543,7 @@
         "Research/pics/map.png"
       ],
       "plan": [
-        "0-22 hide",
-        "22-22 block lp-image image img:Research/pics/map.png"
+        "0-22 hide"
       ]
     },
     {
