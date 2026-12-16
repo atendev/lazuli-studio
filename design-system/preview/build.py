@@ -2,7 +2,8 @@
 
 The page shows light and dark side by side, so the theme selectors are rewritten
 to .lz-light and .lz-dark scopes and the prefers-color-scheme blocks are dropped.
-Run it after any change to tokens.css: python3 design-system/preview/build.py
+The page is the 074 before/after comparison and keeps its own copy of the pre-074 values, so
+do not rebuild it now that 074 is in tokens.css: the Before side would pick up the new values.
 """
 
 import base64

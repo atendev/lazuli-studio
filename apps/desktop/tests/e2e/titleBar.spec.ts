@@ -11,7 +11,7 @@ test("the start window has its own bar above the page", async ({ page }) => {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
   const bar = await page.locator(".titlebar").boundingBox();
-  expect(bar).toMatchObject({ y: 1, height: 38 });
+  expect(bar).toMatchObject({ y: 0, height: 38 });
 });
 
 test("at 480x320 the bar fits and nothing scrolls sideways", async ({ page }) => {

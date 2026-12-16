@@ -289,7 +289,8 @@ test("theme: Light and Dark give different page colours", async () => {
   render(<App />);
   const shell = page.getByRole("complementary", { name: "Binder" });
   await expect.element(shell).toBeVisible();
-  const colour = () => getComputedStyle(document.body).backgroundColor;
+  const colour = () =>
+    getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor;
   await fake.emit("prefs-changed", { theme: "light", zoom: null });
   const light = colour();
   await fake.emit("prefs-changed", { theme: "dark", zoom: null });
