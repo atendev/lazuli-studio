@@ -18,7 +18,7 @@ Method: debug build of `lazuli-desktop` (tickets 061 and 062 merged) driven in a
 
 6. **Escape observation.** With no earlier focus, Escape leaves the focus ring on the menu button (the start window has no editor to return to). Not a chrome failure; the Escape check passes. Recorded here only.
 
-7. **Harness fix after the audit.** `harness/task.sh` line 28 lacked the `$FI` prefix on the post-menu click that moves focus away, so that click did nothing. Fixed in the script; the measuring was not rerun. The geometry checks that follow do not depend on that click. There is also no X1 menu contact sheet in `shots/`; the X1 menu result comes from the run log, which was not committed.
+7. **Evidence found during the audit.** Round 2 asked for committed evidence of the X1 menu pass. The per-run logs and the X1 menu shots were still in the measuring session's scratchpad, so they are now committed (`logs/`, `shots/x1-menus/`). Reading them showed the F10 shots (m6, m7) are byte-identical to the Escape shot (m5) in every config. `MenuBar.tsx` toggles the bar off when F10 is pressed with the bar already focused, which is the state the harness was in, so F10 is recorded as inconclusive, not pass, and a ticket re-tests it. The earlier "F10 pass" in the draft table was wrong. Also `harness/task.sh` line 28 (the post-menu click that moves focus away) lacks the `$FI` prefix, so it never ran; the script is left as it ran, with a note. The geometry checks after it do not use that click (they start from a fresh `frame0` read).
 
 8. **Not covered:** top-right and bottom-left resize corners (the harness drives six of the eight resize handles), the tiled and maximised border outside W1, dark theme, Project window (same bar component), a physical GNOME or X11 machine.
 
