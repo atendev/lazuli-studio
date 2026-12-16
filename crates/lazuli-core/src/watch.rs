@@ -15,6 +15,7 @@ use crate::names::has_document_ext;
 use crate::project::{Project, ProjectFileChange, BINDER_FILE, LAZULI_DIR, PROJECT_FILE};
 use crate::reconcile::{ReconcileReport, RenameHint};
 use crate::snapshots::SnapshotReason;
+use crate::sync::lock;
 use crate::CoreError;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::notify::event::{ModifyKind, RenameMode};
@@ -24,7 +25,7 @@ use notify_debouncer_full::{
 use std::any::Any;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -154,10 +155,6 @@ pub fn watch(
         debouncer: Some(debouncer),
         worker: Some(thread),
     })
-}
-
-fn lock(project: &Mutex<Project>) -> MutexGuard<'_, Project> {
-    project.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn notify_error(err: &notify::Error) -> CoreError {

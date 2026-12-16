@@ -15,6 +15,7 @@ pub mod names;
 pub mod project;
 pub mod reconcile;
 pub mod snapshots;
+pub mod sync;
 pub mod watch;
 
 pub use error::CoreError;

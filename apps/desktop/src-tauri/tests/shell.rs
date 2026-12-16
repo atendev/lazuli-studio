@@ -1,5 +1,9 @@
 //! The shell's commands driven with a recording host and outbox, so no window is needed.
 
+mod common;
+
+use common::ProjectActions;
+use lazuli_core::app_state::Theme;
 use lazuli_core::binder::DirTrash;
 use lazuli_core::project::Registry;
 use lazuli_core::{CoreError, Event};
@@ -645,7 +649,7 @@ fn prefs_set_sends_prefs_changed_to_every_window_and_is_remembered() {
         vec![(
             Target::All,
             Event::PrefsChanged {
-                theme: "dark".into(),
+                theme: Theme::Dark,
                 zoom: 1.25
             }
         )]
