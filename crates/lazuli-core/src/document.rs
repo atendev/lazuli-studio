@@ -537,6 +537,7 @@ impl Project {
             envelope,
             text,
         });
+        self.bump_rev();
         self.index.set(id, hash.to_string());
         let _ = self.index.save(&self.lazuli_dir());
     }

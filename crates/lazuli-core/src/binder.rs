@@ -436,6 +436,7 @@ impl Project {
     }
 
     pub(crate) fn write_binder(&self) -> Result<(), CoreError> {
+        self.bump_rev();
         let mut text = serde_json::to_string_pretty(&self.binder).map_err(|e| CoreError::Io {
             message: e.to_string(),
         })?;
