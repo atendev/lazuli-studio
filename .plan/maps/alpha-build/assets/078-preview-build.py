@@ -85,15 +85,16 @@ table.sz td:last-child { text-align: right; }
 .brow-states { display: grid; grid-template-columns: 64px repeat(3, 1fr); gap: 10px 8px; align-items: center; font-size: var(--lz-text-xs); color: var(--lz-text-tertiary); }
 
 .frame { position: relative; height: 300px; border-radius: var(--lz-radius-md); overflow: hidden; background: var(--lz-bg-canvas); border: 1px solid var(--lz-border-subtle); }
-.frame.short { height: 230px; }
-.scrim { position: absolute; inset: 0; background: var(--lz-scrim); display: grid; place-items: center; padding: var(--lz-dialog-margin); }
+.frame.short { height: 260px; }
+.scrim { position: absolute; inset: 0; background: var(--lz-scrim); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--lz-dialog-margin); }
 .dialog { container-type: inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--lz-space-4); width: min(var(--lz-dialog-width-narrow), 100%); max-height: 100%; background: var(--lz-bg-raised); border-radius: var(--lz-radius-lg); padding: var(--lz-space-6); box-shadow: var(--lz-shadow-lg); overflow-wrap: anywhere; }
 .dialog h3 { margin: 0; font-size: var(--lz-text-lg); font-weight: 600; }
 .dialog .body { min-height: 0; overflow: auto; color: var(--lz-text-secondary); }
 .dialog .body p { margin: 0 0 8px; }
 .dialog .pth { font: var(--lz-text-sm) var(--lz-font-mono); color: var(--lz-text-tertiary); }
 .btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--lz-space-3); }
-@container (max-width: 400px) { .btns.stack { flex-direction: column-reverse; } .btns.stack .btn { width: 100%; } }
+@container (max-width: 239px) { .btns { flex-direction: column-reverse; } .btns .btn { width: 100%; } }
+.dialog.tiny { width: min(280px, 100%); }
 .enter .scrim { animation: lz-fade var(--lz-duration-fast) var(--lz-ease-out); }
 .enter .dialog { animation: lz-pop var(--lz-duration-base) var(--lz-ease-out); }
 @keyframes lz-fade { from { opacity: 0; } }
@@ -196,12 +197,12 @@ PANELS = f"""
       <div class="btns"><button class="btn secondary">Keep editing</button><button class="btn secondary">Save a copy…</button><button class="btn danger">Close anyway</button><button class="btn primary">Retry</button></div>
     </div></div>
   </div>
-  <span class="tag">Short window: body scrolls, title and buttons stay</span>
+  <span class="tag">Short, narrow window: body scrolls, title and buttons stay, buttons stack</span>
   <div class="frame short">
-    <div class="scrim"><div class="dialog">
+    <div class="scrim"><div class="dialog tiny">
       <h3>Open failed</h3>
       <div class="body"><p>Lazuli couldn’t read project.json.</p><p>Line 14: expected a string for “title”.</p><p>The file may have been edited outside Lazuli. Fix it in a text editor, or restore it from a snapshot.</p><div class="pth">/home/writer/Projects/Novel/project.json</div></div>
-      <div class="btns stack"><button class="btn secondary">Show file</button><button class="btn primary">OK</button></div>
+      <div class="btns"><button class="btn secondary">Show file</button><button class="btn primary">OK</button></div>
     </div></div>
   </div>
 </section>
