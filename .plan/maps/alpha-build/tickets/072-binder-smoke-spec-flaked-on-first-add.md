@@ -25,13 +25,13 @@ Why did `binder.spec.ts` fail once on CI, and can it be made steady?
 The cause of the CI failure is not confirmed. The `Done when` box stays open: only CI can show several runs in a row pass, and no CI run was started here.
 
 What is established:
-- The CI log (run 49704827245) shows the editor focused at 02:57:08.990, the double-click at .993, and `input[aria-label="Name"]` absent for 5 s. A late editor `focus()` after the double-click is not shown by that log, so the focus race below is a defect found on the same path, not the proven cause.
+- The CI log (run 49704827245) shows the editor focused at 02:57:08.990, the double-click at .993, and `input[aria-label="Name"]` absent for 5 s. The only code that focuses the editor after a Document is added is the `controller.focus()` at the end of the `show` effect in `ProjectWindow.tsx`, so that focus had already run once at .990. The field vanishing needs a second focus call after the double-click (for example the effect running again when a tree change flips `selectedKind`), and the log does not show one. So the focus guard below is a defect found on the same path, not the proven cause.
 - The batch changed no app code, and the same commit passed on rerun.
 
 What changed, as mitigations and a real defect fix:
 - Defect: after a Document opens, `ProjectWindow.tsx` called `controller.focus()` even when the Binder rename field held the focus, which blurs the field and commits and closes it. The call is now skipped while `input.rename` has the focus. A new e2e test ("a Document that finishes opening after a rename started leaves the rename field open") holds `document_open` on a gate (`holdOpen`/`releaseOpen` in `binder-mock.ts`) and checks the field stays open.
 - Mitigation: smoke `renameRow` repeats the double-click up to three times (2 s, 2 s, 5 s waits). This hides a missed double-click; it does not explain one.
-- Diagnostics: when the field still has not appeared, `renameRow` throws with the active element, `document.hasFocus()`, whether the editor is mounted, the rename field count and the rows on screen. The next CI flake names its own cause.
+- Diagnostics: each time the field has not appeared, `renameRow` logs (attempts 1 and 2) or throws (attempt 3) with the active element, `document.hasFocus()`, whether the editor is mounted, the rename field count and the rows on screen. The next CI flake names its own cause.
 
 Not run: no browser can be installed in this environment (the Playwright download fails; no WebKitWebDriver, tauri-driver or Xvfb). The new e2e test, the smoke change and the diagnostics are untested here. `tsc`, `biome ci` and `bun test scripts` pass; CI runs the rest.
 
