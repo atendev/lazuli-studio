@@ -19,7 +19,9 @@ const start = {
 };
 
 const background = (page: Page) =>
-  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  page.evaluate(
+    () => getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor,
+  );
 
 test("the start screen offers New project and Open project, with recent Projects", async ({
   page,

@@ -104,7 +104,7 @@ for (const scheme of ["light", "dark"] as const) {
         numeric: css.fontVariantNumeric,
         justify: css.justifyContent,
         tertiary: root.getPropertyValue("--lz-text-tertiary").trim(),
-        page: getComputedStyle(document.body).backgroundColor,
+        page: getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor,
       };
     });
     expect(style.height).toBe(32);

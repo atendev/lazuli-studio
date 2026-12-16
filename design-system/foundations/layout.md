@@ -18,15 +18,15 @@ The scale uses a 4px base, with a 2px step for tight icon and text gaps.
 
 ## Radius
 
-| Token | Value | Proposed (074) | Use |
-|---|---|---|---|
-| `--lz-radius-sm` | 4px | 6px | Badges, checkboxes, tree row highlight, menu items |
-| `--lz-radius-md` | 6px | 8px | Buttons, inputs, selects, toasts, cards |
-| `--lz-radius-lg` | 10px | 12px | Menus, popovers, dialogs |
-| `--lz-radius-window` | none | 12px | The app window's corners when it is not maximised or full screen |
-| `--lz-radius-full` | 999px | 999px | Pills, toggles |
+| Token | Value | Use |
+|---|---|---|
+| `--lz-radius-sm` | 6px | Badges, checkboxes, tree row highlight, menu items |
+| `--lz-radius-md` | 8px | Buttons, inputs, selects, toasts, cards |
+| `--lz-radius-lg` | 12px | Menus, popovers, dialogs |
+| `--lz-radius-window` | 12px | The app window's corners when it is not maximised or full screen |
+| `--lz-radius-full` | 999px | Pills, toggles |
 
-**Proposal 074, awaiting approval.** The proposed values live in `tokens.css` under `[data-proposal="074"]`, and [preview/index.html](../preview/index.html) shows them beside v0.1.0. The app never sets that attribute, so it keeps the current values until the user approves and an app ticket moves the proposal into `:root`.
+These are decided (074, approved). v0.1.0 had 4/6/10px and square window corners; [preview/index.html](../preview/index.html) keeps the before/after comparison.
 
 The step stays 2px between sizes so nested corners keep reading as one family. A menu is `lg` with a 6px inner padding and `sm` items: 6 + 6 = 12, so the item corners sit concentric with the menu's. A dialog is `lg` with 24px padding; at that distance the inner controls (`md`) read as separate objects, so they are not matched to it.
 
@@ -37,11 +37,11 @@ The manuscript page has no radius and no border. It is a column of text, not a c
 | Token | Value | Use |
 |---|---|---|
 | `--lz-control-sm` | 24px | Toolbar icon buttons, inline actions |
-| `--lz-control-md` | 28px | Default buttons and inputs |
-| `--lz-control-lg` | 32px | Dialog primary actions, start screen. Proposal 074: every dialog and form field, and the buttons in a form row |
+| `--lz-control-md` | 28px | Default buttons outside forms |
+| `--lz-control-lg` | 32px | Start screen, every dialog and form field, and the buttons in a form row |
 | `--lz-row-height` | 26px | Binder tree rows, list rows |
 
-Proposal 074 adds form spacing: `--lz-input-height` (32px), `--lz-input-pad-x` (10px), `--lz-field-label-gap` (6px between a label and its field) and `--lz-field-stack-gap` (16px between fields).
+Form spacing: `--lz-input-height` (32px), `--lz-input-pad-x` (10px), `--lz-field-label-gap` (6px between a label and its field) and `--lz-field-stack-gap` (16px between fields).
 
 These are pointer-first desktop sizes. If Lazuli ever ships on a tablet, add a touch density that raises every control to 44px.
 
@@ -79,16 +79,16 @@ The editor can split vertically or horizontally into two panes. Each pane has it
 
 ## Window edge
 
-v0.1.0 draws a 1px `--lz-border-strong` frame round a window that is not maximised or full screen, with square corners. Against a dark desktop it reads as a light grey outline.
+v0.1.0 drew a 1px `--lz-border-strong` frame round a window that was not maximised or full screen, with square corners. Against a dark desktop it read as a light grey outline.
 
-Proposal 074 replaces it, in both themes, with `--lz-radius-window` (12px) corners and `--lz-window-edge`: an inset hairline drawn on a layer above the page, so it never shifts the layout.
+The window now has, in both themes, `--lz-radius-window` (12px) corners and `--lz-window-edge`: an inset hairline drawn on a layer above the page, so it never shifts the layout.
 
 | Theme | Edge | Why |
 |---|---|---|
 | Light | 1px of 18% ink inside the edge | Separates a white window from a white or pale desktop without a grey frame |
 | Dark | 1px of 60% black, then 1px of 6% white inside it | The dark line meets the desktop, and the faint light line catches the corner, so the window holds its shape on a dark desktop without a bright outline |
 
-Both are removed, with the radius, when the window is maximised or full screen. The edge is decoration, not a control boundary, so it has no contrast target. The app ticket has to make the Tauri window transparent so the corners can show, and check that KWin still draws its window shadow.
+Both are removed, with the radius, when the window is maximised or full screen. The edge is decoration, not a control boundary, so it has no contrast target. The Tauri windows are transparent when the page draws its own chrome, so the corners show through; the page clips itself to the radius and the `body` background is transparent there. In an isolated virtual KWin session on Wayland and on X11, KWin draws no shadow round the transparent undecorated window, so the inset hairline is the only edge. The real desktop with the user's own KWin settings is not checked.
 
 ## Minimum window size
 
