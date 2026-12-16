@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["076-thermo-review.md"]
+claimed_by: wfm-alpha-build-master-1797464179
+claimed_at: 2026-12-16T23:36:50Z
 ---
 
 ## Question
