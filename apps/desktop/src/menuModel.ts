@@ -1,4 +1,4 @@
-import type { MenuDto, MenuItemDto, MenuRowDto } from "./bindings";
+import type { MenuDto, MenuItemDto, MenuRowDto, MenuStateDto } from "./bindings";
 
 export type Accelerator = { ctrl: boolean; shift: boolean; alt: boolean; key: string };
 
@@ -65,4 +65,169 @@ export function fieldKeepsKey(id: string, target: EventTarget | null): boolean {
     target instanceof HTMLTextAreaElement ||
     (target instanceof HTMLElement && target.isContentEditable && !target.closest(".cm-editor"))
   );
+}
+
+/** One line of an open menu, or of a submenu. */
+export type Entry = {
+  key: string;
+  id: string;
+  label: string;
+  accel?: string;
+  disabled: boolean;
+  radio?: boolean;
+  checked?: boolean;
+  /** Present on a submenu parent. */
+  sub?: Entry[];
+};
+
+export type Nav = {
+  top: number;
+  open: boolean;
+  /** Index among the menu's entries, or -1 while the mouse opened it. */
+  item: number;
+  sub: number | null;
+  /** The keyboard drives it, so DOM focus follows the highlight. */
+  kbd: boolean;
+};
+
+function itemEntry(
+  item: MenuItemDto,
+  state: MenuStateDto | null,
+  key: string,
+  radioOf?: boolean,
+): Entry {
+  return {
+    key,
+    id: item.id,
+    label: item.label,
+    accel: item.accelerator ? displayAccelerator(item.accelerator) : undefined,
+    disabled: item.needsProject && !state?.hasProject,
+    radio: radioOf,
+    checked: radioOf ? state?.theme === item.id.replace("theme_", "") : undefined,
+  };
+}
+
+/** The choosable entries of one menu, without separators, in order. */
+export function entriesOf(menu: MenuDto, state: MenuStateDto | null): Entry[] {
+  const out: Entry[] = [];
+  for (const row of menu.rows) {
+    if (row.kind === "item") out.push(itemEntry(row.item, state, `${menu.label}.${row.item.id}`));
+    else if (row.kind === "theme") {
+      out.push({
+        key: `${menu.label}.${row.label}`,
+        id: "",
+        label: row.label,
+        disabled: false,
+        sub: row.items.map((i) => itemEntry(i, state, `${menu.label}.${i.id}`, true)),
+      });
+    } else if (row.kind === "recent") {
+      const recents = state?.recents ?? [];
+      out.push({
+        key: `${menu.label}.recent`,
+        id: "",
+        label: row.label,
+        disabled: false,
+        sub: recents.length
+          ? recents.map((label, i) => ({
+              key: `${menu.label}.recent.${i}`,
+              id: `open_recent:${i}`,
+              label,
+              disabled: false,
+            }))
+          : [
+              {
+                key: `${menu.label}.recent.none`,
+                id: "",
+                label: "No recent Projects",
+                disabled: true,
+              },
+            ],
+      });
+    }
+  }
+  return out;
+}
+
+/** Where a separator sits: before the entry with this index. */
+export function separatorsBefore(rows: MenuRowDto[]): Set<number> {
+  const set = new Set<number>();
+  let n = 0;
+  for (const row of rows) {
+    if (row.kind === "separator") set.add(n);
+    else n += 1;
+  }
+  return set;
+}
+
+export type NavKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey">;
+
+/** What a key does to an active menu bar. `swallow` keeps the key from the page. */
+export type NavOutcome =
+  | { kind: "pass" }
+  | { kind: "swallow" }
+  | { kind: "go"; nav: Nav; refresh: boolean }
+  | { kind: "run"; id: string }
+  | { kind: "close"; restore: boolean; swallow: boolean };
+
+const wrap = (i: number, n: number) => (n === 0 ? 0 : (i + n) % n);
+
+/** The keyboard state machine of an active menu bar: arrows, Home, End, Enter, Space, Escape and Tab. */
+export function navReduce(
+  cur: Nav,
+  key: NavKey,
+  ctx: { entries: Entry[]; topCount: number },
+): NavOutcome {
+  const { entries, topCount } = ctx;
+  const parent = entries[cur.item];
+  const list = cur.sub !== null ? (parent?.sub ?? []) : entries;
+  const at = cur.sub !== null ? cur.sub : cur.item;
+  const go = (next: Partial<Nav>, refresh = false): NavOutcome => ({
+    kind: "go",
+    nav: { ...cur, kbd: true, ...next },
+    refresh,
+  });
+
+  switch (key.key) {
+    case "ArrowRight":
+      if (cur.open && cur.sub === null && parent?.sub) return go({ sub: 0 });
+      if (cur.sub === null) return go({ top: wrap(cur.top + 1, topCount), item: 0 });
+      return go({});
+    case "ArrowLeft":
+      if (cur.sub !== null) return go({ sub: null });
+      return go({ top: wrap(cur.top - 1, topCount), item: 0 });
+    case "ArrowDown":
+      if (!cur.open) return go({ open: true, item: 0 }, true);
+      if (cur.sub !== null) return go({ sub: wrap(at + 1, list.length) });
+      return go({ item: wrap(at + 1, entries.length) });
+    case "ArrowUp":
+      if (!cur.open) return go({ open: true, item: Math.max(entries.length - 1, 0) }, true);
+      if (cur.sub !== null) return go({ sub: wrap(at - 1, list.length) });
+      return go({ item: wrap(at < 0 ? -1 : at - 1, entries.length) });
+    case "Home":
+      if (!cur.open) return go({ top: 0 });
+      return go(cur.sub !== null ? { sub: 0 } : { item: 0 });
+    case "End":
+      if (!cur.open) return go({ top: topCount - 1 });
+      return go(cur.sub !== null ? { sub: list.length - 1 } : { item: entries.length - 1 });
+    case "Enter":
+    case " ": {
+      if (!cur.open) return go({ open: true, item: 0 }, true);
+      if (cur.sub === null && parent?.sub) return go({ sub: 0 });
+      const entry = list[at];
+      return entry && !entry.disabled && entry.id
+        ? { kind: "run", id: entry.id }
+        : { kind: "swallow" };
+    }
+    case "Escape":
+      if (cur.sub !== null) return go({ sub: null });
+      if (cur.open) return go({ open: false });
+      return { kind: "close", restore: true, swallow: true };
+    case "Tab":
+      return { kind: "close", restore: false, swallow: false };
+    default:
+      // The menu holds the keyboard while it is open.
+      return key.key.length === 1 && !key.ctrlKey && !key.altKey && !key.metaKey
+        ? { kind: "swallow" }
+        : { kind: "pass" };
+  }
 }

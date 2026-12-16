@@ -5,10 +5,13 @@ import { FAKE_MENU } from "./fakeBindings";
 import { MENU_ACTION_OWNER } from "./menuActions";
 import {
   displayAccelerator,
+  type Entry,
   fieldKeepsKey,
   flatItems,
   matchesAccelerator,
   mnemonicOf,
+  type Nav,
+  navReduce,
   parseAccelerator,
 } from "./menuModel";
 
@@ -106,4 +109,80 @@ test("every item of the scope table is in the table the page draws, and the page
   const items = flatItems(FAKE_MENU as MenuDto[]).map((f) => f.item.id);
   // Cut, Copy and Paste are `native` in the scope table.
   expect(items.filter((id) => !["cut", "copy", "paste"].includes(id)).sort()).toEqual(wanted);
+});
+
+const entry = (id: string, over: Partial<Entry> = {}): Entry => ({
+  key: id,
+  id,
+  label: id,
+  disabled: false,
+  ...over,
+});
+const entries: Entry[] = [
+  entry("a"),
+  entry("b", { disabled: true }),
+  entry("", { label: "Theme", sub: [entry("light"), entry("dark")] }),
+];
+const ctx = { entries, topCount: 4 };
+const nav = (over: Partial<Nav> = {}): Nav => ({
+  top: 1,
+  open: true,
+  item: 0,
+  sub: null,
+  kbd: true,
+  ...over,
+});
+const press = (cur: Nav, k: string, mods: Partial<KeyboardEvent> = {}) =>
+  navReduce(cur, { key: k, ctrlKey: false, altKey: false, metaKey: false, ...mods }, ctx);
+
+test("navReduce walks the entries and wraps at both ends", () => {
+  expect(press(nav({ item: 0 }), "ArrowUp")).toMatchObject({ kind: "go", nav: { item: 2 } });
+  expect(press(nav({ item: 2 }), "ArrowDown")).toMatchObject({ kind: "go", nav: { item: 0 } });
+  expect(press(nav({ item: 1 }), "Home")).toMatchObject({ nav: { item: 0 } });
+  expect(press(nav({ item: 0 }), "End")).toMatchObject({ nav: { item: 2 } });
+});
+
+test("navReduce moves between menus from the bar and from an open menu", () => {
+  expect(press(nav({ open: false, top: 0 }), "ArrowLeft")).toMatchObject({
+    nav: { top: 3, item: 0 },
+  });
+  expect(press(nav({ top: 3 }), "ArrowRight")).toMatchObject({ nav: { top: 0, item: 0 } });
+  expect(press(nav({ open: false, top: 2 }), "End")).toMatchObject({ nav: { top: 3 } });
+});
+
+test("navReduce opens a closed menu from the bar and asks for fresh state", () => {
+  const down = press(nav({ open: false }), "ArrowDown");
+  expect(down).toMatchObject({ kind: "go", refresh: true, nav: { open: true, item: 0 } });
+  expect(press(nav({ open: false }), "ArrowUp")).toMatchObject({ nav: { open: true, item: 2 } });
+  expect(press(nav({ open: false }), "Enter")).toMatchObject({
+    refresh: true,
+    nav: { open: true },
+  });
+});
+
+test("navReduce enters and leaves a submenu", () => {
+  expect(press(nav({ item: 2 }), "ArrowRight")).toMatchObject({ nav: { sub: 0 } });
+  expect(press(nav({ item: 2 }), "Enter")).toMatchObject({ nav: { sub: 0 } });
+  expect(press(nav({ item: 2, sub: 1 }), "ArrowDown")).toMatchObject({ nav: { sub: 0 } });
+  expect(press(nav({ item: 2, sub: 1 }), "ArrowLeft")).toMatchObject({ nav: { sub: null } });
+  expect(press(nav({ item: 2, sub: 1 }), "Escape")).toMatchObject({ nav: { sub: null } });
+});
+
+test("navReduce runs an enabled entry and ignores a disabled or id-less one", () => {
+  expect(press(nav({ item: 0 }), "Enter")).toEqual({ kind: "run", id: "a" });
+  expect(press(nav({ item: 2, sub: 1 }), " ")).toEqual({ kind: "run", id: "dark" });
+  expect(press(nav({ item: 1 }), "Enter")).toEqual({ kind: "swallow" });
+});
+
+test("navReduce closes on Escape from the bar and on Tab, and passes other keys through", () => {
+  expect(press(nav({ open: false }), "Escape")).toEqual({
+    kind: "close",
+    restore: true,
+    swallow: true,
+  });
+  expect(press(nav({ open: true }), "Escape")).toMatchObject({ nav: { open: false } });
+  expect(press(nav(), "Tab")).toEqual({ kind: "close", restore: false, swallow: false });
+  expect(press(nav(), "x")).toEqual({ kind: "swallow" });
+  expect(press(nav(), "x", { ctrlKey: true })).toEqual({ kind: "pass" });
+  expect(press(nav(), "F5")).toEqual({ kind: "pass" });
 });
