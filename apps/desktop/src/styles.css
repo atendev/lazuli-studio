@@ -551,9 +551,6 @@ code {
   display: flex;
   gap: var(--lz-space-3);
 }
-.fld .row .inp {
-  flex: 1;
-}
 .inp {
   width: 100%;
   height: var(--lz-input-height);
@@ -565,11 +562,14 @@ code {
   display: flex;
   align-items: center;
   min-width: 0;
+  transition: border-color var(--lz-duration-fast);
+}
+.fld .row .inp {
+  flex: 1;
 }
 @media (hover: hover) {
-  .inp:hover:not(:focus-visible, [aria-invalid="true"]) {
+  .inp:hover:not(:focus-visible, [aria-invalid="true"], .ro, [readonly]) {
     border-color: var(--lz-input-border-hover);
-    transition: border-color var(--lz-duration-fast);
   }
 }
 .inp:focus-visible {
@@ -604,7 +604,8 @@ code {
   width: 14px;
   height: 14px;
   background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5.75'/%3E%3Cpath d='M7 4v3.5M7 9.75v.01'/%3E%3C/svg%3E")
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5.75'/%3E%3Cpath d='M7 4v3.5M7 9.75v.01'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
 .dialog .body .err {
@@ -895,6 +896,9 @@ code {
 .tb-controls button.tb-close:hover {
   background: var(--lz-danger);
   color: var(--lz-text-on-danger);
+}
+.frame[data-edge="line"] .tb-controls button.tb-close {
+  border-top-right-radius: var(--lz-radius-window);
 }
 .titlebar[data-unfocused] .tb-name,
 .titlebar[data-unfocused] button {
