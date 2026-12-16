@@ -8,6 +8,7 @@ use crate::binder::Binder;
 use crate::index::{hash_bytes, Index};
 use crate::journal::LinkReport;
 use crate::reconcile::ReconcileReport;
+use crate::sync::lock;
 use crate::{atomic, names, CoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -182,6 +183,7 @@ impl Registry {
             rescue_dir: None,
             report: ReconcileReport::default(),
             link_report: LinkReport::default(),
+            rewrite_probe: None,
         };
         project.load(current_format, migrations)?;
         project.recover_journal();
@@ -190,7 +192,7 @@ impl Registry {
     }
 
     fn slots(&self) -> std::sync::MutexGuard<'_, HashSet<PathBuf>> {
-        self.open.lock().unwrap_or_else(|e| e.into_inner())
+        lock(&self.open)
     }
 }
 
@@ -211,6 +213,7 @@ pub struct Project {
     pub(crate) rescue_dir: Option<PathBuf>,
     pub(crate) report: ReconcileReport,
     pub(crate) link_report: LinkReport,
+    pub(crate) rewrite_probe: Option<crate::journal::RewriteProbe>,
 }
 
 impl Drop for Project {

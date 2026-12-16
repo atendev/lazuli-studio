@@ -713,3 +713,111 @@ fn a_multibyte_name_with_another_extension_is_not_a_document() {
     p.item_rename(&id, "ée.x").unwrap();
     assert_eq!(p.binder_get().manuscript[0].name, "ée.x");
 }
+
+/// A Project with a Document that links to `Target` by path, so every move of `Target` has links to
+/// rewrite and a journal to drop, and `binder.json` turned into a folder so the next write fails.
+/// Returns the Project, `Target` and the `binder.json` path.
+fn project_whose_binder_json_cannot_be_written() -> (tempfile::TempDir, Project, Node, PathBuf) {
+    let (dir, mut p) = new_project();
+    let target = doc(&mut p, &MS, "Target");
+    doc(&mut p, &MS, "Source");
+    fs::write(
+        p.root().join("Manuscript/Source.md"),
+        "see [[Manuscript/Target]]\n",
+    )
+    .unwrap();
+    p.reconcile().unwrap();
+    let binder_file = p.root().join(".lazuli/binder.json");
+    fs::remove_file(&binder_file).unwrap();
+    fs::create_dir(&binder_file).unwrap();
+    (dir, p, target, binder_file)
+}
+
+fn assert_refused_and_rolled_back(
+    p: &Project,
+    before_tree: &Binder,
+    before_disk: &[(String, Option<Vec<u8>>)],
+) {
+    assert_eq!(&p.binder_get(), before_tree, "the tree is back");
+    assert_eq!(
+        disk(p.root()),
+        before_disk,
+        "the disk is back, with no journal left"
+    );
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_rename_and_drops_its_journal() {
+    let (_dir, mut p, target, _file) = project_whose_binder_json_cannot_be_written();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_rename(&target.id, "Renamed").is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_folder_rename_and_its_text_file() {
+    let (_dir, mut p, _target, file) = project_whose_binder_json_cannot_be_written();
+    fs::remove_dir(&file).unwrap();
+    let part = folder(&mut p, &MS, "Part");
+    fs::write(p.root().join("Manuscript/Part/Part.md"), "text").unwrap();
+    fs::remove_file(&file).unwrap();
+    fs::create_dir(&file).unwrap();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_rename(&part.id, "Act").is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_move_and_drops_its_journal() {
+    let (_dir, mut p, target, file) = project_whose_binder_json_cannot_be_written();
+    fs::remove_dir(&file).unwrap();
+    let part = folder(&mut p, &MS, "Part");
+    fs::remove_file(&file).unwrap();
+    fs::create_dir(&file).unwrap();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_move(&target.id, &item(&part.id), None).is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_reorder() {
+    let (_dir, mut p, target, _file) = project_whose_binder_json_cannot_be_written();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_move(&target.id, &MS, Some(1)).is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_trash_and_drops_its_journal() {
+    let (_dir, mut p, target, _file) = project_whose_binder_json_cannot_be_written();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_trash(&target.id).is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_binder_write_rolls_back_a_put_back_and_drops_its_journal() {
+    let (_dir, mut p, target, file) = project_whose_binder_json_cannot_be_written();
+    fs::remove_dir(&file).unwrap();
+    p.item_trash(&target.id).unwrap();
+    fs::write(
+        p.root().join("Manuscript/Source.md"),
+        "see [[Trash/Target]]\n",
+    )
+    .unwrap();
+    p.reconcile().unwrap();
+    fs::remove_file(&file).unwrap();
+    fs::create_dir(&file).unwrap();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_put_back(&target.id).is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
+
+#[test]
+fn a_failed_disk_rename_drops_its_journal_and_leaves_the_tree() {
+    let (_dir, mut p, target, _file) = project_whose_binder_json_cannot_be_written();
+    fs::remove_file(p.root().join("Manuscript/Target.md")).unwrap();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_rename(&target.id, "Renamed").is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}

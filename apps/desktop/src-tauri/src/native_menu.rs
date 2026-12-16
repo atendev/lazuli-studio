@@ -2,6 +2,7 @@
 
 use crate::dto::ThemeDto;
 use crate::menu::{self, Handler, Item, MenuState, Native, Recent, Row};
+use lazuli_core::sync::lock;
 use std::sync::Mutex;
 use tauri::menu::{
     CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu, SubmenuBuilder,
@@ -101,7 +102,7 @@ impl MenuHandles {
         for (which, check) in &self.themes {
             check.set_checked(*which == state.theme)?;
         }
-        let mut shown = self.shown_recents.lock().unwrap_or_else(|e| e.into_inner());
+        let mut shown = lock(&self.shown_recents);
         if shown.as_ref() != Some(&state.recents) {
             for old in self.recent.items()? {
                 match old {

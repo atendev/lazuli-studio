@@ -333,14 +333,6 @@ impl WindowHost for TauriHost {
     }
 }
 
-fn theme_of(name: &str) -> ThemeDto {
-    match name {
-        "light" => ThemeDto::Light,
-        "dark" => ThemeDto::Dark,
-        _ => ThemeDto::System,
-    }
-}
-
 impl Outbox for TauriHost {
     fn emit(&self, target: Target, event: Event) {
         let sent = match (event, target) {
@@ -349,7 +341,7 @@ impl Outbox for TauriHost {
             }
             .emit_to(&self.app, label),
             (Event::PrefsChanged { theme, zoom }, _) => PrefsChanged {
-                theme: theme_of(&theme),
+                theme: ThemeDto::from(theme),
                 zoom,
             }
             .emit(&self.app),
@@ -373,10 +365,7 @@ impl Outbox for TauriHost {
                 if log_events() {
                     eprintln!("lazuli-event flush_request token={token}");
                 }
-                FlushRequest {
-                    token: u32::try_from(token).unwrap_or(u32::MAX),
-                }
-                .emit_to(&self.app, label)
+                FlushRequest { token }.emit_to(&self.app, label)
             }
             (Event::ProjectChanged { labels, statuses }, Target::Window(label)) => {
                 if log_events() {
@@ -390,8 +379,11 @@ impl Outbox for TauriHost {
                 }
                 ProjectFileInvalid::from_core(error).emit_to(&self.app, label)
             }
-            // Binder, prefs and menu events need a target they do not have here.
-            _ => Ok(()),
+            (event, target) => {
+                debug_assert!(false, "{event:?} cannot go to {target:?}");
+                eprintln!("dropped {event:?}: it cannot go to {target:?}");
+                Ok(())
+            }
         };
         if let Err(err) = sent {
             eprintln!("could not send an event: {err}");
@@ -400,6 +392,8 @@ impl Outbox for TauriHost {
 
     fn emit_shell(&self, target: Target, event: ShellEvent) {
         let Target::Window(label) = target else {
+            debug_assert!(false, "{event:?} needs a window, not {target:?}");
+            eprintln!("dropped {event:?}: it needs a window, not {target:?}");
             return;
         };
         let sent = match event {
