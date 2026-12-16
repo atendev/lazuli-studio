@@ -106,6 +106,8 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 
 ## Not yet specified
 
+- App changes for the corners, window edge and input spacing, and for the UI audit's findings. They wait for the user to approve the design-system preview from [Design round corners, window edge and inputs](./tickets/074-design-round-corners-window-edge-and-inputs.md).
+- Which findings from the thermo-nuclear review and the architecture review the user wants fixed (tickets 076 and 077).
 - Core word counter and its parity test with the UI counter. It arrives with the outline and targets, after v0.1.0.
 - Alpha cadence: how many `v0.1.0-alpha.N` builds the user wants before `v0.1.0`. Ticket 029 makes the first one possible; later ones are cut on request.
 - Whether the macOS and Windows core run stays inside the free minutes. Ticket 002 measured one `main` push at about 22 billed minutes (macOS counts 10x), which fits roughly 90 pushes a month. The billing API needs the `user` scope, so check the GitHub billing page after a few more pushes.
