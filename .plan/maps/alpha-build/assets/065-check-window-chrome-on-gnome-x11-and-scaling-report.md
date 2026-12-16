@@ -14,11 +14,13 @@ Method: debug build of `lazuli-desktop` (tickets 061 and 062 merged) driven in a
 
 4. **Fractional scale on Wayland.** WebKitGTK/GTK3 is not known to support fractional-scale-v1 (not verified against its source here); the runs showed integer-scale rendering resampled by KWin at 1.25 and 1.5. Recorded as the real user experience, not a failure; the border stayed continuous (1.25 and 1.5 px blended).
 
-5. **Menu rows run in fewer configs.** Menus were run in W1, X1, W1.5, X1.5 (not W1.25, W2, X-GDK2). The menu is page content, so scale changes do not change its logic; the three scales chosen cover integer, fractional and Xwayland.
+5. **Menu rows run in fewer configs.** Menus were run in W1, X1, W1.5, X1.5 (not W1.25, W2, X-GDK2). The menu is page content, so scale changes do not change its logic; W1 and X1 cover 1x on Wayland and Xwayland, W1.5 and X1.5 cover 1.5x on both. 1.25, 2x and `GDK_SCALE=2` have no menu run.
 
 6. **Escape observation.** With no earlier focus, Escape leaves the focus ring on the menu button (the start window has no editor to return to). Not a chrome failure; the Escape check passes. Recorded here only.
 
-7. **Not covered:** dark theme, Project window (same bar component), a physical GNOME or X11 machine.
+7. **Harness fix after the audit.** `harness/task.sh` line 28 lacked the `$FI` prefix on the post-menu click that moves focus away, so that click did nothing. Fixed in the script; the measuring was not rerun. The geometry checks that follow do not depend on that click. There is also no X1 menu contact sheet in `shots/`; the X1 menu result comes from the run log, which was not committed.
+
+8. **Not covered:** top-right and bottom-left resize corners (the harness drives six of the eight resize handles), the tiled and maximised border outside W1, dark theme, Project window (same bar component), a physical GNOME or X11 machine.
 
 ## Audit
 Filled in after the council.
