@@ -177,6 +177,18 @@ test("F10 focuses the bar, and Escape gives focus back", async () => {
   await expect.element(page.getByLabelText("Name")).toHaveFocus();
 });
 
+test("F10 while the bar holds focus leaves it, and the next F10 enters it again", async () => {
+  await setup();
+  page.getByLabelText("Name").element().focus();
+  await tap("F10");
+  await expect.element(top("File")).toHaveFocus();
+  await tap("F10");
+  await expect.element(top("File")).not.toHaveFocus();
+  await expect.element(page.getByLabelText("Name")).toHaveFocus();
+  await tap("F10");
+  await expect.element(top("File")).toHaveFocus();
+});
+
 test("Alt+F opens File with the first item focused", async () => {
   await setup();
   const event = await press("f", { altKey: true });
