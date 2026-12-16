@@ -20,6 +20,12 @@ What is wrong or rough across the whole of Lazuli's interface, found with the UI
 
 ## Done when
 
-- [ ] A findings file `assets/075-ui-audit-findings.md` lists each finding with the surface, the skill that found it, severity, and whether the fix is a design-system change, an app change or both.
-- [ ] Each design-system change is grouped into a short proposal list the next design ticket can take, and each app-only fix is a surfaced ticket.
-- [ ] No file under `apps/` or `design-system/` changes.
+- [x] A findings file `assets/075-ui-audit-findings.md` lists each finding with the surface, the skill that found it, severity, and whether the fix is a design-system change, an app change or both.
+- [x] Each design-system change is grouped into a short proposal list the next design ticket can take, and each app-only fix is a surfaced ticket.
+- [x] No file under `apps/` or `design-system/` changes.
+
+## Resolution
+
+86 findings in [the findings file](../assets/075-ui-audit-findings.md). Ten design-system groups for the next design ticket, led by the missing `Inter` and `Literata` font files, the dialog frame (overflow, tall content, Save failed buttons) and one focus and state language. Sixteen app tickets surfaced, all listed in the file. Council: two seats, round 2, claude 8, gemini 8. Report: [decision report](../assets/075-ui-audit-with-the-ui-skills-report.md).
+
+Timing: wall 3m, active 3m, user 0s, wait 0s, blocked 0s | setup 3m | tools 37 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 156k | cost $1.39 sonnet-5-5
