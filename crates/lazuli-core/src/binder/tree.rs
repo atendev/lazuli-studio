@@ -151,7 +151,7 @@ impl Binder {
         }
     }
 
-    pub(super) fn list_mut(&mut self, section: Section) -> &mut Vec<Node> {
+    fn list_mut(&mut self, section: Section) -> &mut Vec<Node> {
         match section {
             Section::Manuscript => &mut self.manuscript,
             Section::Research => &mut self.research,
