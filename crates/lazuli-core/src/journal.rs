@@ -30,6 +30,24 @@ const DAMAGED_FILE: &str = "rename-journal.damaged.json";
 const TEMP_PREFIX: &str = ".lazuli-rename-";
 const SAVE_EVERY: usize = 32;
 
+/// A point in a change where a test can stop the process, to check that a crash there is recovered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RewriteStage {
+    /// The disk rename and `binder.json` are written; no link has been rewritten.
+    AfterRename,
+    /// This many Documents have been rewritten in the current run of the journal.
+    AfterRewrites(usize),
+}
+
+/// Called at each [`RewriteStage`]. Set with [`Project::set_rewrite_probe`].
+pub(crate) struct RewriteProbe(Box<dyn Fn(RewriteStage) + Send + Sync>);
+
+impl std::fmt::Debug for RewriteProbe {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("RewriteProbe")
+    }
+}
+
 /// A Document's path before and after the change, Project-relative with `/` separators.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DocMove {
@@ -143,6 +161,17 @@ impl Project {
         &self.link_report
     }
 
+    /// Calls `probe` at each stage of a change. A test seam: the CLI uses it to stop mid-change.
+    pub fn set_rewrite_probe(&mut self, probe: impl Fn(RewriteStage) + Send + Sync + 'static) {
+        self.rewrite_probe = Some(RewriteProbe(Box::new(probe)));
+    }
+
+    fn probe(&self, stage: RewriteStage) {
+        if let Some(probe) = &self.rewrite_probe {
+            (probe.0)(stage);
+        }
+    }
+
     /// Every Document in the tree, in tree order: its id and Project-relative path.
     fn documents(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
@@ -217,10 +246,7 @@ impl Project {
     /// Steps 3 and 4, after the disk rename and `binder.json` are written.
     pub(crate) fn finish_rewrite(&mut self, journal: Option<Journal>) {
         let Some(journal) = journal else { return };
-        #[cfg(debug_assertions)]
-        if std::env::var_os("LAZULI_TEST_CRASH_AFTER_RENAME").is_some() {
-            std::process::exit(86);
-        }
+        self.probe(RewriteStage::AfterRename);
         self.run_journal(journal);
     }
 
@@ -318,14 +344,7 @@ impl Project {
             match self.rewrite_one(entry, &old, &new) {
                 Ok(true) => {
                     report.rewritten += 1;
-                    #[cfg(debug_assertions)]
-                    if std::env::var("LAZULI_TEST_CRASH_AFTER_REWRITES")
-                        .ok()
-                        .and_then(|n| n.parse::<usize>().ok())
-                        == Some(report.rewritten)
-                    {
-                        std::process::exit(87);
-                    }
+                    self.probe(RewriteStage::AfterRewrites(report.rewritten));
                 }
                 Ok(false) => {}
                 Err(error) => {

@@ -1,5 +1,6 @@
 //! What the core reports. The desktop app forwards events to windows and the CLI prints them.
 
+use crate::app_state::Theme;
 use crate::binder::Binder;
 use crate::project::{Label, Status};
 use crate::CoreError;
@@ -39,11 +40,11 @@ pub enum Event {
     /// The open Document vanished.
     DocumentMissing { id: String },
     /// To every window, after any window changes them.
-    PrefsChanged { theme: String, zoom: f64 },
+    PrefsChanged { theme: Theme, zoom: f64 },
     /// A menu item the UI handles.
     Menu { action: MenuAction },
     /// Before a close or quit; the UI saves and answers `flush_done(token, ok)`.
-    FlushRequest { token: u64 },
+    FlushRequest { token: u32 },
     /// `project.json` was changed from outside and reloaded; the Project's whole label and status lists.
     ProjectChanged {
         labels: Vec<Label>,
