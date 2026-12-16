@@ -40,3 +40,5 @@ Left, in order:
 3. Run the Timing close, record the resolution in this ticket (delete this section), commit, push without force, return DONE.
 
 Read first: `apps/desktop/src/menuModel.ts`, `useMenuShortcuts.ts`, `binderFlow.ts`, `Binder.tsx`, `BinderRows.tsx`, `ProjectWindow.tsx`.
+
+Update: the gemini seat replied after the handoff: APPROVE 8, three minor problems. Round 1 gate is therefore open on both seats. (1) The diff adds 6 navReduce tests, not 7 (claim wording only). (2) `menuModel.test.ts` test "ignores a disabled or id-less one" asserts only the disabled case; add an enabled entry with an empty id (the "Theme" parent has `id: ""` but is hit by the submenu branch, so use a plain empty-id entry). (3) `createItem` in `ProjectWindow.tsx` repeats the `commands.itemCreate(...).id` wrapper of `api.create`; reuse `api.create`. Fix 2 and 3 (small), then run one confirming round with both seats on the changed hunks, then step 5.
