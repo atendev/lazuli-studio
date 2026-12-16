@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Binder, type BinderApi, type BinderHandle } from "./Binder";
+import { BinderGrip } from "./BinderGrip";
+import { createAndReveal, guarded } from "./binderFlow";
 import {
-  BINDER_MAX,
-  BINDER_MIN,
   clampBinderWidth,
   findNode,
   folderIds,
@@ -13,7 +13,7 @@ import {
   titleOf,
 } from "./binderModel";
 import { type BinderDto, commands, events, type NodeDto, type ProjectViewDto } from "./bindings";
-import { EditorPane, type EmptyKind, EmptyState, SAVE_LABEL } from "./EditorPane";
+import { EditorPane, type EmptyKind, EmptyState } from "./EditorPane";
 import { EmptyTrashDialog } from "./EmptyTrashDialog";
 import { EditorController } from "./editorController";
 import { useFocusMode } from "./focusMode";
@@ -25,9 +25,7 @@ import { chooseSavePath } from "./native";
 import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 import { SaveFailedLayer, useFailureEvents } from "./SaveFailedDialog";
-
-/** Save states the link message never hides. */
-const SAVE_PROBLEMS: ReadonlySet<string> = new Set(["failed", "conflict"]);
+import { StatusBar } from "./StatusBar";
 
 type Props = {
   view: ProjectViewDto;
@@ -208,30 +206,47 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   /** The Empty Trash dialog: closed, asking, or emptying. */
   const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
 
-  /** One Binder action from the menu: the flush hook first, and nothing happens when it rejects. */
-  const binderAction = useCallback(
-    async (run: () => Promise<unknown>) => {
-      try {
+  const guard = useMemo(
+    () => ({
+      before: async () => {
         await controller.flush();
         await hold.current.beforeBinderAction();
-        await run();
-      } catch (error) {
-        hold.current.onFailure?.(error);
-      }
-    },
+      },
+      onFailure: (error: unknown) => hold.current.onFailure?.(error),
+    }),
     [controller],
+  );
+  /** One Binder action from the menu: the flush hook first, and nothing happens when it rejects. */
+  const binderAction = (run: () => Promise<unknown>) => guarded(guard, run);
+
+  const api = useMemo<BinderApi>(
+    () => ({
+      create: async (parent, index, kind) =>
+        (await commands.itemCreate(parent, index, kind, null)).id,
+      rename: (id, name) => commands.itemRename(id, name),
+      move: (id, parent, index) => commands.itemMove(id, parent, index),
+      trash: (id) => commands.itemTrash(id),
+      putBack: (id) => commands.itemPutBack(id),
+      emptyTrash: async () => setTrashAsk("ask"),
+      ...guard,
+    }),
+    [guard],
   );
 
   const createItem = (kind: "document" | "folder") => {
     const { parent, index } = newItemTarget(treeNow.current, selectedNow.current);
-    void binderAction(async () => {
-      const node = await commands.itemCreate(parent, index, kind, null);
-      if ("item" in parent && parent.item) {
-        const folder = parent.item;
-        setExpanded((current) => new Set(current).add(folder));
-      }
-      void requestSelect(node.id);
-    });
+    void binderAction(() =>
+      createAndReveal(
+        api.create,
+        {
+          expand: (folder) => setExpanded((current) => new Set(current).add(folder)),
+          select: (id) => void requestSelect(id),
+        },
+        parent,
+        kind,
+        index,
+      ),
+    );
   };
 
   const actions: Record<ProjectAction, () => void> = {
@@ -267,57 +282,6 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     controller.focus();
   }
 
-  const api = useMemo<BinderApi>(
-    () => ({
-      create: async (parent, index, kind) =>
-        (await commands.itemCreate(parent, index, kind, null)).id,
-      rename: async (id, name) => {
-        await commands.itemRename(id, name);
-      },
-      move: async (id, parent, index) => {
-        await commands.itemMove(id, parent, index);
-      },
-      trash: async (id) => {
-        await commands.itemTrash(id);
-      },
-      putBack: async (id) => {
-        await commands.itemPutBack(id);
-      },
-      emptyTrash: async () => {
-        setTrashAsk("ask");
-      },
-      before: async () => {
-        await controller.flush();
-        await hold.current.beforeBinderAction();
-      },
-      onFailure: (error) => hold.current.onFailure?.(error),
-    }),
-    [controller],
-  );
-
-  function resizeBy(next: number, save: boolean) {
-    const clamped = clampBinderWidth(next);
-    setWidth(clamped);
-    if (save) saveState({ binderWidth: clamped });
-  }
-
-  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
-    event.preventDefault();
-    const left = event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0;
-    let last = width;
-    const move = (e: PointerEvent) => {
-      last = clampBinderWidth(e.clientX - left);
-      setWidth(last);
-    };
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      saveState({ binderWidth: last });
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-  }
-
   const isEditing = selectedKind === "document" && notText !== selectedId;
   const emptyKind: EmptyKind =
     selectedKind === null
@@ -349,23 +313,10 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
               api={api}
               handle={binderRef}
             />
-            {/* biome-ignore lint/a11y/useSemanticElements: a draggable splitter, not a thematic break */}
-            <div
-              className="grip"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize Binder"
-              aria-valuemin={BINDER_MIN}
-              aria-valuemax={BINDER_MAX}
-              aria-valuenow={width}
-              tabIndex={0}
-              onPointerDown={startDrag}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft") resizeBy(width - 16, true);
-                else if (e.key === "ArrowRight") resizeBy(width + 16, true);
-                else return;
-                e.preventDefault();
-              }}
+            <BinderGrip
+              width={width}
+              onResize={setWidth}
+              onCommit={(binderWidth) => saveState({ binderWidth })}
             />
           </aside>
         )}
@@ -405,25 +356,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
           onConfirm={() => void confirmEmptyTrash()}
         />
       ) : null}
-      {focus.focused ? (
-        <footer className="focus-footer">
-          <span className="focus-hint" data-faded={focus.hint ? undefined : "true"}>
-            Esc to leave focus mode
-          </span>
-          <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
-        </footer>
-      ) : (
-        <footer className="status" data-save-state={isEditing ? editor.saveState : undefined}>
-          <span>{isEditing && !editor.missing ? `${editor.words} words` : null}</span>
-          <span role="status">
-            {linkNote !== null && !(isEditing && SAVE_PROBLEMS.has(editor.saveState))
-              ? linkNote
-              : isEditing && !editor.missing
-                ? SAVE_LABEL[editor.saveState]
-                : null}
-          </span>
-        </footer>
-      )}
+      <StatusBar
+        focused={focus.focused}
+        hint={focus.hint}
+        editing={isEditing}
+        editor={editor}
+        linkNote={linkNote}
+      />
     </div>
   );
 }
