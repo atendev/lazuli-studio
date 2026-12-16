@@ -23,23 +23,8 @@ Can `shell.rs` (1099 lines) shrink to lifecycle only, with `dto.rs` enums mirror
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
 
-## Handoff
+## Answer
 
-Branch `t3/slim-tauri-shell`, SHA in the latest `wip:` commit. Master branch: `wayfinder/alpha-build-master`. Audit round: 0 (no council run yet).
+Yes. `shell.rs` went from 1099 to 980 lines and `dto.rs` from 589 to 501; production code is a net 139 lines fewer (the ticket guessed about 270-300, because `commands.rs` now holds the 14 direct `with_project` calls and the tests gain a 194-line `ProjectActions` helper). `Shell` keeps lifecycle only: `with_project` and `trasher()` are public, commands call them with a changes-tree flag, and `Entry` holds `Option<Bound { project, path }>` with `pick_label` extracted. `mirror_enum!` emits the enum, both `From` impls and an exhaustive match for CoreError, Section, Theme, ItemKind, MenuAction, SaveOutcome, ResolveChoice and ResolveOutcome. `ParentDto` (tuple variant) and `SnapshotReasonDto` (fewer variants than the core) stay by hand. `Event::PrefsChanged` carries `Theme` and the flush token is `u32` end to end. `host.rs` `emit` and `emit_shell` now `debug_assert!` and log an event sent to the wrong `Target`. One `lazuli_core::sync::lock` replaces four copies. Local gates passed: fmt, clippy, `cargo test --workspace` (434 pass), `bindings.ts` current, bun scripts tests, contrast, tsc, biome. Not run: `cargo nextest` (not installed), Vitest browser, Playwright, smoke (no WebKit tooling), and no CI run started. Council round 1: claude 8, gemini 8, gpt skipped (quota). Report: [100 report](../assets/100-slim-the-tauri-shell-report.md).
 
-Done (all compiles with `cargo check --workspace --all-targets`; nothing run yet):
-- `lazuli_core::sync::lock` is the one poison-ignoring lock; `watch.rs`, `project.rs`, `shell.rs` and `native_menu.rs` use it.
-- `Event::PrefsChanged` carries `Theme`; `Event::FlushRequest` and `FlushBoard` use `u32`; `host.rs` no longer round-trips strings or saturates the token.
-- `host.rs` `emit` and `emit_shell`: wrong `Target` now `debug_assert!`s and logs instead of dropping silently.
-- `dto.rs`: `mirror_enum!` covers CoreError, Section, Theme, ItemKind, MenuAction, SaveOutcome, ResolveChoice, ResolveOutcome (589 to 501 lines). `ParentDto` and `SnapshotReasonDto` stay by hand: ParentDto has a tuple variant, SnapshotReasonDto has fewer variants than the core.
-- `shell.rs`: `Entry.bound: Option<Bound>`, `pick_label`, pass-through `item_*`, `document_*`, `snapshot_write`, `save_copy`, `trash_empty`, `binder_get` removed; `with_project` and `trasher()` are public and `commands.rs` calls them.
-- Tests: `tests/common/mod.rs` has a `ProjectActions` trait over `with_project`, so tests keep their DTO calls.
-
-Left, in order:
-1. `cargo clippy --workspace --all-targets -- -D warnings` (check `useless_conversion` inside `mirror_enum!`), `cargo nextest run --workspace`, `bun scripts/ci.ts` gates that work here (bindings.ts diff, tsc, biome, bun test scripts). Say which gates could not run (WebKit, Playwright, smoke).
-2. Check `git diff --shortstat wayfinder/alpha-build-master` for `shell.rs` line count.
-3. Run `deslop` on the diff, base `wayfinder/alpha-build-master`.
-4. Council audit (rounds start at 1), judge against Done when.
-5. Decision report to `.plan/maps/alpha-build/assets/100-slim-the-tauri-shell-report.md`, commit, record resolution in this ticket (delete this section), Timing close, push without force, return DONE.
-
-Files to read first: `apps/desktop/src-tauri/src/shell.rs`, `dto.rs` (top macro), `host.rs` (`emit`), `commands.rs`, `tests/common/mod.rs`.
+Timing: wall 11m, active 10m, user 0s, wait 1m, blocked 0s | implement 7m, audit 2m (1 round) | tools 61 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 157k | cost $2.41 sonnet-5-5 + $0.01 haiku-5-5
