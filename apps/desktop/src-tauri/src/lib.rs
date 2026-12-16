@@ -240,11 +240,15 @@ fn debug_open_document(shell: &Shell) {
         return;
     };
     let window = "project-1";
-    match shell.document_open(window, &id) {
+    match shell.with_project(window, |p| p.document_open(&id), false) {
         Ok(opened) => {
             eprintln!("debug: opened Document {id}");
             if let Ok(text) = std::env::var("LAZULI_SAVE_DOC") {
-                let saved = shell.document_save(window, &id, &opened.hash, &text);
+                let saved = shell.with_project(
+                    window,
+                    |p| p.document_save(&id, &opened.hash, &text),
+                    false,
+                );
                 eprintln!("debug: saved Document {id}: {saved:?}");
             }
         }

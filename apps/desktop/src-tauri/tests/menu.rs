@@ -1,6 +1,10 @@
 //! The menu bar: its table against `docs/v010-scope.md`, and what each item does, driven through the
 //! shell with a recording host.
 
+mod common;
+
+use common::ProjectActions;
+use lazuli_core::app_state::Theme;
 use lazuli_core::binder::DirTrash;
 use lazuli_core::events::MenuAction;
 use lazuli_core::project::Registry;
@@ -407,7 +411,7 @@ fn theme_and_zoom_write_prefs_tell_every_window_and_survive_a_restart() {
     assert_eq!(
         to_all.last().unwrap().1,
         Event::PrefsChanged {
-            theme: "dark".into(),
+            theme: Theme::Dark,
             zoom: 1.2
         }
     );

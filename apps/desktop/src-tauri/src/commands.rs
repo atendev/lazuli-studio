@@ -1,5 +1,7 @@
-//! The typed commands the UI calls. Each is a thin wrapper over a [`Shell`] method.
+//! The typed commands the UI calls. Window and Project lifecycle goes through [`Shell`]; Project actions
+//! run on the window's Project through [`Shell::with_project`].
 
+use crate::dto::to_u32;
 use crate::dto::{
     BinderDto, CoreErrorDto, ItemKindDto, MenuDto, MenuStateDto, NodeDto, OpenFailureDto,
     OpenResultDto, OpenedDto, ParentDto, PrefsDto, ProjectViewDto, ResolveChoiceDto,
@@ -129,7 +131,11 @@ pub async fn restore_state_set(
 
 #[tauri::command]
 pub async fn binder_get(window: WebviewWindow, shell: Shared<'_>) -> Res<BinderDto> {
-    Ok(shell.binder_get(window.label())?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| Ok(BinderDto::from(&p.binder_get())),
+        false,
+    )?)
 }
 
 #[tauri::command]
@@ -141,7 +147,19 @@ pub async fn item_create(
     kind: ItemKindDto,
     name: Option<String>,
 ) -> Res<NodeDto> {
-    Ok(shell.item_create(window.label(), parent, index, kind, name)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| {
+            let node = p.item_create(
+                &parent.into(),
+                index.map(|i| i as usize),
+                kind.into(),
+                name.as_deref(),
+            )?;
+            Ok(NodeDto::from(&node))
+        },
+        true,
+    )?)
 }
 
 #[tauri::command]
@@ -151,7 +169,7 @@ pub async fn item_rename(
     id: String,
     name: String,
 ) -> Res<()> {
-    Ok(shell.item_rename(window.label(), &id, &name)?)
+    Ok(shell.with_project(window.label(), |p| p.item_rename(&id, &name), true)?)
 }
 
 #[tauri::command]
@@ -162,29 +180,42 @@ pub async fn item_move(
     parent: ParentDto,
     index: Option<u32>,
 ) -> Res<()> {
-    Ok(shell.item_move(window.label(), &id, parent, index)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.item_move(&id, &parent.into(), index.map(|i| i as usize)),
+        true,
+    )?)
 }
 
 #[tauri::command]
 pub async fn item_trash(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<()> {
-    Ok(shell.item_trash(window.label(), &id)?)
+    Ok(shell.with_project(window.label(), |p| p.item_trash(&id), true)?)
 }
 
 #[tauri::command]
 pub async fn item_put_back(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<()> {
-    Ok(shell.item_put_back(window.label(), &id)?)
+    Ok(shell.with_project(window.label(), |p| p.item_put_back(&id), true)?)
 }
 
 /// Empties the Trash and returns how many Items went.
 #[tauri::command]
 pub async fn trash_empty(window: WebviewWindow, shell: Shared<'_>) -> Res<u32> {
-    Ok(shell.trash_empty(window.label())?)
+    let trasher = shell.trasher();
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.trash_empty(trasher.as_ref()).map(to_u32),
+        true,
+    )?)
 }
 
 /// Reads Document `id`, sets the base from disk and returns its text and hash.
 #[tauri::command]
 pub async fn document_open(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<OpenedDto> {
-    Ok(shell.document_open(window.label(), &id)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.document_open(&id).map(Into::into),
+        false,
+    )?)
 }
 
 #[tauri::command]
@@ -195,7 +226,11 @@ pub async fn document_save(
     base_hash: String,
     text: String,
 ) -> Res<SaveOutcomeDto> {
-    Ok(shell.document_save(window.label(), &id, &base_hash, &text)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.document_save(&id, &base_hash, &text).map(Into::into),
+        false,
+    )?)
 }
 
 #[tauri::command]
@@ -207,7 +242,14 @@ pub async fn document_resolve(
     mine_text: String,
     choice: ResolveChoiceDto,
 ) -> Res<ResolveOutcomeDto> {
-    Ok(shell.document_resolve(window.label(), &id, &disk_hash, &mine_text, choice)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| {
+            p.document_resolve(&id, &disk_hash, &mine_text, choice.into())
+                .map(Into::into)
+        },
+        false,
+    )?)
 }
 
 /// Keeps text only the UI holds as a snapshot of Item `id`.
@@ -219,7 +261,11 @@ pub async fn snapshot_write(
     text: String,
     reason: SnapshotReasonDto,
 ) -> Res<()> {
-    Ok(shell.snapshot_write(window.label(), &id, &text, reason)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.snapshot_write(&id, &text, reason.into()).map(|_| ()),
+        false,
+    )?)
 }
 
 /// Writes a deleted Document's last text back at its old path.
@@ -229,13 +275,24 @@ pub async fn document_recreate(
     shell: Shared<'_>,
     id: String,
 ) -> Res<OpenedDto> {
-    Ok(shell.document_recreate(window.label(), &id)?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.document_recreate(&id).map(Into::into),
+        false,
+    )?)
 }
 
 /// Closes the window's open Document, so the next one starts from a fresh base.
 #[tauri::command]
 pub async fn document_close(window: WebviewWindow, shell: Shared<'_>) -> Res<()> {
-    Ok(shell.document_close(window.label())?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| {
+            p.document_close();
+            Ok(())
+        },
+        false,
+    )?)
 }
 
 /// Writes `text` to `dest_path`, for the Save a copy dialog.
@@ -246,12 +303,16 @@ pub async fn save_copy(
     text: String,
     dest_path: String,
 ) -> Res<()> {
-    Ok(shell.save_copy(window.label(), &text, &PathBuf::from(dest_path))?)
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.save_copy(&text, &PathBuf::from(dest_path)),
+        false,
+    )?)
 }
 
 /// The window's answer to `flush_request`: `ok` is false when a save failed.
 #[tauri::command]
 pub async fn flush_done(shell: Shared<'_>, token: u32, ok: bool) -> Res<()> {
-    shell.flush_done(u64::from(token), ok);
+    shell.flush_done(token, ok);
     Ok(())
 }
