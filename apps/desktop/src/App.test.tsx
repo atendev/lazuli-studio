@@ -212,6 +212,59 @@ test("the Hide Binder menu action hides and shows the Binder column", async () =
   await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
 });
 
+/** Sends a key to whatever has focus, the way the browser would. */
+async function key(name: string, ctrlKey = false) {
+  const target = document.activeElement ?? document.body;
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", { key: name, ctrlKey, bubbles: true, cancelable: true }),
+  );
+  await new Promise<void>((r) => setTimeout(r, 40));
+}
+
+/** The shell answers `menu_invoke` with the item's `menu-chosen` event, as `Shell::menu_invoke_in` does. */
+function shellAnswersMenuInvoke() {
+  fake.commands.menuInvoke.mockImplementation(async (id: string) => {
+    const action = { focus_mode: "focus_mode", hide_binder: "hide_binder" }[id];
+    if (action) await fake.emit("menu-chosen", { action });
+    return null;
+  });
+}
+
+test("in focus mode F11 leaves it, and F11 again enters it", async () => {
+  shellAnswersMenuInvoke();
+  fake.commands.windowProject.mockResolvedValue(fake.aProject());
+  render(<App />);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBe(2));
+  await key("F11");
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(true));
+  await vi.waitFor(() => expect(document.querySelector('[data-focus="on"]')).not.toBeNull());
+  await key("F11");
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(false));
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  expect(document.querySelector('[data-focus="on"]')).toBeNull();
+  await key("F11");
+  await vi.waitFor(() => expect(fake.commands.focusModeSet).toHaveBeenLastCalledWith(true));
+});
+
+test("in focus mode Ctrl+\\ still hides the Binder for when focus mode ends", async () => {
+  shellAnswersMenuInvoke();
+  fake.commands.windowProject.mockResolvedValue(fake.aProject());
+  render(<App />);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBe(2));
+  await key("F11");
+  await vi.waitFor(() => expect(document.querySelector('[data-focus="on"]')).not.toBeNull());
+  fake.commands.menuInvoke.mockClear();
+  await key("\\", true);
+  await vi.waitFor(() => expect(fake.commands.menuInvoke).toHaveBeenCalledWith("hide_binder"));
+  await key("F11");
+  await vi.waitFor(() => expect(document.querySelector('[data-focus="on"]')).toBeNull());
+  expect(page.getByRole("complementary", { name: "Binder" }).elements()).toHaveLength(0);
+  await key("\\", true);
+  await expect.element(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
+});
+
 test("theme: System leaves the page to the OS, Light and Dark override it", async () => {
   fake.commands.prefsGet.mockResolvedValue({ theme: "system", zoom: null });
   render(<App />);
