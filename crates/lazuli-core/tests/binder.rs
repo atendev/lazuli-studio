@@ -800,6 +800,12 @@ fn a_failed_binder_write_rolls_back_a_put_back_and_drops_its_journal() {
     let (_dir, mut p, target, file) = project_whose_binder_json_cannot_be_written();
     fs::remove_dir(&file).unwrap();
     p.item_trash(&target.id).unwrap();
+    fs::write(
+        p.root().join("Manuscript/Source.md"),
+        "see [[Trash/Target]]\n",
+    )
+    .unwrap();
+    p.reconcile().unwrap();
     fs::remove_file(&file).unwrap();
     fs::create_dir(&file).unwrap();
     let (tree, files) = (p.binder_get(), disk(p.root()));
