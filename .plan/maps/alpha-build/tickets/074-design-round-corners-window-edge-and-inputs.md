@@ -22,26 +22,20 @@ How should Lazuli's corners, window edge and form inputs look? Settle it in the 
 
 ## Done when
 
-- [ ] `design-system/tokens.css`, `foundations/layout.md`, `components.md` and the Decisions table describe the new corner radii, the window edge and the input anatomy, with contrast checked in both themes.
-- [ ] A static preview page shows before and after for the About window, the New project dialog, a text input in every state, a select and a button row, with light on top and dark below. It lives in `design-system/preview/` and is served to the user with `html_preview` and `html_render`.
-- [ ] No file under `apps/` changes. The app change is a separate ticket that exists only after the user approves the preview.
+- [x] `design-system/tokens.css`, `foundations/layout.md`, `components.md` and the Decisions table describe the new corner radii, the window edge and the input anatomy, with contrast checked in both themes.
+- [x] A static preview page shows before and after for the About window, the New project dialog, a text input in every state, a select and a button row, with light on top and dark below. It lives in `design-system/preview/` and is served to the user with `html_preview` and `html_render`.
+- [x] No file under `apps/` changes. The app change is a separate ticket that exists only after the user approves the preview.
 
-## Handoff
+## Answer
 
-Handoff 2. Branch `t3/design-round-corners-window-edge-1`, wip commit below (handoff 1's work cherry-picked on top of 762afac). Council round 1 dispatched; round 2 is next.
+Proposal 074 is settled in the design system and waits for the user's approval. Every value is scoped under `[data-proposal="074"]` in `design-system/tokens.css`, so the app does not change yet.
 
-Done:
-- Docs: `layout.md` radius table with a Proposed (074) column, form spacing tokens, new Window edge section; `components.md` 074 notes for Button, Text input anatomy table with contrast pairs, new Select section, Menu padding, Title bar edge; `color.md` two rows; README Decisions row. Contrast checked (script: same WCAG formula; all pairs >= 3.04 non-text, >= 5.21 text).
-- Preview: font note (system-ui fallback, Noto Sans here per `fc-match system-ui`; JS swaps the note if Inter is installed), instant focus, `box-sizing: border-box` on After inputs (sonnet render check found a 22px overflow; fixed, not re-rendered). Render check: contentHeight 1942 per theme, no console errors, no other defects.
-- Deslop: nothing to remove.
+- Corners: `--lz-radius-sm/md/lg` go to 6/8/12px, and the new `--lz-radius-window` is 12px.
+- Window edge: the 1px `--lz-border-strong` frame goes away. In its place come 12px corners and `--lz-window-edge`, an inset hairline drawn above the page (light: 18% ink; dark: 60% black plus a 6% white inner line). Neither shows when the window is maximised or full screen.
+- Inputs: one anatomy for every field and select. Border-box, 32px including the border, 10px side padding, 8px radius, a 1px `--lz-input-border`, the label 6px above, and 16px between fields. Focus is an accent border plus a 3px halo with no offset outline. Hover darkens the border, read-only gets a tinted fill, disabled is 45% opacity, and error gets a danger border, a danger halo and a message with an icon. Form buttons are 32px. The secondary button fill is `--lz-bg-hover` and its hover is `--lz-bg-active`.
+- Why: the user's three notes. The 2px offset outline read as a thick blue frame, and `.inp { flex: 1 }` inside a column collapsed the fields to about 20px. All new pairs pass WCAG AA in both themes (non-text at least 3.04, text at least 5.21).
+- Left out: no file under `apps/` changes. The app ticket moves the values into `:root`, deletes the scoped block and removes `.inp { flex: 1 }`. It starts only after the user approves `design-system/preview/index.html`. Bundling the Inter and Literata font files belongs to a later design ticket.
 
-Council round 1 (auto, two-seat; gpt skipped: Copilot credits 18 <= 20):
-- claude APPROVE 8. Minor: (1) duplicate dark override in tokens.css proposal: declined, mirrors the file's own dark-theme pattern; (2) Noto Sans claim unsupported: rebutted with `fc-match system-ui`; (3) "Template border all but vanishes" overstated: fixed, now names border-default at 1.36/1.35.
-- gemini DISAPPROVE 7 (thread "074 council gemini round 1", gemini-4-neon). (1) blocking, input content-box 34px tall and overflowing: fixed (border-box in preview and components.md). (2) blocking, 074 secondary button rest = hover fill: fixed, hover is now `--lz-bg-active`. (3) minor, dark proposal selectors miss `data-proposal` on `<html>`: declined, the app ticket moves the values into `:root` and deletes the scoped block, so that selector never ships. (4) minor, danger message sits on raised not input fill: fixed, split into two contrast rows (6.57/6.35). Brief context in untracked `.council-074-brief.md`; diff in untracked `.council-074.diff` (regenerate; never commit either).
+Report: [074 decision report](../assets/074-design-round-corners-window-edge-and-inputs-report.md). Council APPROVE in round 2 (claude 8, gemini 9, gpt skipped).
 
-Left, in order:
-1. Council round 2: send gemini its four rows (fixes above, rebuttal on 3) with the changed hunks; claude seat gets a confirming round on the same hunks.
-2. Show the preview: inline copies via `compact.py`/`prune.py` (rebuild from index.html: drop comments, other theme, unused vars, small logo) then html_preview + html_render, Light then Dark, height 1942.
-3. Report at `.plan/maps/alpha-build/assets/074-design-round-corners-window-edge-and-inputs-report.md` (include the font-file line for the next design ticket), commit, push, PR to `wayfinder/alpha-build-master`, Timing close, record Answer.
-
-Read first: this ticket, `design-system/components.md` Text input, `design-system/preview/index.html` lines 256-360.
+Timing: wall 9m, active 9m, user 0s, wait 0s, blocked 0s | implement 8m, handoff 44s | tools 41 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 163k | cost $3.05 opus-5-5
