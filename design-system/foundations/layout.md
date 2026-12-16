@@ -88,7 +88,7 @@ The window now has, in both themes, `--lz-radius-window` (12px) corners and `--l
 | Light | 1px of 18% ink inside the edge | Separates a white window from a white or pale desktop without a grey frame |
 | Dark | 1px of 60% black, then 1px of 6% white inside it | The dark line meets the desktop, and the faint light line catches the corner, so the window holds its shape on a dark desktop without a bright outline |
 
-Both are removed, with the radius, when the window is maximised or full screen. The edge is decoration, not a control boundary, so it has no contrast target. The Tauri windows are transparent when the page draws its own chrome, so the corners show through; the page clips itself to the radius and the `body` background is transparent there. Whether KWin draws a window shadow round a transparent undecorated window is not settled on this machine.
+Both are removed, with the radius, when the window is maximised or full screen. The edge is decoration, not a control boundary, so it has no contrast target. The Tauri windows are transparent when the page draws its own chrome, so the corners show through; the page clips itself to the radius and the `body` background is transparent there. In an isolated virtual KWin session on Wayland and on X11, KWin draws no shadow round the transparent undecorated window, so the inset hairline is the only edge. The real desktop with the user's own KWin settings is not checked.
 
 ## Minimum window size
 

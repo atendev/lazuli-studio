@@ -112,7 +112,7 @@ What renders and what shows as source is in `docs/markdown-dialect.md` under "Li
 
 ## Menu and context menu
 
-- Background `--lz-bg-raised`, elevation 2, radius `--lz-radius-lg`, 4px inner padding (`--lz-menu-padding`, 6px, so the `sm` item corners sit concentric with the menu's).
+- Background `--lz-bg-raised`, elevation 2, radius `--lz-radius-lg`, 6px inner padding (`--lz-menu-padding`, so the `sm` item corners sit concentric with the menu's).
 - Item height 26px, padding 0 8px, radius `--lz-radius-sm`. Shortcut hint right-aligned in `--lz-text-xs` `--lz-text-tertiary`.
 - Hover and keyboard highlight: `--lz-bg-hover`. No accent fill on menu items.
 - Separators are 1px `--lz-border-subtle` with 4px margin above and below.
