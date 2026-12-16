@@ -20,6 +20,12 @@ Which design-system changes does the UI audit call for, and which faces does Laz
 
 ## Done when
 
-- [ ] Every proposal group has a value or rule in `design-system/` (tokens or `components.md`), scoped so the app does not change yet, with a preview in both themes (light row on top, dark row below).
-- [ ] The font decision is written down: bundle or replace, the fallback stack, and the file sizes.
+- [x] Every proposal group has a value or rule in `design-system/` (tokens or `components.md`), scoped so the app does not change yet, with a preview in both themes (light row on top, dark row below).
+- [x] The font decision is written down: bundle or replace, the fallback stack, and the file sizes.
 - [ ] The user approves the preview.
+
+## Answer
+
+All 10 proposal groups have values in the scoped `[data-proposal="078"]` block of `design-system/tokens.css` and rules in `design-system/components.md` "Proposal 078"; the app does not change. Fonts: bundle Inter, Literata (opsz, with italics) and JetBrains Mono from `@fontsource-variable`, 1.05 MB total and 199 KB of Latin at first paint, with the fallback stacks in `design-system/foundations/typography.md` "Bundled fonts". Row height is 28px. Contrast checks are in `assets/078-contrast.md`. Preview: `assets/078-preview.html` (render `assets/078-preview.png`), light row on top, dark below. Council APPROVE in round 3 (claude 9, gemini 9, gpt skipped). **The user has NOT yet approved the preview**; on approval, the app tickets move the values into `:root`. Report: `assets/078-design-system-proposals-from-the-ui-audit-and-the-font-decision-report.md`.
+
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | implement 9m, audit 6m (3 rounds) | tools 101 (14 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 146k | cost $5.30 opus-5-5 + $0.03 haiku-5-5
