@@ -30,7 +30,7 @@ Configs: **W1** Wayland 1x, **X1** Xwayland (`GDK_BACKEND=x11`, confirmed by `xd
 
 ## F10 is inconclusive
 
-In all four menu configs the shots after F10 (m6) and after F10 then Down (m7) are byte-identical to the shot after Escape (m5), with the focus ring still on Edit from the earlier hover. `MenuBar.tsx` toggles the bar off when F10 is pressed while it already holds focus, and the harness pressed F10 in that state, so the sequence cannot show F10 entering the bar. It also shows no menu opening on Down. Whether F10 works from a fresh window is unproven here. Alt alone (m1, mnemonic underlines and a ring on File) and Alt+F (m8, File menu open) are shown. The pointer checks are m3 and m4.
+In all four menu configs the shots after F10 (m6) and after F10 then Down (m7) are byte-identical to the shot after Escape (m5), with the focus ring still on Edit from the earlier hover. `MenuBar.tsx` toggles the bar off when F10 is pressed while it already holds focus, and the harness probably pressed F10 in that state (not confirmed), so the sequence cannot show F10 entering the bar. It also shows no menu opening on Down. Whether F10 works from a fresh window is unproven here. Alt alone (m1, mnemonic underlines and a ring on File) and Alt+F (m8, File menu open) are shown. The pointer checks are m3 and m4.
 
 ## Observations (not chrome failures)
 
