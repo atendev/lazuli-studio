@@ -1,4 +1,5 @@
 import { events } from "./bindings";
+import { coreErrorOf } from "./coreError";
 import type { EditorController, Snapshot } from "./editorController";
 import { useEvent } from "./hooks";
 import { Icon } from "./Icons";
@@ -15,7 +16,7 @@ export function useOutsideEvents(controller: EditorController) {
 }
 
 function errorText(error: unknown): string {
-  const kind = (error as { kind?: string } | null)?.kind;
+  const kind = coreErrorOf(error)?.kind;
   return kind
     ? `Lazuli couldn’t finish that (${kind}). Nothing was changed.`
     : "Lazuli couldn’t finish that. Nothing was changed.";
