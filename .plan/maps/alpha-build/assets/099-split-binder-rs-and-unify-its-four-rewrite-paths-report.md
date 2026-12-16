@@ -16,7 +16,7 @@ Ticket: split `binder.rs` and unify its four rewrite paths. Branch `t3/split-bin
 ## Audit
 
 - Round 1: Claude seat (haiku) APPROVE 8, Gemini APPROVE 8, GPT skipped (Copilot credits 18). No blocking problems.
-- Round 2 (confirming, whole change): see the ticket's Answer for the final scores.
+- Round 2 (confirming, whole change, fresh seats): Claude seat (haiku) APPROVE 8, Gemini APPROVE 8, GPT skipped. No blocking. Gemini's minor (the `fs_step` failure path had no test) was fixed with `a_failed_disk_rename_drops_its_journal_and_leaves_the_tree`, mutation-checked. Claude's two minors were the already-declined ones below.
 - Minor fixed: narrowed `pub(super)`, path link `[[Manuscript/Target]]` in the rollback tests, helper doc, put-back test link.
 - Minor declined: the CLI installs the probe after open-time recovery (no test crashes in recovery); `set_rewrite_probe` is public in release builds (the point is no env read in core); the no-op probe is boxed when the env is unset.
 

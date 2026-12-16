@@ -812,3 +812,12 @@ fn a_failed_binder_write_rolls_back_a_put_back_and_drops_its_journal() {
     assert!(p.item_put_back(&target.id).is_err());
     assert_refused_and_rolled_back(&p, &tree, &files);
 }
+
+#[test]
+fn a_failed_disk_rename_drops_its_journal_and_leaves_the_tree() {
+    let (_dir, mut p, target, _file) = project_whose_binder_json_cannot_be_written();
+    fs::remove_file(p.root().join("Manuscript/Target.md")).unwrap();
+    let (tree, files) = (p.binder_get(), disk(p.root()));
+    assert!(p.item_rename(&target.id, "Renamed").is_err());
+    assert_refused_and_rolled_back(&p, &tree, &files);
+}
