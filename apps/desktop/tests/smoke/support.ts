@@ -93,9 +93,19 @@ export async function addDocument(title: string): Promise<void> {
 
 /** Double-clicks a row, types the new name and presses Enter. */
 export async function renameRow(target: ReturnType<typeof row>, title: string): Promise<void> {
-  await target.doubleClick();
   const field = $('input[aria-label="Name"]');
-  await field.waitForExist({ timeout: 5_000 });
+  // A late editor focus (a Document finishing its open) can blur the field and close it right
+  // after it appears, and a poll can miss that. The row is still there, so the double-click is
+  // repeated; the field is what is waited for, never a fixed pause.
+  for (let attempt = 1; ; attempt++) {
+    await target.doubleClick();
+    try {
+      await field.waitForExist({ timeout: attempt < 3 ? 2_000 : 5_000 });
+      break;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+    }
+  }
   await field.click();
   await browser.keys(["Control", "a"]);
   await browser.keys(title);
