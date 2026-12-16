@@ -37,10 +37,10 @@ Done:
 
 Council round 1 (auto, two-seat; gpt skipped: Copilot credits 18 <= 20):
 - claude APPROVE 8. Minor: (1) duplicate dark override in tokens.css proposal: declined, mirrors the file's own dark-theme pattern; (2) Noto Sans claim unsupported: rebutted with `fc-match system-ui`; (3) "Template border all but vanishes" overstated: fixed, now names border-default at 1.36/1.35.
-- gemini pending: task thread "074 council gemini round 1" (antigravity gemini-4-neon). Read its reply with t3_thread_read. Brief context in untracked `.council-074-brief.md`; diff in untracked `.council-074.diff` (regenerate; never commit either).
+- gemini DISAPPROVE 7 (thread "074 council gemini round 1", gemini-4-neon). (1) blocking, input content-box 34px tall and overflowing: fixed (border-box in preview and components.md). (2) blocking, 074 secondary button rest = hover fill: fixed, hover is now `--lz-bg-active`. (3) minor, dark proposal selectors miss `data-proposal` on `<html>`: declined, the app ticket moves the values into `:root` and deletes the scoped block, so that selector never ships. (4) minor, danger message sits on raised not input fill: fixed, split into two contrast rows (6.57/6.35). Brief context in untracked `.council-074-brief.md`; diff in untracked `.council-074.diff` (regenerate; never commit either).
 
 Left, in order:
-1. Triage gemini's reply; round 2 must re-check the border-box and note fixes (confirming round for claude, haiku).
+1. Council round 2: send gemini its four rows (fixes above, rebuttal on 3) with the changed hunks; claude seat gets a confirming round on the same hunks.
 2. Show the preview: inline copies via `compact.py`/`prune.py` (rebuild from index.html: drop comments, other theme, unused vars, small logo) then html_preview + html_render, Light then Dark, height 1942.
 3. Report at `.plan/maps/alpha-build/assets/074-design-round-corners-window-edge-and-inputs-report.md` (include the font-file line for the next design ticket), commit, push, PR to `wayfinder/alpha-build-master`, Timing close, record Answer.
 
