@@ -48,9 +48,20 @@ On this Arch machine the quicker route is the debug binary, which already embeds
 
 ## Audit
 
-Round 1, two seats (Copilot credits were under the cap, so the GPT seat was skipped by auto mode).
+Two rounds, two seats (Copilot credits were under the cap, so the GPT seat was skipped by auto mode).
 
-COUNCIL_PLACEHOLDER
+COUNCIL APPROVE | round 2 | claude 8 | gemini 9 | gpt skipped (auto, Copilot credits 18 <= 20)
+
+Round 1: claude APPROVE 8, gemini DISAPPROVE 7. Gemini's blocking problem was real: hovering Close painted a square danger corner past the 12px window radius. Fixed with a top-right radius on the Close button. Fixed minor problems: the stale "not settled" KWin note, the 4px menu padding line in components.md, read-only fields darkening on hover, the hover transition that snapped back on leave. The round 1 review also exposed that `biome ci` failed on two formatting errors (styles.css, app.spec.ts) that the first thread had reported as passing; both are fixed and `biome ci` now exits 0 with 10 warnings (base had 5, all `noDescendingSpecificity`).
+
+Round 2: claude APPROVE 8, gemini APPROVE 9. Gemini's layout.md line about `--lz-control-md` was fixed.
+
+Declined minor problems:
+- `.dialog .btn` is 32px only inside dialogs (claude): the only form buttons are in dialogs.
+- Only the New project dialog was measured (claude): it is the only dialog with an `.inp`, one global rule.
+- No test asserts the `::after` hairline (gemini): visual, checked in the real-binary screenshots on Wayland and X11.
+- Screenshots are not in the diff (claude r2): they are described in decision 7 and 8; the scratchpad files are not committed.
+- No test for the Close hover fill (claude r2): visual only.
 
 ## Open risks
 

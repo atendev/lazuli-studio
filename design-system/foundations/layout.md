@@ -37,7 +37,7 @@ The manuscript page has no radius and no border. It is a column of text, not a c
 | Token | Value | Use |
 |---|---|---|
 | `--lz-control-sm` | 24px | Toolbar icon buttons, inline actions |
-| `--lz-control-md` | 28px | Default buttons and inputs |
+| `--lz-control-md` | 28px | Default buttons outside forms |
 | `--lz-control-lg` | 32px | Start screen, every dialog and form field, and the buttons in a form row |
 | `--lz-row-height` | 26px | Binder tree rows, list rows |
 
