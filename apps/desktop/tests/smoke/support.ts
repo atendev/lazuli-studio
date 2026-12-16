@@ -91,11 +91,56 @@ export async function addDocument(title: string): Promise<void> {
   await renameRow(untitled, title);
 }
 
-/** Double-clicks a row, types the new name and presses Enter. */
+/**
+ * What the page shows right now, for a failure message. A rename field that never appears has
+ * happened once on CI without a recorded cause, so the next one has to name itself.
+ */
+async function renamePageState(): Promise<string> {
+  try {
+    const state = await browser.execute(() => {
+      const active = document.activeElement;
+      return {
+        activeElement: active
+          ? `${active.tagName.toLowerCase()}${active.getAttribute("aria-label") ? `[${active.getAttribute("aria-label")}]` : ""}`
+          : null,
+        documentHasFocus: document.hasFocus(),
+        editorMounted: document.querySelector('[aria-label="Document text"]') !== null,
+        renameFields: document.querySelectorAll("input.rename").length,
+        rows: Array.from(document.querySelectorAll('[role="treeitem"]'))
+          .map((el) => el.textContent?.trim() ?? "")
+          .filter((text) => text !== "")
+          .slice(0, 12),
+      };
+    });
+    return JSON.stringify(state);
+  } catch (error) {
+    return `page state unavailable: ${String(error)}`;
+  }
+}
+
+/**
+ * Double-clicks a row, types the new name and presses Enter. If the field has not appeared the
+ * double-click is repeated (a mitigation, not a cure), and the final failure carries the page
+ * state so a flake explains itself.
+ */
 export async function renameRow(target: ReturnType<typeof row>, title: string): Promise<void> {
-  await target.doubleClick();
   const field = $('input[aria-label="Name"]');
-  await field.waitForExist({ timeout: 5_000 });
+  for (let attempt = 1; ; attempt++) {
+    await target.doubleClick();
+    try {
+      await field.waitForExist({ timeout: attempt < 3 ? 2_000 : 5_000 });
+      break;
+    } catch (error) {
+      const state = await renamePageState();
+      if (attempt >= 3) {
+        throw new Error(
+          `the rename field did not appear after ${attempt} double-clicks; page: ${state}; ${String(error)}`,
+        );
+      }
+      // A rescued attempt still leaves its state in the CI log, so the retry cannot hide the flake.
+      console.warn(`rename field missing after double-click ${attempt}; page: ${state}`);
+    }
+  }
   await field.click();
   await browser.keys(["Control", "a"]);
   await browser.keys(title);
