@@ -19,6 +19,7 @@ The manuscript is the point of the app. Everything else (the binder, the inspect
 | Themes | Light and dark designed together as equals. Neither is derived from the other. |
 | Type | A book serif for manuscript text, a sans for app chrome, a mono for code and markup. |
 | Markdown visibility | CodeMirror 6 live preview. Rendered forms hide their markers off the cursor. Kept forms show as source: syntax in small muted mono, block forms in a tinted panel. See [components.md](components.md) Editor. |
+| Corners, window edge, inputs | Proposal 074, awaiting approval: radius sm/md/lg 6/8/12px, 12px window corners with an inset hairline edge in place of the grey frame, and one 32px input anatomy with an accent border and 3px halo for focus. Values under `[data-proposal="074"]` in [tokens.css](tokens.css), shown in [preview/index.html](preview/index.html). |
 
 ## Principles
 

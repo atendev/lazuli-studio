@@ -72,6 +72,8 @@ Checked 2026-12-09 with the WCAG 2.x relative luminance formula. AA needs 4.5:1 
 | Danger on its subtle background | 5.75 | 6.31 |
 | Warning on its subtle background | 5.37 | 6.87 |
 | Success on its subtle background | 5.23 | 6.96 |
+| Input border on raised, proposal 074 | 3.34 | 3.04 |
+| Focus border on input fill, proposal 074 | 5.42 | 7.05 |
 
 Every pair passes AA. Tertiary text on the dark raised surface (4.72) has the least room, so don't darken it further.
 
