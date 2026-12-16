@@ -1,0 +1,59 @@
+diff --git a/.plan/maps/alpha-build/assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md b/.plan/maps/alpha-build/assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md
+index 86b9cdc..e6ff379 100644
+--- a/.plan/maps/alpha-build/assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md
++++ b/.plan/maps/alpha-build/assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md
+@@ -14,11 +14,13 @@ Method: debug build of `lazuli-desktop` (tickets 061 and 062 merged) driven in a
+ 
+ 4. **Fractional scale on Wayland.** WebKitGTK/GTK3 is not known to support fractional-scale-v1 (not verified against its source here); the runs showed integer-scale rendering resampled by KWin at 1.25 and 1.5. Recorded as the real user experience, not a failure; the border stayed continuous (1.25 and 1.5 px blended).
+ 
+-5. **Menu rows run in fewer configs.** Menus were run in W1, X1, W1.5, X1.5 (not W1.25, W2, X-GDK2). The menu is page content, so scale changes do not change its logic; the three scales chosen cover integer, fractional and Xwayland.
++5. **Menu rows run in fewer configs.** Menus were run in W1, X1, W1.5, X1.5 (not W1.25, W2, X-GDK2). The menu is page content, so scale changes do not change its logic; W1 and X1 cover 1x on Wayland and Xwayland, W1.5 and X1.5 cover 1.5x on both. 1.25, 2x and `GDK_SCALE=2` have no menu run.
+ 
+ 6. **Escape observation.** With no earlier focus, Escape leaves the focus ring on the menu button (the start window has no editor to return to). Not a chrome failure; the Escape check passes. Recorded here only.
+ 
+-7. **Not covered:** dark theme, Project window (same bar component), a physical GNOME or X11 machine.
++7. **Harness fix after the audit.** `harness/task.sh` line 28 lacked the `$FI` prefix on the post-menu click that moves focus away, so that click did nothing. Fixed in the script; the measuring was not rerun. The geometry checks that follow do not depend on that click. There is also no X1 menu contact sheet in `shots/`; the X1 menu result comes from the run log, which was not committed.
++
++8. **Not covered:** top-right and bottom-left resize corners (the harness drives six of the eight resize handles), the tiled and maximised border outside W1, dark theme, Project window (same bar component), a physical GNOME or X11 machine.
+ 
+ ## Audit
+ Filled in after the council.
+diff --git a/.plan/maps/alpha-build/assets/065-chrome-check/harness/task.sh b/.plan/maps/alpha-build/assets/065-chrome-check/harness/task.sh
+index 7c97332..ef9d669 100755
+--- a/.plan/maps/alpha-build/assets/065-chrome-check/harness/task.sh
++++ b/.plan/maps/alpha-build/assets/065-chrome-check/harness/task.sh
+@@ -25,7 +25,7 @@ $FI kd 108 ku 108; sleep .6; shot m7-f10-down
+ $FI kd 1 ku 1; sleep .4; $FI kd 1 ku 1; sleep .4
+ $FI kd 56 kd 33 ku 33 ku 56; sleep .6; shot m8-alt-f
+ $FI kd 1 ku 1; sleep .4
+- m $((x+w/2)) $((y+400)) c; sleep .4
++$FI m $((x+w/2)) $((y+400)) c; sleep .4
+ echo "frame0=$x,$y,$w,$h" >> $LOG
+ # 1 drag
+ $FI drag $((x+$(c 300))) $BY $((x+400)) $((BY+100)); sleep .8; geo drag-by-100,100; shot dragged
+diff --git a/.plan/maps/alpha-build/assets/065-chrome-check/results.md b/.plan/maps/alpha-build/assets/065-chrome-check/results.md
+index 0eb0d6c..18fba7f 100644
+--- a/.plan/maps/alpha-build/assets/065-chrome-check/results.md
++++ b/.plan/maps/alpha-build/assets/065-chrome-check/results.md
+@@ -1,6 +1,6 @@
+-# 065 window chrome check: results (draft, measured 2026-12-16)
++# 065 window chrome check: results (measured 2026-12-16 UTC)
+ 
+-Built app: `cargo build -p lazuli-desktop` (debug, custom-protocol) at branch `t3/check-window-chrome-gnome-x11-scaling` (master batch with 061 and 062 merged). Driven in a private `dbus-run-session kwin_wayland --virtual` (socket `wl-chrome065`, own XDG dirs, one config dir per run). Input: KWin fake-input client (`harness/input.c`), window geometry from a KWin script (`harness/geo.js`), borders from pixel rows of Spectacle shots (`harness/px.py`). Per-run logs: `logs/`. Menu sheets: `shots/`. Start window used for the menus and buttons; geometry pass/fail comes from KWin frame rectangles, not from the page.
++Built app: `cargo build -p lazuli-desktop` (debug, custom-protocol) at branch `t3/check-window-chrome-gnome-x11-scaling` (master batch with 061 and 062 merged). Driven in a private `dbus-run-session kwin_wayland --virtual` (socket `wl-chrome065`, own XDG dirs, one config dir per run). Input: KWin fake-input client (`harness/input.c`), window geometry from a KWin script (`harness/geo.js`), borders from pixel rows of Spectacle shots (`harness/px.py`). The raw per-run logs were not committed. Menu sheets for W1, W1.5 and X1.5 are in `shots/`; X1 has none. Start window used for the menus and buttons; geometry pass/fail comes from KWin frame rectangles, not from the page.
+ 
+ Configs: **W1** Wayland 1x, **X1** Xwayland (`GDK_BACKEND=x11`, confirmed by `xdotool search`) 1x, **W1.25**, **W1.5**, **W2** Wayland with a real output scale set by `kscreen-doctor` inside the private session, **X1.5** Xwayland on a 1.5 output (KWin default: X11 clients unscaled), **X-GDK2** Xwayland with `GDK_SCALE=2` at output scale 1 (stands in for an X11 session with 200% toolkit scaling).
+ 
+diff --git a/.plan/maps/alpha-build/tickets/065-check-window-chrome-on-gnome-x11-and-scaling.md b/.plan/maps/alpha-build/tickets/065-check-window-chrome-on-gnome-x11-and-scaling.md
+index 7c798e5..316e3d4 100644
+--- a/.plan/maps/alpha-build/tickets/065-check-window-chrome-on-gnome-x11-and-scaling.md
++++ b/.plan/maps/alpha-build/tickets/065-check-window-chrome-on-gnome-x11-and-scaling.md
+@@ -21,7 +21,7 @@ Check the custom title bar and in-app menus where the design probe did not reach
+ 
+ ## Answer
+ 
+-On virtual KWin (Wayland and Xwayland, run in a private session off the user's screen), the custom title bar and in-app menus pass in all seven configs I could set up: Wayland at 1x, 1.25, 1.5 and 2; Xwayland at 1x, at a 1.5 output, and with `GDK_SCALE=2`. Drag, bar double-click, edge snap with restore on drag-off, resize from all six edges and corners, the three window buttons and the 1px border all pass. The border is 1px at 1x and under Xwayland on a 1.5 output, 1.25 and 1.5 px blended on Wayland at those scales, and 2px at 2x and with `GDK_SCALE=2`. Menus (click, hover switch, Escape, Alt, F10, Alt+F) pass in the four configs they were run in (W1, X1, W1.5 and X1.5); they were not run at W1.25, W2 or X-GDK2. Full table: [results](../assets/065-chrome-check/results.md). Report: [065 report](../assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md).
++On virtual KWin (Wayland and Xwayland, run in a private session off the user's screen), the custom title bar passes in all seven configs I could set up, and the in-app menus in the four where they were run (below): Wayland at 1x, 1.25, 1.5 and 2; Xwayland at 1x, at a 1.5 output, and with `GDK_SCALE=2`. Drag, bar double-click, edge snap with restore on drag-off, resize from the bottom-right corner, top, left, top-left corner, right and bottom (top-right and bottom-left corners were not driven), the three window buttons and the 1px border all pass. The border is 1px at 1x and under Xwayland on a 1.5 output, 1.25 and 1.5 px blended on Wayland at those scales, and 2px at 2x and with `GDK_SCALE=2`. Tiled keeps the border and maximised drops it; that was checked on W1 only. Menus (click, hover switch, Escape, Alt, F10, Alt+F) pass in the four configs they were run in (W1, X1, W1.5 and X1.5); they were not run at W1.25, W2 or X-GDK2. Full table: [results](../assets/065-chrome-check/results.md). Report: [065 report](../assets/065-check-window-chrome-on-gnome-x11-and-scaling-report.md).
+ 
+ No failures, so there are no failure tickets. Not tested, with the setup named: GNOME (Mutter, Wayland and X11 sessions; no `gnome-shell` on the host and system installs are off limits) and a real X11 window manager (Xorg needs the real GPU and a free VT). One ticket carries both gaps. At 1.25 and 1.5 on Wayland the app rendered at integer scale and KWin resampled it (WebKitGTK/GTK3 is not known to support fractional-scale-v1); that is what a user gets, and the border stayed continuous. Dark theme and the Project window were not checked; the bar is the same component.
+ 
