@@ -5,7 +5,6 @@ WCAG 2 relative-luminance ratios for the new colour pairs in the `[data-proposal
 | Theme | Pair | Ratio |
 |---|---|---|
 | light | danger-hover label | 8.66:1 |
-| light | danger-hover label | 8.66:1 |
 | dark | danger-hover label | 8.97:1 |
 | light | text-disabled on bg-disabled over raised gray-0 | 4.95:1 |
 | light | text-disabled on bg-disabled over canvas gray-50 | 4.64:1 |
