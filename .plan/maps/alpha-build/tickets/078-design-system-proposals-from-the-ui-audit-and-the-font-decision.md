@@ -20,25 +20,12 @@ Which design-system changes does the UI audit call for, and which faces does Laz
 
 ## Done when
 
-- [ ] Every proposal group has a value or rule in `design-system/` (tokens or `components.md`), scoped so the app does not change yet, with a preview in both themes (light row on top, dark row below).
-- [ ] The font decision is written down: bundle or replace, the fallback stack, and the file sizes.
+- [x] Every proposal group has a value or rule in `design-system/` (tokens or `components.md`), scoped so the app does not change yet, with a preview in both themes (light row on top, dark row below).
+- [x] The font decision is written down: bundle or replace, the fallback stack, and the file sizes.
 - [ ] The user approves the preview.
 
-## Handoff
+## Answer
 
-Branch `t3/design-system-proposals-font-decision`, the `wip:` commit this section is in. Audit round 0: no council yet.
+All 10 proposal groups have values in the scoped `[data-proposal="078"]` block of `design-system/tokens.css` and rules in `design-system/components.md` "Proposal 078"; the app does not change. Fonts: bundle Inter, Literata (opsz, with italics) and JetBrains Mono from `@fontsource-variable`, 1.05 MB total and 199 KB of Latin at first paint, with the fallback stacks in `design-system/foundations/typography.md` "Bundled fonts". Row height is 28px. Contrast checks are in `assets/078-contrast.md`. Preview: `assets/078-preview.html` (render `assets/078-preview.png`), light row on top, dark below. Council APPROVE in round 3 (claude 9, gemini 9, gpt skipped). **The user has NOT yet approved the preview**; on approval, the app tickets move the values into `:root`. Report: `assets/078-design-system-proposals-from-the-ui-audit-and-the-font-decision-report.md`.
 
-Done:
-- `design-system/tokens.css`: scoped `[data-proposal="078"]` block (light, two dark blocks, reduced motion) for all 10 groups. Row height picked as 28px.
-- `design-system/components.md`: "Proposal 078" section, one rule list per group.
-- `design-system/foundations/typography.md`: "Bundled fonts": bundle Inter (wght, upright, 219 KB), Literata (opsz, upright + italic, 746 KB), JetBrains Mono (wght, upright, 86 KB). Total 1.05 MB, 199 KB of Latin at first paint. Uses `@fontsource-variable` packages, preloads the Latin uprights, and sets the fallback stacks.
-- `.plan/maps/alpha-build/assets/078-preview-build.py` builds `078-preview.html` (light row on top, dark below, Latin fonts embedded). Rebuild: download the three `@fontsource-variable` tarballs (inter 5.3.2, literata 5.3.1, jetbrains-mono 5.3.1) into `<dir>/<name>/package/`, then run `python3 -I <script> <dir>`.
-- Contrast pairs were checked with the WCAG formula and the numbers are in components.md.
-
-Left, in order:
-1. Render the preview with `html_preview`/`html_render` and fix anything visibly broken.
-2. Deslop against `wayfinder/alpha-build-master`.
-3. Run the council audit, up to 5 rounds, starting at round 1.
-4. Write `## Answer` (the user has NOT approved the preview), the report `assets/078-design-system-proposals-from-the-ui-audit-and-the-font-decision-report.md`, run the Timing close, delete this section, commit, push, and open a PR against `wayfinder/alpha-build-master`.
-
-Read first: this ticket, then the `git show --stat HEAD` files.
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | implement 9m, audit 6m (3 rounds) | tools 101 (14 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 146k | cost $5.30 opus-5-5 + $0.03 haiku-5-5
