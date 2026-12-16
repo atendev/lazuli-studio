@@ -241,3 +241,26 @@ fn a_document_that_fails_to_rewrite_stays_in_the_journal_and_the_rest_finish() {
     assert!(!journal_exists(&root));
     assert_eq!(resolutions(&root, &project), before);
 }
+
+#[test]
+fn the_rewrite_probe_sees_the_stages_of_a_rename_in_order() {
+    use lazuli_core::journal::RewriteStage;
+    use std::sync::{Arc, Mutex};
+
+    let (_dir, root) = novel();
+    let registry = Registry::default();
+    let mut project = open(&registry, &root);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&seen);
+    project.set_rewrite_probe(move |stage| sink.lock().unwrap().push(stage));
+
+    let id = id_of(&project, "Manuscript/Chapter 1.md");
+    project.item_rename(&id, "Opening").unwrap();
+
+    let seen = seen.lock().unwrap();
+    let rewritten = project.link_report().rewritten;
+    assert!(rewritten > 0);
+    assert_eq!(seen.first(), Some(&RewriteStage::AfterRename));
+    let counts: Vec<_> = (1..=rewritten).map(RewriteStage::AfterRewrites).collect();
+    assert_eq!(seen[1..], counts[..]);
+}
