@@ -28,17 +28,20 @@ How should Lazuli's corners, window edge and form inputs look? Settle it in the 
 
 ## Handoff
 
-Branch `t3/design-round-corners-window-edge`, wip commit below. No council round run yet (next is round 1).
+Handoff 2. Branch `t3/design-round-corners-window-edge-1`, wip commit below (handoff 1's work cherry-picked on top of 762afac). Council round 1 dispatched; round 2 is next.
 
 Done:
-- Border source found: `apps/desktop/src/styles.css:685` `.frame[data-edge="line"] { border: 1px solid var(--lz-border-strong) }`, set by `TitleBar.tsx:81` when not maximised or full screen. Windows are undecorated, not transparent (`src-tauri/src/host.rs:186,290,312`), so corners are square. GTK theme is not the source.
-- Input bug: `.inp { flex: 1 }` (styles.css ~545) collapses Name and Template to ~20px inside the column `.fld`; Location keeps 28px. Global `:focus-visible` 2px outline + 2px offset is the thick ring.
-- `design-system/tokens.css`: proposal block scoped to `[data-proposal="074"]` (app never sets it, so app unchanged). Radius sm 6, md 8, lg 12, window 12, menu padding 6; input 32px, pad 10, label gap 6, stack 16; focus = accent border + 3px halo; window edge hairline overlay. Contrast checked (input border L 3.34, D 3.04 raised / 3.36 fill; focus L 5.42, D 6.39).
-- `design-system/preview/index.html` + `build.py` (inlines tokens with themes scoped to `.lz-light`/`.lz-dark`, plus logo). Run `python3 -I design-system/preview/build.py` after token edits.
+- Docs: `layout.md` radius table with a Proposed (074) column, form spacing tokens, new Window edge section; `components.md` 074 notes for Button, Text input anatomy table with contrast pairs, new Select section, Menu padding, Title bar edge; `color.md` two rows; README Decisions row. Contrast checked (script: same WCAG formula; all pairs >= 3.04 non-text, >= 5.21 text).
+- Preview: font note (system-ui fallback, Noto Sans here per `fc-match system-ui`; JS swaps the note if Inter is installed), instant focus, `box-sizing: border-box` on After inputs (sonnet render check found a 22px overflow; fixed, not re-rendered). Render check: contentHeight 1942 per theme, no console errors, no other defects.
+- Deslop: nothing to remove.
+
+Council round 1 (auto, two-seat; gpt skipped: Copilot credits 18 <= 20):
+- claude APPROVE 8. Minor: (1) duplicate dark override in tokens.css proposal: declined, mirrors the file's own dark-theme pattern; (2) Noto Sans claim unsupported: rebutted with `fc-match system-ui`; (3) "Template border all but vanishes" overstated: fixed, now names border-default at 1.36/1.35.
+- gemini pending: task thread "074 council gemini round 1" (antigravity gemini-4-neon). Read its reply with t3_thread_read. Brief context in untracked `.council-074-brief.md`; diff in untracked `.council-074.diff` (regenerate; never commit either).
 
 Left, in order:
-1. html_preview needs inline `html` (path refused). Make a compact copy (strip comments, small logo) and preview light and dark separately; page is >2000px so render two frames, Light then Dark.
-2. Update `foundations/layout.md` (radius table, proposed column), `components.md` (Text input anatomy, Select, Button secondary fill, Menu padding, Title bar window edge, focus rule), README Decisions row, `foundations/color.md` contrast rows.
-3. Deslop, council rounds, report at `.plan/maps/alpha-build/assets/074-design-round-corners-window-edge-and-inputs-report.md`, push, PR to `wayfinder/alpha-build-master`.
+1. Triage gemini's reply; round 2 must re-check the border-box and note fixes (confirming round for claude, haiku).
+2. Show the preview: inline copies via `compact.py`/`prune.py` (rebuild from index.html: drop comments, other theme, unused vars, small logo) then html_preview + html_render, Light then Dark, height 1942.
+3. Report at `.plan/maps/alpha-build/assets/074-design-round-corners-window-edge-and-inputs-report.md` (include the font-file line for the next design ticket), commit, push, PR to `wayfinder/alpha-build-master`, Timing close, record Answer.
 
-Read first: this ticket, `design-system/tokens.css` tail, `design-system/preview/index.html`.
+Read first: this ticket, `design-system/components.md` Text input, `design-system/preview/index.html` lines 256-360.

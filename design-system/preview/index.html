@@ -319,6 +319,7 @@
 .after .row { display: flex; gap: var(--lz-space-3); }
 .after .row > .inp { flex: 1; }
 .after .inp {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   height: var(--lz-input-height);
@@ -332,7 +333,7 @@
   transition: border-color var(--lz-duration-fast) ease;
 }
 .after .inp.is-hover { border-color: var(--lz-input-border-hover); }
-.after .inp.is-focus { border-color: var(--lz-focus-ring); box-shadow: 0 0 0 var(--lz-focus-halo-width) var(--lz-focus-halo); }
+.after .inp.is-focus { border-color: var(--lz-focus-ring); box-shadow: 0 0 0 var(--lz-focus-halo-width) var(--lz-focus-halo); transition: none; }
 .after .inp[readonly] { background: var(--lz-input-bg-readonly); }
 .after .inp:disabled { opacity: 0.45; }
 .after .inp[aria-invalid="true"] { border-color: var(--lz-danger); }
@@ -360,6 +361,7 @@ code { font: 400 var(--lz-text-sm) var(--lz-font-mono); }
   <header class="intro">
     <h1>Proposal 074: rounder corners, a quiet window edge, one input anatomy</h1>
     <p>Before is v0.1.0 as built. After uses the values under <code>[data-proposal="074"]</code> in <code>design-system/tokens.css</code>. Light on top, dark below. Hover and focus are pinned on so they can be compared.</p>
+    <p data-font-note>Fonts: <code>--lz-font-ui</code> names Inter, but the design system ships no Inter or Literata font file yet, so this page draws its UI text in the <code>system-ui</code> fallback (Noto Sans on the KDE machine it was built on), the same face the app shows today.</p>
   </header>
   <section class="board lz-light" data-name="Light"></section>
   <section class="board lz-dark" data-name="Dark"></section>
@@ -399,7 +401,7 @@ code { font: 400 var(--lz-text-sm) var(--lz-font-mono); }
       </div>
     </div>
   </div>
-  <p class="note">Before: Name and Template collapse to about 20px because <code>.inp</code> has <code>flex: 1</code> inside a column, Location keeps 28px, and Template's border all but vanishes. After: every control is 32px with one border, one radius and one focus style.</p>
+  <p class="note">Before: Name and Template collapse to about 20px because <code>.inp</code> has <code>flex: 1</code> inside a column, Location keeps 28px, and Template uses the fainter <code>--lz-border-default</code>, under the 3:1 a field edge needs in both themes. After: every control is 32px with one border, one radius and one focus style.</p>
 
   <h3>Text input, every state</h3>
   <div class="states" data-states></div>
@@ -449,6 +451,20 @@ function stateCell(side, attrs, cls, err) {
   const msg = err ? `<div class="err">${icon}${message}</div>` : "";
   const proposal = side === "after" ? ' data-proposal="074"' : "";
   return `<div class="cell ${side}"${proposal}><div class="fld" style="margin-top:0"><input class="inp ${cls ?? ""}" ${attrs}>${msg}</div></div>`;
+}
+
+function hasFont(name) {
+  const ctx = document.createElement("canvas").getContext("2d");
+  const probe = "Lazuli 0123456789 mmmmwwwwiiii";
+  ctx.font = "16px monospace";
+  const base = ctx.measureText(probe).width;
+  ctx.font = `16px "${name}", monospace`;
+  return ctx.measureText(probe).width !== base;
+}
+
+if (hasFont("Inter")) {
+  document.querySelector("[data-font-note]").textContent =
+    "Fonts: Inter is installed on this machine, so this page shows it. The app ships no Inter or Literata file yet, so machines without them see the system-ui fallback.";
 }
 
 for (const board of document.querySelectorAll(".board")) {
