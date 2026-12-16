@@ -22,6 +22,20 @@ How should Lazuli's corners, window edge and form inputs look? Settle it in the 
 
 ## Done when
 
-- [ ] `design-system/tokens.css`, `foundations/layout.md`, `components.md` and the Decisions table describe the new corner radii, the window edge and the input anatomy, with contrast checked in both themes.
-- [ ] A static preview page shows before and after for the About window, the New project dialog, a text input in every state, a select and a button row, with light on top and dark below. It lives in `design-system/preview/` and is served to the user with `html_preview` and `html_render`.
-- [ ] No file under `apps/` changes. The app change is a separate ticket that exists only after the user approves the preview.
+- [x] `design-system/tokens.css`, `foundations/layout.md`, `components.md` and the Decisions table describe the new corner radii, the window edge and the input anatomy, with contrast checked in both themes.
+- [x] A static preview page shows before and after for the About window, the New project dialog, a text input in every state, a select and a button row, with light on top and dark below. It lives in `design-system/preview/` and is served to the user with `html_preview` and `html_render`.
+- [x] No file under `apps/` changes. The app change is a separate ticket that exists only after the user approves the preview.
+
+## Answer
+
+Proposal 074 is settled in the design system and waits for the user's approval. Every value is scoped under `[data-proposal="074"]` in `design-system/tokens.css`, so the app does not change yet.
+
+- Corners: `--lz-radius-sm/md/lg` go to 6/8/12px, and the new `--lz-radius-window` is 12px.
+- Window edge: the 1px `--lz-border-strong` frame goes away. In its place come 12px corners and `--lz-window-edge`, an inset hairline drawn above the page (light: 18% ink; dark: 60% black plus a 6% white inner line). Neither shows when the window is maximised or full screen.
+- Inputs: one anatomy for every field and select. Border-box, 32px including the border, 10px side padding, 8px radius, a 1px `--lz-input-border`, the label 6px above, and 16px between fields. Focus is an accent border plus a 3px halo with no offset outline. Hover darkens the border, read-only gets a tinted fill, disabled is 45% opacity, and error gets a danger border, a danger halo and a message with an icon. Form buttons are 32px. The secondary button fill is `--lz-bg-hover` and its hover is `--lz-bg-active`.
+- Why: the user's three notes. The 2px offset outline read as a thick blue frame, and `.inp { flex: 1 }` inside a column collapsed the fields to about 20px. All new pairs pass WCAG AA in both themes (non-text at least 3.04, text at least 5.21).
+- Left out: no file under `apps/` changes. The app ticket moves the values into `:root`, deletes the scoped block and removes `.inp { flex: 1 }`. It starts only after the user approves `design-system/preview/index.html`. Bundling the Inter and Literata font files belongs to a later design ticket.
+
+Report: [074 decision report](../assets/074-design-round-corners-window-edge-and-inputs-report.md). Council APPROVE in round 2 (claude 8, gemini 9, gpt skipped).
+
+Timing: wall 9m, active 9m, user 0s, wait 0s, blocked 0s | implement 8m, handoff 44s | tools 41 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 163k | cost $3.05 opus-5-5
