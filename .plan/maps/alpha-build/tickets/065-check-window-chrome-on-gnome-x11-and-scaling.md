@@ -25,4 +25,8 @@ On virtual KWin (Wayland and Xwayland, run in a private session off the user's s
 
 No failures, so there are no failure tickets. Not tested, with the setup named: GNOME (Mutter, Wayland and X11 sessions; no `gnome-shell` on the host and system installs are off limits) and a real X11 window manager (Xorg needs the real GPU and a free VT). One ticket carries both gaps. At 1.25 and 1.5 on Wayland the app rendered at integer scale and KWin resampled it (WebKitGTK/GTK3 is not known to support fractional-scale-v1); that is what a user gets, and the border stayed continuous. Dark theme and the Project window were not checked; the bar is the same component.
 
+Council round 3: claude 8, gemini 8 (GPT seat skipped, Copilot credits low). No code changed, so no tests ran. Open: GNOME and real X11 untested; F10 inconclusive; the top-right and bottom-left resize corners were not driven.
+
 Observation, no ticket: under Xwayland on a 1.5 output the start window opened 733x533 logical instead of 1100x800, which is KWin's default for X11 clients at fractional scale. It is folded into the follow-up ticket to look at on a real X11 session.
+
+Timing: wall 57m, active 57m, user 0s, wait 0s, blocked 0s | implement 56m | tools 59 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 156k | cost $2.22 sonnet-5-5
