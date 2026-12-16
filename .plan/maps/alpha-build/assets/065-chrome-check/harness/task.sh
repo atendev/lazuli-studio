@@ -25,7 +25,8 @@ $FI kd 108 ku 108; sleep .6; shot m7-f10-down
 $FI kd 1 ku 1; sleep .4; $FI kd 1 ku 1; sleep .4
 $FI kd 56 kd 33 ku 33 ku 56; sleep .6; shot m8-alt-f
 $FI kd 1 ku 1; sleep .4
-$FI m $((x+w/2)) $((y+400)) c; sleep .4
+# NOTE: the next line lacks the $FI prefix, so the click never ran in the recorded runs
+ m $((x+w/2)) $((y+400)) c; sleep .4
 echo "frame0=$x,$y,$w,$h" >> $LOG
 # 1 drag
 $FI drag $((x+$(c 300))) $BY $((x+400)) $((BY+100)); sleep .8; geo drag-by-100,100; shot dragged
