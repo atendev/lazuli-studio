@@ -132,8 +132,15 @@ const nav = (over: Partial<Nav> = {}): Nav => ({
   kbd: true,
   ...over,
 });
+const keyEvent = (k: string, mods: Partial<KeyboardEvent> = {}) => ({
+  key: k,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  ...mods,
+});
 const press = (cur: Nav, k: string, mods: Partial<KeyboardEvent> = {}) =>
-  navReduce(cur, { key: k, ctrlKey: false, altKey: false, metaKey: false, ...mods }, ctx);
+  navReduce(cur, keyEvent(k, mods), ctx);
 
 test("navReduce walks the entries and wraps at both ends", () => {
   expect(press(nav({ item: 0 }), "ArrowUp")).toMatchObject({ kind: "go", nav: { item: 2 } });
@@ -172,6 +179,10 @@ test("navReduce runs an enabled entry and ignores a disabled or id-less one", ()
   expect(press(nav({ item: 0 }), "Enter")).toEqual({ kind: "run", id: "a" });
   expect(press(nav({ item: 2, sub: 1 }), " ")).toEqual({ kind: "run", id: "dark" });
   expect(press(nav({ item: 1 }), "Enter")).toEqual({ kind: "swallow" });
+  const idless = [...entries, entry("", { label: "Plain" })];
+  expect(navReduce(nav({ item: 3 }), keyEvent("Enter"), { entries: idless, topCount: 4 })).toEqual({
+    kind: "swallow",
+  });
 });
 
 test("navReduce closes on Escape from the bar and on Tab, and passes other keys through", () => {
