@@ -182,6 +182,7 @@ impl Registry {
             rescue_dir: None,
             report: ReconcileReport::default(),
             link_report: LinkReport::default(),
+            rewrite_probe: None,
         };
         project.load(current_format, migrations)?;
         project.recover_journal();
@@ -211,6 +212,7 @@ pub struct Project {
     pub(crate) rescue_dir: Option<PathBuf>,
     pub(crate) report: ReconcileReport,
     pub(crate) link_report: LinkReport,
+    pub(crate) rewrite_probe: Option<crate::journal::RewriteProbe>,
 }
 
 impl Drop for Project {
