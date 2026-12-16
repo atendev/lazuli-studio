@@ -110,6 +110,9 @@ table.sz td:last-child { text-align: right; }
 .row.sel-inactive { background: var(--lz-bg-selected-inactive); }
 .row.kbd-focus { outline: var(--lz-focus-ring-width) solid var(--lz-focus-ring); outline-offset: calc(var(--lz-focus-ring-width) * -1); }
 .row.drop-into { background: var(--lz-bg-selected); }
+.sidebar.static { height: auto; overflow: visible; }
+.drag-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.drag-pair .row { font-size: var(--lz-text-sm); }
 .row.empty { color: var(--lz-text-tertiary); font-size: var(--lz-text-sm); }
 .dropline { position: absolute; left: calc(8px + var(--d, 0) * 16px); right: 4px; bottom: -1px; height: var(--lz-dropline-height); background: var(--lz-accent); border-radius: 1px; pointer-events: none; }
 .chev { width: 12px; height: 12px; color: var(--lz-text-tertiary); transition: transform var(--lz-duration-fast) var(--lz-ease-out); }
@@ -238,7 +241,7 @@ PANELS = f"""
   <h2>5. Find card</h2>
   <p class="note">28px controls, count in a reserved 12ch, current match in a stronger orange.</p>
   <div class="editor">
-    <div class="find"><div class="ffield"><span class="q">lamp</span><span class="fcount">2 of 14</span></div><span class="fbtn on">Aa</span><span class="fbtn focus">↑</span><span class="fbtn">↓</span></div>
+    <div class="find"><div class="ffield"><span class="q">lamp</span><span class="fcount">2 of 14</span></div><span class="fbtn on">Aa</span><span class="fbtn">↑</span><span class="fbtn">↓</span></div>
     <p class="ms" style="font-size:16px">The <mark>lamp</mark> had gone out hours ago. She lit a second <mark class="cur">lamp</mark> from the first, and the <mark>lamp</mark>light caught the page.</p>
   </div>
   <span class="tag">Count widths: no reflow</span>
@@ -266,9 +269,9 @@ PANELS = f"""
     <div class="row">{CHEV.format(cls=" open")}Part One</div>
     <div class="row sel" style="--d:1">{DOC}Chapter One</div>
     <div class="row kbd-focus" style="--d:1">{DOC}Chapter Two</div>
-    <div class="row" style="--d:1">{DOC}Chapter Three<span class="dropline" style="--d:1"></span></div>
+    <div class="row" style="--d:1">{DOC}Chapter Three</div>
     <div class="row" style="--d:1">{DOC}Chapter Four</div>
-    <div class="row drop-into">{CHEV.format(cls="")}Part Two</div>
+    <div class="row">{CHEV.format(cls="")}Part Two</div>
     <div class="row">{CHEV.format(cls="")}Part Three</div>
     <div class="sec">Research</div>
     <div class="row empty" style="--d:1">Nothing here yet</div>
@@ -277,6 +280,11 @@ PANELS = f"""
     <div class="sec">Unfocused tree</div>
     <div class="row sel-inactive" style="--d:1">{DOC}Chapter One</div>
     <div class="row" style="--d:1">{DOC}Notes</div>
+  </div>
+  <span class="tag">While dragging: between rows, or into a folder</span>
+  <div class="drag-pair">
+    <div class="sidebar static"><div class="row" style="--d:1">{DOC}Chapter Three<span class="dropline" style="--d:1"></span></div><div class="row" style="--d:1">{DOC}Chapter Four</div></div>
+    <div class="sidebar static"><div class="row drop-into">{CHEV.format(cls="")}Part Two</div><div class="row">{CHEV.format(cls="")}Part Three</div></div>
   </div>
   <span class="tag">Start screen recents: no standing fill on the first row</span>
   <ul class="rlist"><li class="row">Novel<small>~/Projects</small></li><li class="row kbd-focus">Short stories<small>~/Writing</small></li><li class="row">Essays<small>~/Writing</small></li></ul>
