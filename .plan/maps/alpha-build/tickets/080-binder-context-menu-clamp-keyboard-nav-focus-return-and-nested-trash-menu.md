@@ -1,0 +1,21 @@
+---
+type: task
+blocked_by: ["078"]
+assets: ["075-ui-audit-findings.md"]
+---
+
+## Question
+
+Can the Binder context menu stay on screen, work from the keyboard, return focus when it closes, and show the nested Trash menu?
+
+## What is known
+
+- Findings F12-F15 in [UI audit findings](../assets/075-ui-audit-findings.md). Each finding row carries the measured values, files and fix kind.
+- Binder.tsx:393 places the menu at the pointer with no clamp (F12). Context menu motion is an opacity fade with no scale (F76 wins over F14). Design-system group 4 (menus).
+- Builds to the design-system result of [078](./078-design-system-proposals-from-the-ui-audit-and-the-font-decision.md); do not start before it is approved.
+- Overlaps with [101](./101-decompose-menubar-projectwindow-and-binder.md).
+
+## Done when
+
+- [ ] Findings F12-F15 are fixed in the app (or each skipped one is named with the reason).
+- [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.

@@ -1,0 +1,22 @@
+---
+type: task
+blocked_by: ["078"]
+assets: ["075-ui-audit-findings.md"]
+---
+
+## Question
+
+Can focus mode be left with the mouse, stay in sync with the menu, reflow the text column once, and show a save cue in the footer?
+
+## What is known
+
+- Findings F46-F49, F72, F80 in [UI audit findings](../assets/075-ui-audit-findings.md). Each finding row carries the measured values, files and fix kind.
+- Focus mode snaps with no chrome cross-fade (F80 wins over F46); the F46 fix is to stop the double reflow. Typewriter scroll and dimming are later, per `docs/v010-scope.md`. F48 is unconfirmed live. Design-system group 6.
+- Builds to the design-system result of [078](./078-design-system-proposals-from-the-ui-audit-and-the-font-decision.md); do not start before it is approved.
+- Overlaps with [101](./101-decompose-menubar-projectwindow-and-binder.md).
+- Overlaps with [103](./103-split-styles-css-by-feature-and-move-test-support-out-of-the-app-tsconfig.md).
+
+## Done when
+
+- [ ] Findings F46-F49, F72, F80 are fixed in the app (or each skipped one is named with the reason).
+- [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.

@@ -1,0 +1,22 @@
+---
+type: task
+blocked_by: []
+assets: ["076-thermo-review.md"]
+---
+
+## Question
+
+Can the 220-line CLI `run()` become one function per command, and `document.rs` share one write pipeline?
+
+## What is known
+
+- Findings B11, A4 in the [thermo-nuclear review](../assets/076-thermo-review.md).
+- `lazuli-cli/src/main.rs:158-376` is one `run()` match: `open + resolve_item + report_item` repeats in nine arms and stdin-to-string repeats twice. One function per command plus a `with_item` helper; move the hidden `SaveLoop` harness behind a debug-only subcommand.
+- `unwrap_or_default()` at `main.rs` 348, 386 and 487 prints `null` when serialising fails (A4); propagate the error.
+- `document.rs` (221-362) repeats the open-id check, disk read, `OpenDocument` build and encode, size check, atomic write and hash three times; extract `write_text`, `open_for`, `read_disk`.
+- Keep the assert_cmd and document tests green.
+
+## Done when
+
+- [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
+- [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
