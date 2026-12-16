@@ -715,7 +715,8 @@ fn scan(
         disk: &mut Vec<DiskEntry>,
     ) -> Result<Vec<usize>, CoreError> {
         let mut found = Vec::new();
-        let folder_text = parent.map(|p| names::fold(&format!("{}.md", disk[p].name)));
+        let folder_text =
+            parent.map(|p| names::fold(&format!("{}{}", disk[p].name, names::DOCUMENT_EXT)));
         for entry in fs::read_dir(project.root.join(dir_path))?.flatten() {
             let Ok(name) = entry.file_name().into_string() else {
                 continue;

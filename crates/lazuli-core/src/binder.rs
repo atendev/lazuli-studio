@@ -11,6 +11,7 @@
 //! Rename, move, Trash and put back also rewrite the links to the Documents they move (`journal`).
 
 use crate::index::{hash_bytes, Index};
+use crate::names::{has_document_ext, strip_document_ext, DOCUMENT_EXT};
 use crate::project::{Project, BINDER_FILE};
 use crate::{atomic, names, CoreError};
 use serde::{Deserialize, Serialize};
@@ -19,7 +20,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const FOLDER_UNTITLED: &str = "Untitled Folder";
-const DOCUMENT_EXT: &str = ".md";
 const NOTES_DIR: &str = "notes";
 const SNAPSHOTS_DIR: &str = "snapshots";
 
@@ -956,19 +956,6 @@ fn sibling_rel(path: &str, name: &str) -> String {
     match path.rsplit_once('/') {
         Some((parent, _)) => format!("{parent}/{name}"),
         None => name.to_string(),
-    }
-}
-
-fn has_document_ext(name: &str) -> bool {
-    name.len() > DOCUMENT_EXT.len()
-        && name[name.len() - DOCUMENT_EXT.len()..].eq_ignore_ascii_case(DOCUMENT_EXT)
-}
-
-fn strip_document_ext(name: &str) -> &str {
-    if has_document_ext(name) {
-        &name[..name.len() - DOCUMENT_EXT.len()]
-    } else {
-        name
     }
 }
 

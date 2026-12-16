@@ -702,3 +702,14 @@ fn empty_trash_keeps_the_pruned_tree_when_binder_json_cannot_be_written() {
         "the next write drops the emptied Item"
     );
 }
+
+#[test]
+fn a_multibyte_name_with_another_extension_is_not_a_document() {
+    let (_dir, mut p) = new_project();
+    fs::write(p.root().join("Manuscript/éé.x"), "text").unwrap();
+    p.reconcile().unwrap();
+    let id = p.binder_get().manuscript[0].id.clone();
+    assert!(!p.binder_get().manuscript[0].is_document());
+    p.item_rename(&id, "ée.x").unwrap();
+    assert_eq!(p.binder_get().manuscript[0].name, "ée.x");
+}

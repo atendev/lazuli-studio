@@ -36,6 +36,29 @@ const BLOCKED_CHARS: &str = r#"\/:*?"<>|[]#^"#;
 /// The name a new Document starts with.
 pub const UNTITLED: &str = "Untitled";
 
+/// The extension of a Document's file.
+pub const DOCUMENT_EXT: &str = ".md";
+
+/// The part of `name` before a trailing `.md` (any case), or `None` when it has none. The stem may be empty.
+pub fn split_document_ext(name: &str) -> Option<&str> {
+    let at = name.len().checked_sub(DOCUMENT_EXT.len())?;
+    name.get(at..)?
+        .eq_ignore_ascii_case(DOCUMENT_EXT)
+        .then(|| &name[..at])
+}
+
+/// Whether `name` is a Markdown file name: a non-empty stem and `.md`.
+pub fn has_document_ext(name: &str) -> bool {
+    split_document_ext(name).is_some_and(|stem| !stem.is_empty())
+}
+
+/// `name` without its `.md`, or `name` itself when it has none.
+pub fn strip_document_ext(name: &str) -> &str {
+    split_document_ext(name)
+        .filter(|stem| !stem.is_empty())
+        .unwrap_or(name)
+}
+
 /// Checks a name on its own: characters, dots, trailing space and period, Windows device names.
 ///
 /// Control characters are refused too, since Windows refuses them. Clashes and Folder-text names need
