@@ -58,7 +58,7 @@ export const footerLook = (): FooterLook => {
     return element ? getComputedStyle(element)[property] : "";
   };
   return {
-    page: getComputedStyle(document.body).backgroundColor,
+    page: getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor,
     footer: colour("footer.focus-footer", "backgroundColor"),
     hint: colour(".focus-hint", "color"),
     words: colour("footer.focus-footer > span:last-child", "color"),

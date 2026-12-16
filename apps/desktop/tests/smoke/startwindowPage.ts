@@ -59,7 +59,7 @@ export const look = (): Look => {
   };
   return {
     theme: document.documentElement.getAttribute("data-theme"),
-    page: getComputedStyle(document.body).backgroundColor,
+    page: getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor,
     panel: paint(".s-left") || paint("aside.binder") || paint(".about"),
   };
 };

@@ -19,5 +19,11 @@ Can the 074 values move from `[data-proposal="074"]` into `:root` and the app, w
 
 ## Done when
 
-- [ ] The corners, window edge and input rules are in `:root` and the app, the scoped 074 block is gone, and the fields are 32px in every dialog.
-- [ ] Vitest and mocked Playwright tests pass; the user checks light and dark on a virtual display or localhost URL.
+- [x] The corners, window edge and input rules are in `:root` and the app, the scoped 074 block is gone, and the fields are 32px in every dialog.
+- [x] Vitest and mocked Playwright tests pass; the user checks light and dark on a virtual display or localhost URL.
+
+## Answer
+
+Yes. The 074 values are in `:root` (light and dark), the scoped block is gone, and the app uses them: 12px window corners with an inset hairline edge, one 32px `.inp` anatomy with a 3px focus halo, 32px dialog buttons, transparent undecorated windows (`host.rs`). Vitest 600 and mocked Playwright 56 pass on Chromium; `tsc` passes and `biome ci` exits 0 (10 warnings, 5 above base). The New project dialog was rendered light and dark; the real binary in an isolated virtual KWin (Wayland and X11) shows the rounded transparent window with no KWin shadow. Council: round 2, claude 8, gemini 9 (GPT skipped for quota). Not checked: the user's real KWin settings and other compositors. Report: [079 report](../assets/079-apply-the-074-corners-window-edge-and-inputs-in-the-app-report.md).
+
+Timing: wall 13m, active 13m, user 0s, wait 0s, blocked 0s | implement 12m | tools 56 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 143k | cost $2.11 sonnet-5-5

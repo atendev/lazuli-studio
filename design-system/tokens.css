@@ -70,10 +70,12 @@
   --lz-space-9: 64px;
 
   /* Radius */
-  --lz-radius-sm: 4px;
-  --lz-radius-md: 6px;
-  --lz-radius-lg: 10px;
+  --lz-radius-sm: 6px;
+  --lz-radius-md: 8px;
+  --lz-radius-lg: 12px;
+  --lz-radius-window: 12px;
   --lz-radius-full: 999px;
+  --lz-menu-padding: 6px;
 
   /* Sizes */
   --lz-control-sm: 24px;
@@ -82,6 +84,11 @@
   --lz-row-height: 26px;
   --lz-titlebar-height: 38px;
   --lz-statusbar-height: 24px;
+  --lz-input-height: var(--lz-control-lg);
+  --lz-input-pad-x: 10px;
+  --lz-field-label-gap: 6px;
+  --lz-field-stack-gap: var(--lz-space-5);
+  --lz-focus-halo-width: 3px;
   --lz-binder-width: 260px;
   --lz-inspector-width: 300px;
 
@@ -129,6 +136,13 @@
   --lz-accent-subtle: var(--lz-blue-100);
   --lz-accent-text: var(--lz-blue-700);
   --lz-focus-ring: var(--lz-blue-500);
+  --lz-focus-halo: rgba(36, 80, 184, 0.22);
+  --lz-danger-halo: rgba(180, 35, 24, 0.2);
+  --lz-input-bg: var(--lz-gray-0);
+  --lz-input-bg-readonly: var(--lz-gray-50);
+  --lz-input-border: var(--lz-gray-400);
+  --lz-input-border-hover: var(--lz-gray-500);
+  --lz-window-edge: inset 0 0 0 1px rgba(16, 20, 28, 0.18);
 
   --lz-danger: #b42318;
   --lz-danger-subtle: #fdecea;
@@ -176,6 +190,13 @@
     --lz-accent-subtle: var(--lz-blue-800);
     --lz-accent-text: var(--lz-blue-300);
     --lz-focus-ring: var(--lz-blue-400);
+    --lz-focus-halo: rgba(138, 166, 245, 0.3);
+    --lz-danger-halo: rgba(242, 139, 130, 0.25);
+    --lz-input-bg: var(--lz-gray-850);
+    --lz-input-bg-readonly: var(--lz-gray-900);
+    --lz-input-border: #6a707b;
+    --lz-input-border-hover: #8a909b;
+    --lz-window-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
 
     --lz-danger: #f28b82;
     --lz-danger-subtle: #3a1f1d;
@@ -223,6 +244,13 @@
   --lz-accent-subtle: var(--lz-blue-800);
   --lz-accent-text: var(--lz-blue-300);
   --lz-focus-ring: var(--lz-blue-400);
+  --lz-focus-halo: rgba(138, 166, 245, 0.3);
+  --lz-danger-halo: rgba(242, 139, 130, 0.25);
+  --lz-input-bg: var(--lz-gray-850);
+  --lz-input-bg-readonly: var(--lz-gray-900);
+  --lz-input-border: #6a707b;
+  --lz-input-border-hover: #8a909b;
+  --lz-window-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
 
   --lz-danger: #f28b82;
   --lz-danger-subtle: #3a1f1d;
@@ -238,56 +266,6 @@
   --lz-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --lz-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
   --lz-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-/*
- * Proposal 074: rounder corners, a quiet window edge and one input anatomy.
- * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
- * design-system/preview/index.html shows it. On approval, the app ticket moves these values
- * into the blocks above and deletes this one.
- */
-[data-proposal="074"] {
-  --lz-radius-sm: 6px;
-  --lz-radius-md: 8px;
-  --lz-radius-lg: 12px;
-  --lz-radius-window: 12px;
-  --lz-menu-padding: 6px;
-
-  --lz-input-height: var(--lz-control-lg);
-  --lz-input-pad-x: 10px;
-  --lz-field-label-gap: 6px;
-  --lz-field-stack-gap: var(--lz-space-5);
-  --lz-focus-halo-width: 3px;
-
-  --lz-input-bg: var(--lz-gray-0);
-  --lz-input-bg-readonly: var(--lz-gray-50);
-  --lz-input-border: var(--lz-gray-400);
-  --lz-input-border-hover: var(--lz-gray-500);
-  --lz-focus-halo: rgba(36, 80, 184, 0.22);
-  --lz-danger-halo: rgba(180, 35, 24, 0.2);
-  --lz-window-edge: inset 0 0 0 1px rgba(16, 20, 28, 0.18);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) [data-proposal="074"] {
-    --lz-input-bg: var(--lz-gray-850);
-    --lz-input-bg-readonly: var(--lz-gray-900);
-    --lz-input-border: #6a707b;
-    --lz-input-border-hover: #8a909b;
-    --lz-focus-halo: rgba(138, 166, 245, 0.3);
-    --lz-danger-halo: rgba(242, 139, 130, 0.25);
-    --lz-window-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
-  }
-}
-
-:root[data-theme="dark"] [data-proposal="074"] {
-  --lz-input-bg: var(--lz-gray-850);
-  --lz-input-bg-readonly: var(--lz-gray-900);
-  --lz-input-border: #6a707b;
-  --lz-input-border-hover: #8a909b;
-  --lz-focus-halo: rgba(138, 166, 245, 0.3);
-  --lz-danger-halo: rgba(242, 139, 130, 0.25);
-  --lz-window-edge: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

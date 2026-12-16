@@ -117,20 +117,20 @@ test("the bar is 38px, and the bar, menus' place and name drag the window", asyn
   }
 });
 
-test("maximising turns the button into Restore and drops the border", async () => {
+test("maximising turns the button into Restore and drops the rounded edge", async () => {
   await shell("My Novel", "all");
   await expect.element(button("Maximise")).toBeVisible();
-  expect(getComputedStyle(frame()).borderTopWidth).toBe("1px");
+  expect(getComputedStyle(frame()).borderTopLeftRadius).toBe("12px");
   win.state.maximized = true;
   for (const f of win.listeners.resized) f();
   await expect.element(button("Restore")).toBeVisible();
-  expect(getComputedStyle(frame()).borderTopWidth).toBe("0px");
+  expect(getComputedStyle(frame()).borderTopLeftRadius).toBe("0px");
 });
 
-test("a full screen window has no border", async () => {
+test("a full screen window has square corners and no edge", async () => {
   win.state.fullscreen = true;
   await shell("My Novel", "all");
-  await expect.poll(() => getComputedStyle(frame()).borderTopWidth).toBe("0px");
+  await expect.poll(() => getComputedStyle(frame()).borderTopLeftRadius).toBe("0px");
 });
 
 test("an unfocused window dims the name and controls", async () => {
@@ -182,7 +182,7 @@ test("at 480px a long name is cut, and the menus' place, controls and drag area 
   expect(box(".tb-controls").right).toBeLessThanOrEqual(480);
 });
 
-test("focus mode hides the bar and border, and Escape brings both back", async () => {
+test("focus mode hides the bar and edge, and Escape brings both back", async () => {
   const tree: BinderDto = { manuscript: [], research: [], trash: [], missing: [] };
   await shell(
     "My Novel",
@@ -192,9 +192,9 @@ test("focus mode hides the bar and border, and Escape brings both back", async (
   await expect.element(button("Close")).toBeVisible();
   await fake.emit("menu-chosen", { action: "focus_mode" });
   await expect.poll(() => getComputedStyle(bar()).display).toBe("none");
-  expect(getComputedStyle(frame()).borderTopWidth).toBe("0px");
+  expect(getComputedStyle(frame()).borderTopLeftRadius).toBe("0px");
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => getComputedStyle(bar()).display).toBe("grid");
-  expect(getComputedStyle(frame()).borderTopWidth).toBe("1px");
+  expect(getComputedStyle(frame()).borderTopLeftRadius).toBe("12px");
   expect(win.close).not.toHaveBeenCalled();
 });

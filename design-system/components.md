@@ -4,35 +4,26 @@ The core set for the first version. Each entry lists anatomy, sizes and states. 
 
 Every interactive component has these states unless noted: rest, hover, pressed, focus-visible, disabled. Focus-visible is always a 2px `--lz-focus-ring` outline with a 2px offset, except text inputs and selects (see Text input). Disabled uses 45% opacity and no pointer events.
 
-**Proposal 074** is marked below. Its values live under `[data-proposal="074"]` in [tokens.css](tokens.css), and [preview/index.html](preview/index.html) shows them beside v0.1.0. Until the user approves it, the current values stand.
-
 ## Button
 
 | Variant | Background | Text | Border | Use |
 |---|---|---|---|---|
 | Primary | `--lz-accent` | `--lz-text-on-accent` | none | The one main action in a dialog or view |
-| Secondary | `--lz-bg-raised` (074: `--lz-bg-hover`) | `--lz-text-primary` | `--lz-border-default` | Other actions |
+| Secondary | `--lz-bg-hover` | `--lz-text-primary` | `--lz-border-default` | Other actions |
 | Ghost | transparent | `--lz-text-secondary` | none | Toolbars, inline actions |
 | Danger | `--lz-danger` | `--lz-text-on-danger` | none | Delete and empty trash, inside a confirmation only |
 
 The dark-theme danger red is light (`#f28b82`), so its label is dark (`#16181c`, 7.44:1). White on it would be 2.39:1.
 
 - Height `--lz-control-md` (28px), padding 0 12px, radius `--lz-radius-md`, text `--lz-text-md` at weight 500.
-- 074: a button in a dialog or a form row is `--lz-input-height` (32px) with 0 14px padding, so it lines up with the fields beside it. The secondary fill is `--lz-bg-hover`, so Cancel and Choose… read as buttons on a dark dialog (text 15.29:1 light, 10.53:1 dark). Its hover is `--lz-bg-active`, since its rest already uses `--lz-bg-hover`.
-- Hover: primary goes to `--lz-accent-hover`, the others get `--lz-bg-hover`.
+- A button in a dialog or a form row is `--lz-input-height` (32px) with 0 14px padding, so it lines up with the fields beside it. The secondary fill is `--lz-bg-hover`, so Cancel and Choose… read as buttons on a dark dialog (text 15.29:1 light, 10.53:1 dark). Its hover is `--lz-bg-active`, since its rest already uses `--lz-bg-hover`.
+- Hover: primary goes to `--lz-accent-hover`, secondary to `--lz-bg-active`, the others to `--lz-bg-hover`.
 - Icon buttons are square at `--lz-control-sm` (24px) in toolbars.
 - Label is a verb in sentence case: "Compile", "Add scene", "Link vault".
 
 ## Text input
 
-v0.1.0:
-
-- Height 28px, padding 0 8px, radius `--lz-radius-md`, 1px `--lz-border-strong` border, `--lz-bg-page` background.
-- Focus: border becomes `--lz-accent` and the focus ring shows.
-- Error: border becomes `--lz-danger`, with a 12px message below in `--lz-danger` and an alert icon.
-- Labels sit above the input in `--lz-text-sm`, `--lz-text-secondary`.
-
-Proposal 074, one anatomy for every text field and select:
+One anatomy for every text field and select:
 
 | Part | Value |
 |---|---|
@@ -60,11 +51,11 @@ The halo replaces the 2px offset outline because an offset ring on a field draws
 | Danger message text on raised (dialog) | 6.57 | 6.35 |
 | Placeholder (tertiary) on input fill | 5.44 | 5.21 |
 
-The app bug behind the uneven fields in v0.1.0 is `.inp { flex: 1 }` inside a column `.fld`, which collapses Name and Template to about 20px. The app ticket removes it; the anatomy above gives every field a fixed height.
+v0.1.0 had uneven fields because `.inp { flex: 1 }` inside a column `.fld` collapsed Name and Template to about 20px. Only a field in a `.row` flexes now, and every field has a fixed height.
 
 ## Select
 
-Proposal 074. A native `<select>` with `appearance: none` and the text input anatomy, padding-right 30px, and a 16px chevron (1.5px stroke, `--lz-text-secondary`) 9px from the right edge. The chevron ignores the pointer. Hover, focus, disabled and error match the text input.
+A native `<select>` with `appearance: none` and the text input anatomy, padding-right 30px, and a 16px chevron (1.5px stroke, `--lz-text-secondary`) 9px from the right edge. The chevron ignores the pointer. Hover, focus, disabled and error match the text input.
 
 ## Binder tree
 
@@ -121,7 +112,7 @@ What renders and what shows as source is in `docs/markdown-dialect.md` under "Li
 
 ## Menu and context menu
 
-- Background `--lz-bg-raised`, elevation 2, radius `--lz-radius-lg`, 4px inner padding (074: `--lz-menu-padding`, 6px, so the `sm` item corners sit concentric with the menu's).
+- Background `--lz-bg-raised`, elevation 2, radius `--lz-radius-lg`, 6px inner padding (`--lz-menu-padding`, so the `sm` item corners sit concentric with the menu's).
 - Item height 26px, padding 0 8px, radius `--lz-radius-sm`. Shortcut hint right-aligned in `--lz-text-xs` `--lz-text-tertiary`.
 - Hover and keyboard highlight: `--lz-bg-hover`. No accent fill on menu items.
 - Separators are 1px `--lz-border-subtle` with 4px margin above and below.
@@ -138,8 +129,7 @@ Linux and Windows only. Behaviour is in `docs/v010-scope.md`, and the boards are
 - Controls: minimise, maximise, close, each 42px wide and the full height of the bar, with a 16px line icon. Hover is `--lz-bg-hover`. Close on hover is `--lz-danger` with `--lz-text-on-danger`. Each has an accessible name, and the maximise button becomes Restore when the window is maximised.
 - An unfocused window dims the text and icons to `--lz-text-tertiary`.
 - With a dialog open the menu labels are at 45% opacity and don't respond. The scrim starts below the bar, so the name and controls look as usual.
-- The window has square corners and a 1px `--lz-border-strong` border, removed when maximised or full screen.
-- 074: `--lz-radius-window` (12px) corners and the `--lz-window-edge` hairline instead of the border, also removed when maximised or full screen. See [layout.md](foundations/layout.md) Window edge.
+- The window has `--lz-radius-window` (12px) corners and the `--lz-window-edge` hairline, both removed when maximised or full screen. See [layout.md](foundations/layout.md) Window edge.
 
 ## Command palette
 
