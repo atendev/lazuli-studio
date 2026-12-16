@@ -20,22 +20,21 @@ Why did `binder.spec.ts` fail once on CI, and can it be made steady?
 
 - [ ] The cause is found and fixed with a test, or the spec waits on the right signal, and several CI runs in a row pass it.
 
-## Handoff
+## Answer
 
-Branch `t3/binder-smoke-first-add-flake`, wip commit (see `git log -1`). Council round 1 used (claude haiku 6, gemini 6, both DISAPPROVE). gpt seat skipped (Copilot credits 18). Next audit is round 2. Rounds left: 4.
+The cause of the CI failure is not confirmed. The `Done when` box stays open: only CI can show several runs in a row pass, and no CI run was started here.
 
-Done:
-- `ProjectWindow.tsx`: editor `controller.focus()` after a Document opens is skipped while `input.rename` has focus (`renamingInBinder`).
-- `tests/e2e/binder-mock.ts` + `binder.spec.ts`: `holdOpen`/`releaseOpen` gate on `document_open`; new test "a Document that finishes opening after a rename started leaves the rename field open".
-- `tests/smoke/support.ts` `renameRow`: repeats the double-click up to 3 times (2 s, 2 s, 5 s waits).
-- tsc, biome ci (5 old CSS warnings), `bun test scripts` (28) pass. No browser here (Playwright download refused/EDQUOT in /tmp; no WebKitWebDriver, tauri-driver, xvfb), so the e2e test and smoke change are UNRUN.
+What is established:
+- The CI log (run 49704827245) shows the editor focused at 02:57:08.990, the double-click at .993, and `input[aria-label="Name"]` absent for 5 s. A late editor `focus()` after the double-click is not shown by that log, so the focus race below is a defect found on the same path, not the proven cause.
+- The batch changed no app code, and the same commit passed on rerun.
 
-Open council problems (both seats):
-1. blocking: root cause unproven. CI log (run 49704827245, log saved only in scratchpad; re-fetch with `gh run view 49704827245 --log-failed`) shows the editor already focused at 02:57:08.990 (`until` passed on first poll), double-click at .993, and `input[aria-label=Name]` never found for 5 s. So a late focus() after the double-click is NOT shown. Fix: state honestly that the cause is not confirmed; call the focus guard a real defect found on the same path, not the proven CI cause. Add failure diagnostics to `renameRow` (on final failure throw the page state: activeElement, row present, document.hasFocus(), editor mounted) so the next flake explains itself. Consider also checking whether a binder_changed re-render swaps the row DOM between the two clicks.
-2. blocking: new e2e test unrun. Was rewritten from wall-clock delay to a deferred gate (gemini's point); still ends with a 200 ms settle. State it is unrun and why; CI runs it.
-3. minor: retry masks the symptom. Keep, label as mitigation, keep diagnostics.
-Declined/rebutted: minor "guard too broad" fixed (scoped to `input.rename`); minor "delay after handlers branch" rebutted (no `document_open` handler exists).
+What changed, as mitigations and a real defect fix:
+- Defect: after a Document opens, `ProjectWindow.tsx` called `controller.focus()` even when the Binder rename field held the focus, which blurs the field and commits and closes it. The call is now skipped while `input.rename` has the focus. A new e2e test ("a Document that finishes opening after a rename started leaves the rename field open") holds `document_open` on a gate (`holdOpen`/`releaseOpen` in `binder-mock.ts`) and checks the field stays open.
+- Mitigation: smoke `renameRow` repeats the double-click up to three times (2 s, 2 s, 5 s waits). This hides a missed double-click; it does not explain one.
+- Diagnostics: when the field still has not appeared, `renameRow` throws with the active element, `document.hasFocus()`, whether the editor is mounted, the rename field count and the rows on screen. The next CI flake names its own cause.
 
-Left: add renameRow diagnostics; rewrite Answer to say cause unconfirmed with the mitigations; run council round 2; write decision report to `.plan/maps/alpha-build/assets/072-binder-smoke-spec-flaked-on-first-add-report.md`; Timing close; delete this section in the resolution commit; push, DONE. Leave the "several CI runs" box unticked.
+Not run: no browser can be installed in this environment (the Playwright download fails; no WebKitWebDriver, tauri-driver or Xvfb). The new e2e test, the smoke change and the diagnostics are untested here. `tsc`, `biome ci` and `bun test scripts` pass; CI runs the rest.
 
-Read first: ticket file, `apps/desktop/tests/smoke/support.ts` (renameRow, addDocument), `apps/desktop/src/ProjectWindow.tsx` (~line 170-185), `apps/desktop/tests/e2e/binder.spec.ts` (last test).
+Excluded: a fixed sleep in the smoke spec (waits on the field, never on time); changing the menu from ticket 062 (nothing points at it).
+
+Left for the master: run CI on the merged batch several times; if the field flakes again, the failure message names the page state.
