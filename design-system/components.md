@@ -172,3 +172,38 @@ Linux and Windows only. Behaviour is in `docs/v010-scope.md`, and the boards are
 ## Still to design
 
 Checkbox and toggle, tag input, outline view table, snapshot comparison view, compile settings, start screen, vault linking flow.
+
+## Proposal 078 (awaiting the user's approval)
+
+The rules below come from the 075 UI audit (`.plan/maps/alpha-build/assets/075-ui-audit-findings.md`). Their values are in the scoped `[data-proposal="078"]` block of `tokens.css`, so the app does not change yet. On approval, the app tickets move the values into `:root` and replace the older lines above that these rules contradict. The preview is `.plan/maps/alpha-build/assets/078-preview.html`.
+
+1. **Fonts (F01).** Bundle Inter, Literata and JetBrains Mono. See [typography.md](foundations/typography.md) "Bundled fonts".
+2. **Dialog frame (F04, F50, F51, F52, F74).**
+   - Widths `--lz-dialog-width` 440px, `--lz-dialog-width-narrow` 360px, `--lz-dialog-width-large` 640px, each capped at `100vw - 2 × --lz-dialog-margin`.
+   - The dialog is a three-row grid (title, body, buttons) with `max-height: calc(100vh - 2 × --lz-dialog-margin)`. Only the body scrolls (`min-height: 0; overflow: auto`). The title and the button row stay pinned.
+   - Titles, body text, names, paths and error text take `overflow-wrap: anywhere`. A name never widens the dialog.
+   - The button row wraps (`flex-wrap: wrap; justify-content: flex-end; gap: --lz-space-3`). When the dialog is narrower than 400px (container query), buttons stack full width with the primary on top.
+   - The scrim is `--lz-scrim`. Enter: the scrim fades in over `--lz-duration-fast`; the dialog goes from `opacity 0` and `scale(--lz-scale-enter)` to 1 over `--lz-duration-base` with `--lz-ease-out`, origin centre, via `@starting-style`. No exit motion: the dialog unmounts at once.
+3. **Focus and state language (F07, F17, F26, F33, F42).**
+   - The focus colour is always `--lz-focus-ring`, shown on `:focus-visible` only, in one of three forms by context. Bordered fields (inputs, the Find field, the rename field) use the 074 accent border plus `--lz-focus-halo`, and no outline. Free-standing controls (buttons, toggles, menu bar labels, links) use a `--lz-focus-ring-width` outline at `--lz-focus-ring-offset`. Rows inside a scroller or a menu (Binder rows, recent projects, menu rows) use the same width as an inset outline (`outline-offset: -2px`), so the scroller cannot clip it. One element never shows two of these.
+   - Buttons press with `transform: scale(--lz-scale-press)` over `--lz-duration-fast`. The danger button hovers to `--lz-danger-hover` (8.66:1 light, 8.97:1 dark with its label).
+   - Disabled buttons drop opacity. They take `--lz-bg-disabled` with `--lz-text-disabled` (4.95:1 light, 4.89:1 dark), no hover, no press, `cursor: default`. A disabled primary loses its blue.
+   - A toggle that is on (Find's Aa) shows `--lz-accent-subtle` with `--lz-accent-text`; its focus ring is the outline form, so on and focused stay distinct.
+   - Binder: the selected row is `--lz-bg-selected` while the tree has focus and `--lz-bg-selected-inactive` when it does not. The row the keyboard is on gets the inset ring. The tree itself has no ring.
+   - Menu bar: a label is armed (Alt or F10, or its menu open) with `--lz-bg-active` and `--lz-text-primary`; pointer hover stays `--lz-bg-hover`.
+4. **Menus (F14, F31, F32, F36, F37, F38, F76).**
+   - One highlight, painted from `data-active` that the menu's own state sets for pointer and keyboard alike. No bare `:hover` or `:focus` fill on items. The fill is `--lz-menu-item-active` (neutral; menus keep no accent fill).
+   - Rows are `--lz-menu-row-height` (28px) in context menus and menu bar popups.
+   - Disabled rows use `--lz-text-disabled`, `cursor: default`, and take no fill from the pointer. The keyboard can still land on them and they show the active fill, so the reader hears them.
+   - The right column holds the `kbd` hint (`--lz-text-xs`, `--lz-text-tertiary`, `tabular-nums`) or a 12px SVG chevron in `--lz-text-tertiary`, on the same baseline.
+   - A popup has `max-height: calc(100vh - top - --lz-space-3)` and scrolls. A submenu opens to the right and flips to the left when it would cross the window edge; it moves up to stay inside the bottom edge.
+   - The menu bar dims to `--lz-opacity-dim` over `--lz-duration-fast` while a dialog is open. Menu bar popups open and close at once. Context menus fade in (opacity only) over `--lz-duration-fast`, no scale, no exit.
+5. **Find card (F08, F39, F41, F42, F44).** Buttons and the field are `--lz-control-md`, padding `--lz-find-pad`, inset `--lz-find-offset` from the editor edges. The match count is `tabular-nums` and right-aligned in a reserved `--lz-find-count-width`, so the field never reflows as it changes. The replace row and its chevron snap, with no motion (Find is keyboard driven). The current match is `--lz-highlight-search-current`; other matches stay `--lz-highlight-search` (text on either is ≥ 5.22:1).
+6. **Focus mode (F47, F49, F72).** The footer is `--lz-focus-footer-height`. The Esc hint fades over `--lz-duration-hint`, which reduced motion zeroes. Find lifts by `--lz-find-lift`, which the app sets at run time with `--lz-find-clearance` of space. When the pointer rests in the top `--lz-focus-reveal-zone` for `--lz-focus-reveal-delay`, the title bar fades in as an overlay (opacity over `--lz-duration-base`, no layout change) with a "Leave focus mode" button; it hides `--lz-focus-hide-delay` after the pointer leaves. Keys never reveal it.
+7. **Drag indicator and empty states (F10, F21, F27, F66, F67).**
+   - The drop line is `--lz-dropline-height` of `--lz-accent`, absolutely positioned at the row's bottom edge and indented to the target depth, `pointer-events: none`, never in the flow, no motion. A drop into a folder fills that row with `--lz-bg-selected`.
+   - An empty section or an empty Trash shows one quiet row at child depth: `--lz-text-sm` in `--lz-text-tertiary`, not focusable or selectable ("Nothing here yet", "Trash is empty"). It is also a drop target.
+   - No list row shows a fill unless it is hovered, selected or keyboard focused. The Start screen's first recent row loses its standing fill; Enter opens the focused row.
+8. **Row and control sizes (F03, F08, F36, F64).** One row height, `--lz-row-height` 28px, for the Binder, menus, Recent projects and Keyboard Shortcuts. Find and toolbar controls are `--lz-control-md` (28px), menu bar labels `--lz-menubar-item-height` (28px), key caps `--lz-kbd-height` (20px). No pixel literals for these heights.
+9. **Motion (F06, F70 to F74, F83, F84).** Durations only from `--lz-duration-*`, easing only `--lz-ease-out` or `--lz-ease-in-out`. Animate `opacity` and `transform` only: no `transition: all`, no width, height, top, left, margin or padding. No motion on hover, on drag indicators, or on things the keyboard opens (menus, Find, focus mode). The exceptions are the Binder chevron (`transform` over `--lz-duration-fast`, `--lz-ease-out`), the button press, the dialog and scrim enter, the context menu fade and the focus hint. Reduced motion zeroes the durations and sets `--lz-scale-enter` and `--lz-scale-press` to 1.
+10. **Scrollbars (F28).** Every scroller uses `scrollbar-width: thin` and `scrollbar-color: var(--lz-scrollbar-thumb) transparent`, plus the `::-webkit-scrollbar` fallback for WebKitGTK: `--lz-scrollbar-size` wide, transparent track, a full-radius thumb inset by `--lz-scrollbar-thumb-inset`, `--lz-scrollbar-thumb-hover` on hover. The thumb is ≥ 3.27:1 on every surface in light and ≥ 3.36:1 in dark.
