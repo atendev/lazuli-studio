@@ -11,6 +11,7 @@
 use crate::atomic::is_temp_name;
 use crate::binder::Binder;
 use crate::events::{Event, EventSink};
+use crate::names::has_document_ext;
 use crate::project::{Project, ProjectFileChange, BINDER_FILE, LAZULI_DIR, PROJECT_FILE};
 use crate::reconcile::{ReconcileReport, RenameHint};
 use crate::snapshots::SnapshotReason;
@@ -304,7 +305,7 @@ impl Worker {
                 }
                 Relevant::ProjectFile => work.project_file = true,
                 Relevant::Entry(rel) => {
-                    if !content_only || is_markdown(&rel) {
+                    if !content_only || has_document_ext(&rel) {
                         work.reconcile = true;
                         work.recheck = true;
                     }
@@ -488,10 +489,6 @@ fn classify(root: &Path, path: &Path) -> Option<Relevant> {
         Some(".git") | None => None,
         Some(_) => Some(Relevant::Entry(rel)),
     }
-}
-
-fn is_markdown(rel: &str) -> bool {
-    rel.len() > 3 && rel[rel.len() - 3..].eq_ignore_ascii_case(".md")
 }
 
 /// The Project-relative path with `/` separators. A path a platform reports in another spelling than the

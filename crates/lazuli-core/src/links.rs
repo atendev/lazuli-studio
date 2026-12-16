@@ -11,7 +11,7 @@
 //! to the same one is rewritten to that Document's shortest unique path ending. Any other byte of the
 //! text, and any link that still resolves the same, is left as written.
 
-use crate::names;
+use crate::names::{self, split_document_ext, DOCUMENT_EXT};
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -41,11 +41,9 @@ pub struct LinkIndex {
 }
 
 fn strip_md(s: &str) -> (&str, bool) {
-    match s.len().checked_sub(3) {
-        Some(at) if s.is_char_boundary(at) && s[at..].eq_ignore_ascii_case(".md") => {
-            (&s[..at], true)
-        }
-        _ => (s, false),
+    match split_document_ext(s) {
+        Some(stem) => (stem, true),
+        None => (s, false),
     }
 }
 
@@ -428,7 +426,7 @@ pub fn rewrite_links(text: &str, old: &LinkIndex, new: &LinkIndex) -> Option<Str
         let (_, with_md) = strip_md(&hit.target);
         let mut target = new.shortest(doc);
         if with_md {
-            target.push_str(".md");
+            target.push_str(DOCUMENT_EXT);
         }
         let written = match hit.style {
             Style::Wiki => target,

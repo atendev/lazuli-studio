@@ -1,6 +1,6 @@
 use lazuli_core::names::{
     check_document_name, check_folder_rename, check_free, check_name, clashes, find_clash, fold,
-    unique_name, untitled, NameProblem,
+    has_document_ext, split_document_ext, strip_document_ext, unique_name, untitled, NameProblem,
 };
 use lazuli_core::CoreError;
 use proptest::prelude::*;
@@ -216,5 +216,27 @@ proptest! {
     ) {
         let name = untitled(existing.iter().map(String::as_str));
         prop_assert!(find_clash(&name, existing.iter().map(String::as_str)).is_none());
+    }
+}
+
+#[test]
+fn the_document_extension_is_found_case_blind_and_never_splits_a_character() {
+    assert!(has_document_ext("Chapter.md"));
+    assert!(has_document_ext("Chapter.MD"));
+    assert!(has_document_ext("é.md"));
+    assert!(!has_document_ext(".md"));
+    assert!(!has_document_ext("Chapter"));
+    assert!(!has_document_ext("éé.x"));
+    assert_eq!(strip_document_ext("Chapter.md"), "Chapter");
+    assert_eq!(strip_document_ext("éé.x"), "éé.x");
+    assert_eq!(split_document_ext(".md"), Some(""));
+    assert_eq!(split_document_ext("éé.x"), None);
+}
+
+proptest! {
+    #[test]
+    fn the_document_extension_helpers_never_panic(name in "\\PC{0,12}") {
+        let stem = strip_document_ext(&name);
+        prop_assert_eq!(has_document_ext(&name), stem.len() < name.len());
     }
 }
