@@ -18,7 +18,7 @@ Every interactive component has these states unless noted: rest, hover, pressed,
 The dark-theme danger red is light (`#f28b82`), so its label is dark (`#16181c`, 7.44:1). White on it would be 2.39:1.
 
 - Height `--lz-control-md` (28px), padding 0 12px, radius `--lz-radius-md`, text `--lz-text-md` at weight 500.
-- 074: a button in a dialog or a form row is `--lz-input-height` (32px) with 0 14px padding, so it lines up with the fields beside it. The secondary fill is `--lz-bg-hover`, so Cancel and Choose… read as buttons on a dark dialog (text 15.29:1 light, 10.53:1 dark).
+- 074: a button in a dialog or a form row is `--lz-input-height` (32px) with 0 14px padding, so it lines up with the fields beside it. The secondary fill is `--lz-bg-hover`, so Cancel and Choose… read as buttons on a dark dialog (text 15.29:1 light, 10.53:1 dark). Its hover is `--lz-bg-active`, since its rest already uses `--lz-bg-hover`.
 - Hover: primary goes to `--lz-accent-hover`, the others get `--lz-bg-hover`.
 - Icon buttons are square at `--lz-control-sm` (24px) in toolbars.
 - Label is a verb in sentence case: "Compile", "Add scene", "Link vault".
@@ -56,7 +56,8 @@ The halo replaces the 2px offset outline because an offset ring on a field draws
 | Input border on read-only fill | 3.14 | 3.57 |
 | Hover border on input fill | 5.44 | 5.21 |
 | Focus border on input fill | 5.42 | 7.05 |
-| Danger border and text on input fill | 6.57 | 7.00 |
+| Danger border on input fill | 6.57 | 7.00 |
+| Danger message text on raised (dialog) | 6.57 | 6.35 |
 | Placeholder (tertiary) on input fill | 5.44 | 5.21 |
 
 The app bug behind the uneven fields in v0.1.0 is `.inp { flex: 1 }` inside a column `.fld`, which collapses Name and Template to about 20px. The app ticket removes it; the anatomy above gives every field a fixed height.
