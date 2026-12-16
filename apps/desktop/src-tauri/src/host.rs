@@ -184,6 +184,7 @@ impl WindowHost for TauriHost {
             WebviewWindowBuilder::new(&self.app, label, WebviewUrl::App("index.html".into()))
                 .title(title)
                 .decorations(chrome.decorations)
+                .transparent(!chrome.decorations)
                 .inner_size(f64::from(w), f64::from(h));
         if let Some((min_w, min_h)) = chrome.min_size {
             builder = builder.min_inner_size(f64::from(min_w), f64::from(min_h));
@@ -288,6 +289,7 @@ impl WindowHost for TauriHost {
         let built = WebviewWindowBuilder::new(&self.app, ABOUT, WebviewUrl::App("about".into()))
             .title("About Lazuli")
             .decorations(chrome.decorations)
+            .transparent(!chrome.decorations)
             .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
             .resizable(false)
             .minimizable(false)
@@ -310,6 +312,7 @@ impl WindowHost for TauriHost {
             WebviewWindowBuilder::new(&self.app, SHORTCUTS, WebviewUrl::App("shortcuts".into()))
                 .title("Keyboard Shortcuts")
                 .decorations(chrome.decorations)
+                .transparent(!chrome.decorations)
                 .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
                 .min_inner_size(f64::from(min_w), f64::from(min_h))
                 .maximizable(false)
