@@ -95,9 +95,9 @@ export async function addDocument(title: string): Promise<void> {
  * What the page shows right now, for a failure message. A rename field that never appears has
  * happened once on CI without a recorded cause, so the next one has to name itself.
  */
-async function renamePageState(title: string): Promise<string> {
+async function renamePageState(): Promise<string> {
   try {
-    const state = await browser.execute((wanted: string) => {
+    const state = await browser.execute(() => {
       const active = document.activeElement;
       return {
         activeElement: active
@@ -110,11 +110,8 @@ async function renamePageState(title: string): Promise<string> {
           .map((el) => el.textContent?.trim() ?? "")
           .filter((text) => text !== "")
           .slice(0, 12),
-        wantedRowPresent: Array.from(document.querySelectorAll('[role="treeitem"]')).some((el) =>
-          el.textContent?.includes(wanted),
-        ),
       };
-    }, title);
+    });
     return JSON.stringify(state);
   } catch (error) {
     return `page state unavailable: ${String(error)}`;
@@ -134,11 +131,14 @@ export async function renameRow(target: ReturnType<typeof row>, title: string): 
       await field.waitForExist({ timeout: attempt < 3 ? 2_000 : 5_000 });
       break;
     } catch (error) {
+      const state = await renamePageState();
       if (attempt >= 3) {
         throw new Error(
-          `the rename field did not appear after ${attempt} double-clicks; page: ${await renamePageState(title)}; ${String(error)}`,
+          `the rename field did not appear after ${attempt} double-clicks; page: ${state}; ${String(error)}`,
         );
       }
+      // A rescued attempt still leaves its state in the CI log, so the retry cannot hide the flake.
+      console.warn(`rename field missing after double-click ${attempt}; page: ${state}`);
     }
   }
   await field.click();
