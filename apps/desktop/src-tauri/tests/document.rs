@@ -1,6 +1,9 @@
 //! The shell's Document commands, watcher events and the close and quit flush, driven with a recording
 //! host and outbox and a real watcher on temp Projects.
 
+mod common;
+
+use common::ProjectActions;
 use lazuli_core::binder::DirTrash;
 use lazuli_core::project::Registry;
 use lazuli_core::watch::WatchOptions;
