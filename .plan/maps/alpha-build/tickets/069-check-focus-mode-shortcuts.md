@@ -17,4 +17,10 @@ In focus mode, do Ctrl+\ and a second F11 work? Fix them if they do not.
 
 ## Done when
 
-- [ ] Both keys are shown to work in the built app, or are fixed with a test.
+- [x] Both keys are shown to work in the built app, or are fixed with a test.
+
+## Resolution
+
+F11 and Ctrl+\ both work in focus mode in the built app. F11 enters, a second F11 leaves, a third enters; Ctrl+\ toggles the Binder while focus mode is on; typing still reaches the editor. [Custom title bar and window controls](061-custom-title-bar-and-window-controls.md) saw nothing fire because KWin's "Remote Control: xdotool" prompt blocks synthetic input in a private session. Setting `[Xwayland] XwaylandEisNoPrompt=true` in the private `kwinrc` removes it. No app code needed a fix. Two tests in `apps/desktop/src/App.test.tsx` now pin both keys (CI runs them; the browser runner could not start locally). Report: [assets/069-check-focus-mode-shortcuts-report.md](../assets/069-check-focus-mode-shortcuts-report.md).
+
+Timing: wall 14m, active 13m, user 0s, wait 1m, blocked 0s | setup 50s, implement 11m, audit 2m (1 round) | tools 65 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 170k | cost $2.24 sonnet-5-5 + $0.01 haiku-5-5
