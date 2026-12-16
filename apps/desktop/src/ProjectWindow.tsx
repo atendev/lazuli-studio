@@ -219,11 +219,25 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   /** One Binder action from the menu: the flush hook first, and nothing happens when it rejects. */
   const binderAction = (run: () => Promise<unknown>) => guarded(guard, run);
 
+  const api = useMemo<BinderApi>(
+    () => ({
+      create: async (parent, index, kind) =>
+        (await commands.itemCreate(parent, index, kind, null)).id,
+      rename: (id, name) => commands.itemRename(id, name),
+      move: (id, parent, index) => commands.itemMove(id, parent, index),
+      trash: (id) => commands.itemTrash(id),
+      putBack: (id) => commands.itemPutBack(id),
+      emptyTrash: async () => setTrashAsk("ask"),
+      ...guard,
+    }),
+    [guard],
+  );
+
   const createItem = (kind: "document" | "folder") => {
     const { parent, index } = newItemTarget(treeNow.current, selectedNow.current);
     void binderAction(() =>
       createAndReveal(
-        async (p, i, k) => (await commands.itemCreate(p, i, k, null)).id,
+        api.create,
         {
           expand: (folder) => setExpanded((current) => new Set(current).add(folder)),
           select: (id) => void requestSelect(id),
@@ -267,20 +281,6 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     setTrashAsk(null);
     controller.focus();
   }
-
-  const api = useMemo<BinderApi>(
-    () => ({
-      create: async (parent, index, kind) =>
-        (await commands.itemCreate(parent, index, kind, null)).id,
-      rename: (id, name) => commands.itemRename(id, name),
-      move: (id, parent, index) => commands.itemMove(id, parent, index),
-      trash: (id) => commands.itemTrash(id),
-      putBack: (id) => commands.itemPutBack(id),
-      emptyTrash: async () => setTrashAsk("ask"),
-      ...guard,
-    }),
-    [guard],
-  );
 
   const isEditing = selectedKind === "document" && notText !== selectedId;
   const emptyKind: EmptyKind =
