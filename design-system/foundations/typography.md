@@ -55,3 +55,25 @@ Other manuscript defaults:
 - Use weight 600 for emphasis in UI. Avoid 700 and above.
 - No text under 11px.
 - Sentence case for every UI label, button and menu item.
+
+## Bundled fonts (proposal 078, awaiting the user's approval)
+
+v0.1.0 names Inter and Literata but ships no font file, so every writer sees a system fallback (Noto Sans and Noto Serif or DejaVu on Linux, Georgia on macOS and Windows). Decision: **bundle all three faces, keep Inter, Literata and JetBrains Mono.** Replacing them would save at most 1 MB and give up Literata's optical sizes and real italics, the reasons it was picked.
+
+Source: the `@fontsource-variable` npm packages (OFL-1.1), pinned in `apps/desktop/package.json`. Vite copies the woff2 files into the bundle. Each package splits a face by script with `unicode-range`, so the webview loads only the files a Document needs.
+
+| Face | Package and CSS | Axes | Files | Bundle size | Latin file |
+|---|---|---|---|---|---|
+| Inter | `@fontsource-variable/inter` 5.3.2, `wght.css` | wght 100 to 900 | upright only, 7 scripts | 219 KB (218,840 B) | 48 KB |
+| Literata | `@fontsource-variable/literata` 5.3.1, `opsz.css` and `opsz-italic.css` | wght 200 to 900, opsz 7 to 72 | upright and italic, 7 scripts | 746 KB (746,468 B) | 110 KB, italic 113 KB |
+| JetBrains Mono | `@fontsource-variable/jetbrains-mono` 5.3.1, `wght.css` | wght 100 to 800 | upright only, 6 scripts | 86 KB (86,244 B) | 40 KB |
+| Total | | | | **1.05 MB** | **199 KB at first paint** |
+
+- Inter and JetBrains Mono ship upright only: the UI never sets italic, and Markdown source is shown upright. Literata ships the `opsz` files rather than `wght` (355 KB) because its optical sizes are part of why it was picked; manuscript sizes run from 14 to 28px and headings go larger.
+- Preload the three Latin uprights in `index.html` (`<link rel="preload" as="font" type="font/woff2" crossorigin>`), so the packages' `font-display: swap` never shows the fallback on launch.
+- Keep `font-optical-sizing: auto` (the default) on the manuscript.
+- Fallback stacks, used only if a file fails to load or a script is not covered:
+  - UI: `"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif`
+  - Manuscript: `"Literata Variable", "Literata", "Source Serif 4", "Noto Serif", Georgia, serif`
+  - Mono: `"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace`
+- Scripts not covered (CJK, Arabic, Hebrew, Devanagari and others) fall through to the system face per character. That is expected; the font picker covers writers who want one face throughout.

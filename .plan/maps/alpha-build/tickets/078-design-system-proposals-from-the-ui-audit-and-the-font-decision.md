@@ -23,3 +23,22 @@ Which design-system changes does the UI audit call for, and which faces does Laz
 - [ ] Every proposal group has a value or rule in `design-system/` (tokens or `components.md`), scoped so the app does not change yet, with a preview in both themes (light row on top, dark row below).
 - [ ] The font decision is written down: bundle or replace, the fallback stack, and the file sizes.
 - [ ] The user approves the preview.
+
+## Handoff
+
+Branch `t3/design-system-proposals-font-decision`, the `wip:` commit this section is in. Audit round 0: no council yet.
+
+Done:
+- `design-system/tokens.css`: scoped `[data-proposal="078"]` block (light, two dark blocks, reduced motion) for all 10 groups. Row height picked as 28px.
+- `design-system/components.md`: "Proposal 078" section, one rule list per group.
+- `design-system/foundations/typography.md`: "Bundled fonts": bundle Inter (wght, upright, 219 KB), Literata (opsz, upright + italic, 746 KB), JetBrains Mono (wght, upright, 86 KB). Total 1.05 MB, 199 KB of Latin at first paint. Uses `@fontsource-variable` packages, preloads the Latin uprights, and sets the fallback stacks.
+- `.plan/maps/alpha-build/assets/078-preview-build.py` builds `078-preview.html` (light row on top, dark below, Latin fonts embedded). Rebuild: download the three `@fontsource-variable` tarballs (inter 5.3.2, literata 5.3.1, jetbrains-mono 5.3.1) into `<dir>/<name>/package/`, then run `python3 -I <script> <dir>`.
+- Contrast pairs were checked with the WCAG formula and the numbers are in components.md.
+
+Left, in order:
+1. Render the preview with `html_preview`/`html_render` and fix anything visibly broken.
+2. Deslop against `wayfinder/alpha-build-master`.
+3. Run the council audit, up to 5 rounds, starting at round 1.
+4. Write `## Answer` (the user has NOT approved the preview), the report `assets/078-design-system-proposals-from-the-ui-audit-and-the-font-decision-report.md`, run the Timing close, delete this section, commit, push, and open a PR against `wayfinder/alpha-build-master`.
+
+Read first: this ticket, then the `git show --stat HEAD` files.
