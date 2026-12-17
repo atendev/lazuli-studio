@@ -32,7 +32,7 @@ function App() {
       <div style={{ width: 260, height: "100vh", background: "var(--lz-bg-sidebar, #eee)" }}>
         <Binder tree={tree} selectedId={sel} onSelect={setSel} expanded={exp} onExpanded={setExp} api={api} />
       </div>
-      <div id="out" style={{ flex: 1, padding: 8 }}><div id="plain" draggable="true" style={{ width: 120, height: 40, background: "#fc6", marginBottom: 8 }}>plain</div><pre id="log" style={{ fontSize: 11 }} /></div>
+      <div id="out" style={{ flex: 1, padding: 8 }}><div className="tree" style={{ width: 260, marginBottom: 8 }}><div className="brow" id="refN">Normalref</div><div className="brow dragging" id="refD">Dimmedref</div></div><div id="plain" draggable="true" style={{ width: 120, height: 40, background: "#fc6", marginBottom: 8 }}>plain</div><pre id="log" style={{ fontSize: 11 }} /></div>
     </div>
   );
 }
