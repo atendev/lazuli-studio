@@ -1,0 +1,1 @@
+grep -E -v '^(mousemove|dragover|pointer|mouse(down|up)) ' 123-leave-run-raw-log.txt > 123-leave-run-log.txt

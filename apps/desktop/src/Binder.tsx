@@ -34,6 +34,7 @@ import { ContextMenu } from "./ContextMenu";
 import "./binder.css";
 
 const TRASH_FAILED = "Couldn’t move to the Trash";
+const PUT_BACK_FAILED = "Couldn’t put the Item back";
 const MOVE_FAILED = "Couldn’t move the Item";
 
 /** What the Binder asks of the window around it. Each call throws when the action fails. */
@@ -227,6 +228,10 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     onExpanded(next);
   }
 
+  function putBack(row: Row) {
+    void act(() => api.putBack(row.node.id), PUT_BACK_FAILED);
+  }
+
   function menuFor(row: Row, at: Point, keyboard: boolean): Omit<MenuState, "seq"> {
     if (row.section === "trash") {
       const nested = Boolean(row.parent);
@@ -236,8 +241,9 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
         items: [
           {
             label: nested ? "Put Back (inside a trashed folder)" : "Put Back",
+            hint: nested ? undefined : "Backspace",
             disabled: nested,
-            run: () => void act(() => api.putBack(row.node.id), "Couldn’t put the Item back"),
+            run: () => putBack(row),
           },
         ],
       };
@@ -335,6 +341,9 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       openMenuFromKey(row);
     else if (e.key === "Delete" && row && row.section !== "trash")
       void act(() => api.trash(row.node.id), TRASH_FAILED);
+    else if (e.key === "Delete" && row)
+      void act(() => api.emptyTrash(), "Couldn’t empty the Trash");
+    else if (e.key === "Backspace" && row?.section === "trash" && !row.parent) putBack(row);
     else if (isTypeahead(e)) typeahead(e.key, at);
     else return;
     e.preventDefault();
