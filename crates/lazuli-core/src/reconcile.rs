@@ -137,16 +137,10 @@ impl Project {
         report.binder_changed = binder_changed;
 
         if binder_changed {
-            let before = (self.binder.clone(), self.index.clone());
+            self.write_binder_of(&outcome.binder)?;
             self.binder = outcome.binder;
-            self.index = outcome.index;
-            if let Err(err) = self.write_binder() {
-                (self.binder, self.index) = before;
-                return Err(err);
-            }
-        } else {
-            self.index = outcome.index;
         }
+        self.index = outcome.index;
         if Index::load(&self.lazuli_dir()).as_ref() != Some(&self.index) {
             self.write_index();
         }
