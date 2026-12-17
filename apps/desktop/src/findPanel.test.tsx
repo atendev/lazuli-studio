@@ -229,3 +229,190 @@ test("the card is themed from the tokens, so it differs in light and dark and ke
     delete document.documentElement.dataset.theme;
   }
 });
+
+const statusText = () => card().element().querySelector(".lz-find-status")?.textContent;
+const countBox = () => card().element().querySelector<HTMLElement>(".lz-find-count") as HTMLElement;
+const button = (name: string) => page.getByRole("button", { name, exact: true });
+
+test("the count keeps one width and tabular digits whatever it says", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  const widths = new Set<number>();
+  for (const query of ["", "lantern", "zzz", "two"]) {
+    await userEvent.clear(findBox());
+    if (query) await userEvent.keyboard(query);
+    widths.add(Math.round(countBox().getBoundingClientRect().width));
+  }
+  expect(widths.size).toBe(1);
+  expect(getComputedStyle(countBox()).fontVariantNumeric).toContain("tabular-nums");
+  expect(getComputedStyle(countBox()).textAlign).toBe("right");
+});
+
+test("the find field keeps its width while the count changes", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  const input = () => findBox().element().getBoundingClientRect().width;
+  const before = input();
+  await userEvent.keyboard("lantern");
+  expect(input()).toBe(before);
+  await userEvent.click(button("Next match"));
+  expect(input()).toBe(before);
+});
+
+test("controls use the control height token", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  const want = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--lz-control-md"),
+  );
+  expect(want).toBe(28);
+  expect(button("Next match").element().getBoundingClientRect().height).toBe(want);
+  expect(findBox().element().parentElement?.getBoundingClientRect().height).toBe(want);
+});
+
+test("a screen reader hears the count after typing settles, and at once on a step", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  expect(countBox().getAttribute("aria-live")).toBeNull();
+  await userEvent.keyboard("lan");
+  await userEvent.keyboard("tern");
+  expect(countText()).toBe("1 of 3");
+  expect(statusText()).toBe("");
+  await vi.advanceTimersByTimeAsync(300);
+  expect(statusText()).toBe("1 of 3");
+  await userEvent.click(button("Next match"));
+  expect(statusText()).toBe("2 of 3");
+});
+
+test("the replace row and chevron snap with no motion", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  const chevron = card().element().querySelector(".lz-find-chevron svg") as SVGElement;
+  expect(Number.parseFloat(getComputedStyle(chevron).transitionDuration)).toBe(0);
+  await userEvent.click(page.getByRole("button", { name: "Show replace" }));
+  const row = document.querySelector<HTMLElement>(".lz-find-replace-row") as HTMLElement;
+  const indent = Number.parseFloat(getComputedStyle(row).paddingLeft);
+  expect(indent).toBe(32);
+});
+
+test("Previous, Next, Replace and All are disabled with no query or no match", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}h{/${MOD}}`);
+  for (const name of ["Previous match", "Next match", "Replace", "Replace all"])
+    await expect.element(button(name)).toBeDisabled();
+  await userEvent.click(findBox());
+  await userEvent.keyboard("zzz");
+  for (const name of ["Previous match", "Next match", "Replace", "Replace all"])
+    await expect.element(button(name)).toBeDisabled();
+  await userEvent.clear(findBox());
+  await userEvent.keyboard("lantern");
+  for (const name of ["Previous match", "Next match", "Replace", "Replace all"])
+    await expect.element(button(name)).toBeEnabled();
+});
+
+test("Replace all says how many it changed and hands focus back to the find field", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}h{/${MOD}}`);
+  await userEvent.click(findBox());
+  await userEvent.keyboard("lantern");
+  await userEvent.click(replaceBox());
+  await userEvent.keyboard("beacon");
+  await userEvent.click(button("Replace all"));
+  expect(countText()).toBe("Replaced 3");
+  expect(statusText()).toBe("Replaced 3");
+  expect(docText(s.controller)).toBe("beacon one\nbeacon two\nxx beacon three");
+  expect(document.activeElement).toBe(findBox().element());
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(countText()).toBe("No matches");
+});
+
+test("the current match has a stronger fill than the other matches", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  await userEvent.keyboard("lantern");
+  const current = getComputedStyle(selectedMatch() as Element).backgroundColor;
+  const other = Array.from(document.querySelectorAll(".cm-searchMatch")).find(
+    (node) => !node.classList.contains("cm-searchMatch-selected"),
+  );
+  if (!other) throw new Error("expected a second match");
+  expect(current).not.toBe(getComputedStyle(other).backgroundColor);
+});
+
+test("a match at the end of a long Document scrolls clear of the card without a lift", async () => {
+  const lines = Array.from({ length: 80 }, (_, i) => (i === 40 ? "lantern" : `line ${i} filler`));
+  vi.useRealTimers();
+  const s = setup(lines.join("\n"));
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  await userEvent.keyboard("lantern");
+  await expect.poll(() => clearOfCardNow()).toBe(true);
+  const lift = document
+    .querySelector<HTMLElement>(".cm-editor")
+    ?.style.getPropertyValue("--lz-find-lift");
+  expect(lift).toBe("");
+});
+
+test("the count slot keeps its width for the capped label and the Replaced notice", async () => {
+  const s = setup(`${"a ".repeat(1300)}`);
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}h{/${MOD}}`);
+  await userEvent.click(findBox());
+  await userEvent.keyboard("a");
+  const base = countBox().getBoundingClientRect().width;
+  expect(countText()).toBe("1 of 1000+");
+  await userEvent.click(button("Next match"));
+  expect(countBox().getBoundingClientRect().width).toBe(base);
+  await userEvent.click(replaceBox());
+  await userEvent.keyboard("b");
+  await userEvent.click(button("Replace all"));
+  expect(countText()).toBe("Replaced 1,300");
+  expect(countBox().scrollWidth).toBeLessThanOrEqual(countBox().clientWidth);
+  expect(countBox().getBoundingClientRect().width).toBe(base);
+});
+
+test("stepping up to an earlier match scrolls it below the card with no lift", async () => {
+  const lines = Array.from({ length: 80 }, (_, i) => (i === 30 ? "lantern" : `line ${i} filler`));
+  vi.useRealTimers();
+  const s = setup(lines.join("\n"));
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  await userEvent.keyboard("lantern");
+  await expect.poll(() => clearOfCardNow()).toBe(true);
+  const hit = (selectedMatch() as Element).getBoundingClientRect().top;
+  const cardBottom = card().element().getBoundingClientRect().bottom;
+  expect(hit).toBeGreaterThanOrEqual(cardBottom);
+  const lift = document
+    .querySelector<HTMLElement>(".cm-editor")
+    ?.style.getPropertyValue("--lz-find-lift");
+  expect(lift).toBe("");
+});
+
+test("disabled buttons and the danger halo use tokens that exist in light and dark", async () => {
+  const s = setup();
+  await mount(s);
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  const root = document.documentElement;
+  try {
+    for (const theme of ["light", "dark"] as const) {
+      root.dataset.theme = theme;
+      const style = getComputedStyle(root);
+      for (const name of [
+        "--lz-text-disabled",
+        "--lz-bg-disabled",
+        "--lz-highlight-search-current",
+      ])
+        expect(style.getPropertyValue(name).trim(), `${name} in ${theme}`).not.toBe("");
+    }
+  } finally {
+    delete root.dataset.theme;
+  }
+});
