@@ -1,3 +1,4 @@
+# First attempt only: one capture after a Bravo drop. The second-attempt live captures use 118-png-darkest-live.py.txt.
 import zlib,struct,sys
 def load(p):
     d=open(p,'rb').read()[8:]; i=0; idat=b''
