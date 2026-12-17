@@ -225,7 +225,7 @@ export function ProjectWindow({
   );
 
   const binderRef = useRef<BinderHandle>(null);
-  const { toast, show: showToast } = useToast();
+  const { toast, show: showToast, dismiss: dismissToast } = useToast();
   /** The Empty Trash dialog: closed, asking, or emptying. */
   const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
 
@@ -387,7 +387,7 @@ export function ProjectWindow({
           onConfirm={() => void confirmEmptyTrash()}
         />
       ) : null}
-      <ToastLayer text={toast?.text ?? null} />
+      <ToastLayer toast={toast} onDismiss={dismissToast} />
       <StatusBar
         focused={focus.focused}
         hint={focus.hint}

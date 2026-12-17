@@ -42,3 +42,18 @@
     animation: none;
   }
 }
+.toast-actions {
+  flex: 1 0 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lz-space-2);
+}
+.toast:has(.toast-actions) {
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+.toast .btn.small {
+  height: auto;
+  padding: 2px 8px;
+  font-size: var(--lz-text-sm);
+}
