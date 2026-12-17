@@ -1,6 +1,6 @@
 ---
 type: task
-blocked_by: ["115"]
+blocked_by: ["119"]
 assets: ["082-binder-drag-and-drop-drop-line-feedback-auto-scroll-keyboard-move-report.md"]
 ---
 
@@ -10,7 +10,7 @@ Can dropping an item on the Trash in the Binder be undone, with an undo toast or
 
 ## What is known
 
-- Surfaced by [082](./082-binder-drag-and-drop-drop-line-feedback-auto-scroll-keyboard-move.md): a drag to Trash has no undo. The app has no toast surface yet; [115](./115-toast-for-nothing-to-do-notices.md) decides whether one exists. Without a toast, decide on a confirm or an undo through the existing Edit menu.
+- Surfaced by [082](./082-binder-drag-and-drop-drop-line-feedback-auto-scroll-keyboard-move.md): a drag to Trash has no undo. A text-only toast exists since [115](./115-toast-for-nothing-to-do-notices.md); [119](./119-toast-action-button-and-no-auto-dismiss-for-action-toasts.md) adds the action button an Undo needs.
 
 ## Done when
 
