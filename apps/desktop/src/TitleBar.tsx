@@ -109,8 +109,8 @@ export function WindowFrame({ title, doc, controls, children }: Props) {
             title={`${doc.name} \u2013 ${title}`}
             data-tauri-drag-region
           >
+            {doc.edited ? <span className="tb-edited" role="img" aria-label="Edited" /> : null}
             <span className="tb-doc" data-tauri-drag-region>
-              {doc.edited ? <span className="tb-edited" role="img" aria-label="Edited" /> : null}
               {doc.name}
             </span>
             <span className="tb-sep" aria-hidden data-tauri-drag-region>

@@ -79,10 +79,11 @@
 }
 .tb-doc {
   flex: 0 1 auto;
+  min-width: 8ch;
 }
 .tb-proj {
   flex: 0 0 auto;
-  max-width: 24ch;
+  max-width: min(24ch, 30%);
   color: var(--lz-text-secondary);
 }
 .tb-sep {
@@ -91,6 +92,8 @@
   white-space: pre;
 }
 .tb-edited {
+  flex: none;
+  align-self: center;
   display: inline-block;
   width: 6px;
   height: 6px;

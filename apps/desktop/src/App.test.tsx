@@ -11,7 +11,10 @@ vi.mock("./bindings", async () => {
   return { commands: m.commands, events: m.events };
 });
 const closeWindow = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: closeWindow }) }));
+const setWindowTitle = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ close: closeWindow, setTitle: setWindowTitle }),
+}));
 vi.mock("./native", () => ({
   chooseFolder: (title: string) => fake.chooseFolder(title),
   homeFolder: () => fake.homeFolder(),
@@ -68,6 +71,7 @@ test("a window that already holds a Project shows the shell and its name", async
     .element(page.getByText("Pick a Document in the Binder to start writing."))
     .toBeVisible();
   await vi.waitFor(() => expect(document.title).toBe("My Novel"));
+  expect(setWindowTitle).toHaveBeenLastCalledWith("My Novel");
 });
 
 test("New project opens the dialog at the home folder with no picker first", async () => {

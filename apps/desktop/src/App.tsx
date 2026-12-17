@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useState } from "react";
 import { About } from "./About";
 import {
@@ -75,7 +76,11 @@ function MainWindow() {
   useEffect(() => {
     const project = view?.name ?? "Lazuli";
     const doc = view ? openDoc : null;
-    document.title = doc ? `${doc.edited ? "\u2022 " : ""}${doc.name} \u2013 ${project}` : project;
+    const title = doc ? `${doc.edited ? "\u2022 " : ""}${doc.name} \u2013 ${project}` : project;
+    document.title = title;
+    getCurrentWindow()
+      .setTitle(title)
+      .catch(() => {});
   }, [view, openDoc]);
 
   const projectFile = useProjectFileEvents(setView);

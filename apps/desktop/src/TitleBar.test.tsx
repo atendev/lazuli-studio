@@ -236,3 +236,20 @@ test("a long Document name shrinks before the Project name does", async () => {
   expect(doc.scrollWidth).toBeGreaterThan(doc.clientWidth);
   expect(proj.scrollWidth).toBe(proj.clientWidth);
 });
+
+test("at 480px the Document name and its edited dot keep room beside a long Project name", async () => {
+  await page.viewport(480, 320);
+  await render(
+    <WindowFrame
+      title="The Extraordinarily Long Project Name of the Cartographers"
+      doc={{ name: "Chapter One", edited: true }}
+      controls="all"
+    >
+      <div />
+    </WindowFrame>,
+  );
+  const doc = document.querySelector(".tb-doc") as HTMLElement;
+  const dot = document.querySelector(".tb-edited") as HTMLElement;
+  expect(doc.clientWidth).toBeGreaterThan(0);
+  expect(dot.getBoundingClientRect().width).toBe(6);
+});
