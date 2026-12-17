@@ -56,7 +56,7 @@ Other manuscript defaults:
 - No text under 11px.
 - Sentence case for every UI label, button and menu item.
 
-## Bundled fonts (proposal 078, awaiting the user's approval)
+## Bundled fonts (shipped by ticket 092)
 
 v0.1.0 names Inter and Literata but ships no font file, so every writer sees a system fallback (Noto Sans and Noto Serif or DejaVu on Linux, Georgia on macOS and Windows). Decision: **bundle all three faces, keep Inter, Literata and JetBrains Mono.** Replacing them would save at most 1 MB and give up Literata's optical sizes and real italics, the reasons it was picked.
 
@@ -70,7 +70,7 @@ Source: the `@fontsource-variable` npm packages (OFL-1.1), pinned in `apps/deskt
 | Total | | | | **1.05 MB** | **199 KB at first paint** |
 
 - Inter and JetBrains Mono ship upright only: the UI never sets italic, and Markdown source is shown upright. Literata ships the `opsz` files rather than `wght` (355 KB) because its optical sizes are part of why it was picked; manuscript sizes run from 14 to 28px and headings go larger.
-- Preload the three Latin uprights in `index.html` (`<link rel="preload" as="font" type="font/woff2" crossorigin>`), so the packages' `font-display: swap` never shows the fallback on launch.
+- The three Latin uprights are preloaded by `preloadLatinFonts()` in `src/fonts.ts`, which adds the `<link rel="preload">` tags from Vite `?url` imports. Vite does not rewrite a package path written in `index.html`.
 - Keep `font-optical-sizing: auto` (the default) on the manuscript.
 - Fallback stacks, used only if a file fails to load or a script is not covered:
   - UI: `"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif`
