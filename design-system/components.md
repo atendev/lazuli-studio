@@ -175,7 +175,7 @@ Checkbox and toggle, tag input, outline view table, snapshot comparison view, co
 
 ## Proposal 078 (awaiting the user's approval)
 
-The rules below come from the 075 UI audit (`.plan/maps/alpha-build/assets/075-ui-audit-findings.md`). Their values are in the scoped `[data-proposal="078"]` block of `tokens.css`, so the app does not change yet. On approval, the app tickets move the values into `:root` and replace the older lines above that these rules contradict. The preview is `.plan/maps/alpha-build/assets/078-preview.html`.
+The rules below come from the 075 UI audit (`.plan/maps/alpha-build/assets/075-ui-audit-findings.md`). Their values are in the scoped `[data-proposal="078"]` block of `tokens.css`, so the app does not change yet. Group 6 (focus mode) is already in `:root`. On approval, the app tickets move the values into `:root` and replace the older lines above that these rules contradict. The preview is `.plan/maps/alpha-build/assets/078-preview.html`.
 
 1. **Fonts (F01).** Bundle Inter, Literata and JetBrains Mono. See [typography.md](foundations/typography.md) "Bundled fonts".
 2. **Dialog frame (F04, F50, F51, F52, F74).**
