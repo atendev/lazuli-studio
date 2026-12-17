@@ -8,7 +8,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { type MenuChoice, type SectionInfo, SectionRow, TreeRow } from "./BinderRows";
+import {
+  EmptyRow,
+  type MenuChoice,
+  rowDomId,
+  type SectionInfo,
+  SectionRow,
+  TreeRow,
+} from "./BinderRows";
 import { createAndReveal, guarded } from "./binderFlow";
 import {
   type Drop,
@@ -64,12 +71,17 @@ type MenuState = {
   plus?: SectionDto;
 };
 
+const TYPEAHEAD_MS = 700;
+
+const isTypeahead = (e: ReactKey<HTMLDivElement>) =>
+  e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
+
 type Point = { x: number; y: number };
 
 const SECTIONS: SectionInfo[] = [
-  { id: "manuscript", title: "Manuscript", icon: "book" },
-  { id: "research", title: "Research", icon: "library" },
-  { id: "trash", title: "Trash", icon: "trash" },
+  { id: "manuscript", title: "Manuscript", icon: "book", empty: "Nothing here yet" },
+  { id: "research", title: "Research", icon: "library", empty: "Nothing here yet" },
+  { id: "trash", title: "Trash", icon: "trash", empty: "Trash is empty" },
 ];
 
 /** The Binder: Manuscript, Research and Trash as one labelled ARIA tree of icon and title rows. */
@@ -217,21 +229,44 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     openMenu(menuFor(row, { x: box.left + 24, y: box.bottom }, true));
   }
 
+  const typed = useRef({ text: "", at: 0 });
+  /** Jumps to the next row whose title starts with the letters typed in quick succession. */
+  function typeahead(key: string, from: number) {
+    const now = Date.now();
+    const prev = typed.current;
+    const text = now - prev.at > TYPEAHEAD_MS ? key : prev.text + key;
+    typed.current = { text, at: now };
+    const repeated = [...text].every((c) => c === key);
+    const lower = (repeated ? key : text).toLowerCase();
+    const start = repeated ? from + 1 : Math.max(from, 0);
+    const order = [...rows.slice(start), ...rows.slice(0, start)];
+    const hit = order.find((r) => titleOf(r.node).toLowerCase().startsWith(lower));
+    if (hit) onSelect(hit.node.id);
+  }
+
   function onKey(e: ReactKey<HTMLDivElement>) {
     if (e.target instanceof Element && e.target.closest('[role="menu"], .plus')) return;
     const at = rows.findIndex((r) => r.node.id === selectedId);
     const row = rows[at];
     if (renaming) return;
     const go = (i: number) => rows[i] && onSelect(rows[i].node.id);
+    const parentAt = rows.findIndex((r) => r.node.id === row?.parent);
     if (e.key === "ArrowDown") go(at < 0 ? 0 : at + 1);
     else if (e.key === "ArrowUp") go(at < 0 ? 0 : at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(rows.length - 1);
     else if (e.key === "ArrowRight" && row?.kind === "folder" && !row.open) toggle(row);
+    else if (e.key === "ArrowRight" && row?.kind === "folder" && row.open) go(at + 1);
     else if (e.key === "ArrowLeft" && row?.kind === "folder" && row.open) toggle(row);
-    else if ((e.key === "Enter" || e.key === "F2") && row) startRename(row);
+    else if (e.key === "ArrowLeft" && row?.parent) go(parentAt);
+    else if (e.key === "Enter" && row?.kind === "folder") toggle(row);
+    else if (e.key === "Enter" && row) onSelect(row.node.id);
+    else if (e.key === "F2" && row) startRename(row);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
     else if (e.key === "Delete" && row && row.section !== "trash")
       void act(() => api.trash(row.node.id));
+    else if (isTypeahead(e)) typeahead(e.key, at);
     else return;
     e.preventDefault();
   }
@@ -256,6 +291,18 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     setDrop({ ...target, over: row.node.id });
   }
 
+  function onSectionDragOver(e: React.DragEvent, section: SectionDto) {
+    if (!dragId.current) return;
+    e.preventDefault();
+    setDrop({
+      parent: { section },
+      index: tree[section].length,
+      into: null,
+      before: null,
+      over: section,
+    });
+  }
+
   function onDrop() {
     const id = dragId.current;
     const target = drop;
@@ -275,7 +322,12 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       role="tree"
       aria-label="Binder"
       tabIndex={0}
+      aria-activedescendant={selectedId && selectedRow.current ? rowDomId(selectedId) : undefined}
       onKeyDown={onKey}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget && e.target.getAttribute("role") === "treeitem")
+          e.currentTarget.focus();
+      }}
     >
       {SECTIONS.map((s) => (
         // biome-ignore lint/a11y/useSemanticElements: an ARIA tree groups its rows with role=group
@@ -285,19 +337,16 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
             dropping={drop?.over === s.id}
             onContextMenu={(e) => sectionMenu(s.id, e)}
             onPlus={(button) => plusMenu(s.id, button)}
-            onDragOver={(e) => {
-              if (!dragId.current) return;
-              e.preventDefault();
-              setDrop({
-                parent: { section: s.id },
-                index: tree[s.id].length,
-                into: null,
-                before: null,
-                over: s.id,
-              });
-            }}
+            onDragOver={(e) => onSectionDragOver(e, s.id)}
             onDrop={onDrop}
           />
+          {tree[s.id].length === 0 ? (
+            <EmptyRow
+              text={s.empty}
+              onDragOver={(e) => onSectionDragOver(e, s.id)}
+              onDrop={onDrop}
+            />
+          ) : null}
           {rows
             .filter((r) => r.section === s.id)
             .map((row) => {
