@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["122"]
 assets: ["118-check-the-binder-drag-ghost-and-dragleave-on-the-tauri-webview-report.md"]
+claimed_by: wfm-alpha-build-master-1797499007
+claimed_at: 2026-12-17T09:17Z
 ---
 
 ## Question
