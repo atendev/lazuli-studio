@@ -18,6 +18,15 @@
   position: fixed;
   right: auto;
   top: auto;
+  width: max-content;
+  overflow-y: auto;
+  opacity: 1;
+  transition: opacity var(--lz-duration-fast) var(--lz-ease-out);
+}
+@starting-style {
+  .menu.ctx {
+    opacity: 0;
+  }
 }
 .menu button {
   display: flex;
@@ -35,9 +44,6 @@
   text-align: left;
   cursor: pointer;
 }
-.menu:not(.app) button:not([aria-disabled="true"]):hover {
-  background: var(--lz-bg-hover);
-}
 .menu button[aria-disabled="true"] {
   color: var(--lz-text-disabled);
   cursor: default;
@@ -49,4 +55,11 @@
 }
 .menu button[aria-disabled="true"] kbd {
   color: var(--lz-text-disabled);
+}
+.menu.ctx:focus,
+.menu.ctx button:focus {
+  outline: none;
+}
+.menu.ctx button[data-active]:not([aria-disabled="true"]) {
+  background: var(--lz-menu-item-active);
 }
