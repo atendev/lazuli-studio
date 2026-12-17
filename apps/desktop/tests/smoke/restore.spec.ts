@@ -1,33 +1,26 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser } from "@wdio/globals";
-import { chapter } from "./chapter";
 import { innerSize, scrollTo, scrollTop, settledScrollTop } from "./previewPage";
-import { findOwnProcess, hasExited } from "./proc";
 import {
-  buildProject,
-  dataDir,
-  editorText,
-  openProjectByPath,
-  projectsDir,
-  row,
-  until,
-} from "./support";
+  buildRestoreProject,
+  close,
+  entryFor,
+  quit,
+  type Rest,
+  readState,
+  type Size,
+  statePath,
+  text,
+} from "./restoreSupport";
+import { editorText, openProjectByPath, projectsDir, row, until } from "./support";
 
 // Two Projects, a Document in each. Each Project gets its own window size, cursor and scroll, the app
 // quits (SIGTERM runs the quit flush), and each Project is reopened on its own. A second window would
 // not be one the driver follows, so the Projects open one after the other, the way documents.spec and
 // forms.spec relaunch. Each Project must come back with its own Document, size, cursor and scroll,
 // and reopening one must leave the other's saved state as it was.
-
-type Rest = {
-  openItem?: string;
-  cursor?: number;
-  scroll?: number;
-  window?: { width: number; height: number };
-};
-type Size = { width: number; height: number };
 
 const projects = [
   {
@@ -45,34 +38,13 @@ const projects = [
 ] as const;
 type Plan = (typeof projects)[number];
 
-const text = chapter(10_000);
 const root = (plan: Plan) => join(projectsDir(), plan.name);
+const entry = (plan: Plan) => entryFor(plan.name);
 
 /** What the first quit left in state.json for each Project, by name. */
 const first = new Map<string, Rest>();
 /** What the latest quit left for each Project, so a later restart can be checked against it. */
 const latest = new Map<string, Rest>();
-
-const statePath = () => join(dataDir(), "state.json");
-/** state.json as the app left it. The app writes it atomically, and every read here follows an exit. */
-const readState = (): { openProjects?: string[]; projects?: Record<string, Rest> } =>
-  JSON.parse(readFileSync(statePath(), "utf8"));
-
-/** The saved entry of one Project. Keys are the Project's path, so match the folder name. */
-const entry = (plan: Plan): { path: string; rest: Rest } => {
-  const found = Object.entries(readState().projects ?? {}).find(([path]) =>
-    path.endsWith(`/${plan.name}`),
-  );
-  assert.ok(found, `state.json holds ${plan.name}`);
-  return { path: found[0], rest: found[1] };
-};
-
-/** SIGTERM runs the quit flush, which saves the Document and the restore state, then the app exits. */
-async function quit(): Promise<void> {
-  const pid = findOwnProcess("lazuli-desktop", "LAZULI_DATA_DIR", dataDir());
-  process.kill(pid, "SIGTERM");
-  await until("the app to exit", () => hasExited(pid), 30_000);
-}
 
 /** Starts the app again with only this Project in the open list, and waits for its window. */
 async function relaunch(plan: Plan, path: string): Promise<void> {
@@ -89,18 +61,11 @@ async function relaunch(plan: Plan, path: string): Promise<void> {
   await $('[role="tree"][aria-label="Binder"]').waitForExist({ timeout: 20_000 });
 }
 
-const close = (a: number, b: number, slack: number) => Math.abs(a - b) <= slack;
-
 describe("window state comes back after a restart in the built app", () => {
   before(function () {
     // The quit goes through a Unix signal and /proc, as in documents.spec.
     if (process.platform !== "linux") this.skip();
-    for (const plan of projects) {
-      buildProject(root(plan), {
-        [`Manuscript/${plan.doc}.md`]: text,
-        [`Manuscript/${plan.other}.md`]: `${plan.other} holds one line`,
-      });
-    }
+    for (const plan of projects) buildRestoreProject(plan);
   });
 
   for (const [index, plan] of projects.entries()) {
