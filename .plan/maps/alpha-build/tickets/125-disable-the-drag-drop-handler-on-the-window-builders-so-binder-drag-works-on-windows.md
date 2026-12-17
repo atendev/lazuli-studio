@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["124-check-tauri-dragdropenabled-against-in-page-drag-and-drop-on-windows-report.md"]
+claimed_by: wfm-alpha-build-master-1797499007
+claimed_at: 2026-12-17T09:17Z
 ---
 
 ## Question
