@@ -1,16 +1,16 @@
 import { EditorView } from "@codemirror/view";
 
 const ui = "var(--lz-font-ui)";
-const control = "26px";
+const control = "var(--lz-control-md)";
 
 /** Design-system styling for the find card and the search highlights. Colours come from the tokens, so light and dark follow the theme. */
 export const findTheme = EditorView.theme({
   "&.cm-editor .cm-panels.cm-panels-top": {
     position: "absolute",
-    top: "8px",
-    right: "12px",
+    top: "var(--lz-find-offset)",
+    right: "var(--lz-find-offset)",
     left: "auto",
-    width: "min(340px, calc(100% - 24px))",
+    width: "min(384px, calc(100% - 2 * var(--lz-find-offset)))",
     zIndex: "300",
     background: "var(--lz-bg-raised)",
     color: "var(--lz-text-primary)",
@@ -23,30 +23,33 @@ export const findTheme = EditorView.theme({
   "&.cm-editor .cm-panels-top .lz-find": {
     display: "flex",
     flexDirection: "column",
-    gap: "6px",
-    padding: "8px",
+    gap: "var(--lz-space-2)",
+    padding: "var(--lz-find-pad)",
   },
-  ".lz-find-row": { display: "flex", alignItems: "center", gap: "4px" },
+  ".lz-find-row": { display: "flex", alignItems: "center", gap: "var(--lz-space-2)" },
   ".lz-find-row[hidden]": { display: "none" },
-  ".lz-find-replace-row": { paddingLeft: "30px" },
+  ".lz-find-replace-row": { paddingLeft: "calc(var(--lz-control-md) + var(--lz-space-2))" },
   ".lz-find-field": {
     flex: "1",
     minWidth: "0",
     display: "flex",
     alignItems: "center",
     height: control,
-    padding: "0 8px",
+    padding: "0 var(--lz-find-pad)",
     background: "var(--lz-bg-page)",
     border: "1px solid var(--lz-border-strong)",
     borderRadius: "var(--lz-radius-sm)",
   },
   ".lz-find-field:focus-within": {
     borderColor: "var(--lz-accent)",
-    boxShadow: "0 0 0 1px var(--lz-accent)",
+    boxShadow: "0 0 0 var(--lz-focus-halo-width) var(--lz-focus-halo)",
   },
   ".lz-find-field.lz-find-bad": {
     borderColor: "var(--lz-danger)",
     boxShadow: "none",
+  },
+  ".lz-find-field.lz-find-bad:focus-within": {
+    boxShadow: "0 0 0 var(--lz-focus-halo-width) var(--lz-danger-halo)",
   },
   ".lz-find-input": {
     flex: "1",
@@ -62,9 +65,22 @@ export const findTheme = EditorView.theme({
   ".lz-find-input::placeholder": { color: "var(--lz-text-tertiary)" },
   ".lz-find-count": {
     flex: "none",
-    paddingLeft: "6px",
+    width: "var(--lz-find-count-width)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    paddingLeft: "var(--lz-space-2)",
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
     color: "var(--lz-text-tertiary)",
     fontSize: "var(--lz-text-xs)",
+    whiteSpace: "nowrap",
+  },
+  ".lz-find-status": {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
     whiteSpace: "nowrap",
   },
   ".lz-find-bad .lz-find-count": { color: "var(--lz-danger)" },
@@ -84,8 +100,18 @@ export const findTheme = EditorView.theme({
   },
   ".lz-find-btn:hover, .lz-find-text-btn:hover": { background: "var(--lz-bg-hover)" },
   ".lz-find-btn:focus-visible, .lz-find-text-btn:focus-visible": {
-    outline: "2px solid var(--lz-accent)",
-    outlineOffset: "1px",
+    outline: "var(--lz-focus-ring-width) solid var(--lz-focus-ring)",
+    outlineOffset: "var(--lz-focus-ring-offset)",
+  },
+  ".lz-find-btn:disabled, .lz-find-text-btn:disabled": {
+    color: "var(--lz-text-disabled)",
+    cursor: "default",
+  },
+  ".lz-find-btn:disabled:hover, .lz-find-text-btn:disabled:hover": { background: "transparent" },
+  ".lz-find-text-btn.lz-find-primary:disabled, .lz-find-text-btn.lz-find-primary:disabled:hover": {
+    background: "var(--lz-bg-disabled)",
+    borderColor: "var(--lz-border-default)",
+    color: "var(--lz-text-disabled)",
   },
   ".lz-find-btn svg": {
     width: "14px",
@@ -96,7 +122,6 @@ export const findTheme = EditorView.theme({
     strokeLinecap: "round",
     strokeLinejoin: "round",
   },
-  ".lz-find-chevron svg": { transition: "transform 120ms" },
   ".lz-find-chevron-open svg": { transform: "rotate(90deg)" },
   ".lz-find-case": { fontWeight: "600" },
   ".lz-find-btn.lz-find-on": {
@@ -119,7 +144,7 @@ export const findTheme = EditorView.theme({
     borderRadius: "2px",
   },
   ".cm-searchMatch.cm-searchMatch-selected": {
-    background: "var(--lz-highlight-search)",
+    background: "var(--lz-highlight-search-current)",
     outline: "1px solid var(--lz-accent)",
   },
   "&.cm-editor .cm-content": {
