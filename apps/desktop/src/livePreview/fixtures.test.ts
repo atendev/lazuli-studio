@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import table from "../../../../fixtures/dialect/live-preview.json";
-import { planOf } from "./testing";
+import { planOf } from "../test-support/livePreview";
 
 interface Row {
   form: string;

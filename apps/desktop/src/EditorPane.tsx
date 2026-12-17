@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { EditorController, SaveState } from "./editorController";
 import { Icon, type IconName } from "./Icons";
+import "./editorPane.css";
 
 /** The status bar's wording for each save state. */
 export const SAVE_LABEL: Record<SaveState, string> = {

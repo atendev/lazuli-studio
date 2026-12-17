@@ -21,3 +21,9 @@ Can `styles.css` split into per-feature files imported by their components, and 
 
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
+
+## Answer
+
+Yes. `styles.css` (925 lines) is now an 86-line base (reset, buttons, `.logo`) plus eleven feature files, each imported by its owning component: `projectWindow`, `binder`, `menu`, `menuBar`, `titleBar`, `editorPane`, `status`, `startScreen`, `dialogs`, `about`, `shortcutHelp`. Rules keep their original order; the app-menu variant lost two lines equal to the base. The four test helpers moved to `src/test-support/`, excluded from `tsconfig.app.json` (which `bun run tsc` and `build` now check beside the full config), and Biome's `noRestrictedImports` blocks imports from it outside tests (verified with a temporary violation). Seven Chromium screenshots match HEAD byte for byte; the bundle holds no vitest. Biome warnings fell from 10 to 8. Council round 1: claude 8, gemini 9 (GPT skipped, Copilot credits 18). Not run: WebKit, Playwright e2e, smoke (host). Report: [103 report](../assets/103-split-styles-css-by-feature-and-move-test-support-out-of-the-app-tsconfig-report.md).
+
+Timing: wall 22m, active 12m, user 7m, wait 2m, blocked 0s | implement 10m, audit 11m (1 round) | tools 65 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 148k | cost $2.11 sonnet-5-5 + $0.02 haiku-5-5

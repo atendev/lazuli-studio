@@ -2,9 +2,9 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
 import type { BinderDto, NodeDto } from "../bindings";
-import { lazuliMarkdown } from "./grammar";
-import { planDecorations } from "./plan";
-import { ProjectLinks, projectLinks } from "./projectLinks";
+import { lazuliMarkdown } from "../livePreview/grammar";
+import { planDecorations } from "../livePreview/plan";
+import { ProjectLinks, projectLinks } from "../livePreview/projectLinks";
 
 export function parseText(
   text: string,

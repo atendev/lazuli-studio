@@ -2,6 +2,7 @@ import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import { type ReactNode, useEffect, useState } from "react";
 import { MenuBar } from "./MenuBar";
 import { isMac } from "./shortcutHelp";
+import "./titleBar.css";
 
 const MAC = isMac();
 

@@ -27,6 +27,8 @@ import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./Outside
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 import { SaveFailedLayer, useCloseFlush, useFailureEvents } from "./SaveFailedDialog";
 import { StatusBar } from "./StatusBar";
+import "./projectWindow.css";
+import "./binder.css";
 
 type Props = {
   view: ProjectViewDto;

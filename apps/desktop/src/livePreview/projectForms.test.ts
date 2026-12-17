@@ -2,9 +2,9 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, test, vi } from "vitest";
 import "../../../../design-system/tokens.css";
+import { linksOf, parseText } from "../test-support/livePreview";
 import { livePreview } from "./index";
 import { clickLink, projectLinks, projectLinksFacet } from "./projectLinks";
-import { linksOf, parseText } from "./testing";
 
 const PROJECT = ["Manuscript/Chapter 1.md", "Manuscript/Chapter 2.md", "Research/map.png"];
 const PIXEL =

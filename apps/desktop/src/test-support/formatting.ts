@@ -1,7 +1,7 @@
 import { history } from "@codemirror/commands";
 import { EditorSelection, EditorState, type SelectionRange } from "@codemirror/state";
+import type { Command, Target } from "../formatting/core";
 import { lazuliMarkdown } from "../livePreview/grammar";
-import type { Command, Target } from "./core";
 
 /** A marked text: `«…»` is a selection, `‸` is a caret. Several of either make several ranges. */
 export function fromMarked(marked: string): { doc: string; ranges: SelectionRange[] } {
