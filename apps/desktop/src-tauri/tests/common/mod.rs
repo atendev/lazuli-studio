@@ -3,13 +3,26 @@
 
 #![allow(dead_code)]
 
+use lazuli_core::project::Registry;
 use lazuli_core::CoreError;
 use lazuli_desktop_lib::dto::{
     to_u32, BinderDto, ItemKindDto, NodeDto, OpenedDto, ParentDto, ResolveChoiceDto,
     ResolveOutcomeDto, SaveOutcomeDto, SnapshotReasonDto,
 };
 use lazuli_desktop_lib::shell::Shell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// Makes a Project folder with the core, then lets it go so the shell can open it.
+pub fn make_project(parent: &Path, name: &str) -> PathBuf {
+    let project = Registry::default().create(parent, name).unwrap();
+    let root = project.root().to_path_buf();
+    project.close();
+    root
+}
+
+pub fn state_json(data: &Path) -> serde_json::Value {
+    serde_json::from_slice(&std::fs::read(data.join("state.json")).unwrap()).unwrap()
+}
 
 pub trait ProjectActions {
     fn binder_get(&self, window: &str) -> Result<BinderDto, CoreError>;
