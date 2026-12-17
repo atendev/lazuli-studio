@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 28px;
+  height: var(--lz-menu-row-height);
   padding: 0 8px;
   border: 0;
   border-radius: var(--lz-radius-sm);
@@ -35,10 +35,18 @@
   text-align: left;
   cursor: pointer;
 }
-.menu button:hover {
+.menu:not(.app) button:not([aria-disabled="true"]):hover {
   background: var(--lz-bg-hover);
+}
+.menu button[aria-disabled="true"] {
+  color: var(--lz-text-disabled);
+  cursor: default;
 }
 .menu kbd {
   color: var(--lz-text-tertiary);
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.menu button[aria-disabled="true"] kbd {
+  color: var(--lz-text-disabled);
 }
