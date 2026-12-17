@@ -72,6 +72,14 @@ enum Command {
     Trash { project: PathBuf, item: String },
     /// Put an Item in the Trash back where it came from.
     PutBack { project: PathBuf, item: String },
+    /// Move one top-level Item in the Trash to the system trash for good.
+    Remove {
+        project: PathBuf,
+        item: String,
+        /// Use this folder instead of the system trash (for tests).
+        #[arg(long, hide = true)]
+        trash_dir: Option<PathBuf>,
+    },
     /// Move everything in the Trash to the system trash.
     EmptyTrash {
         project: PathBuf,
@@ -207,6 +215,11 @@ fn run(cli: &Cli) -> Result<u8, CoreError> {
                 project.item_put_back(id)
             })
         }
+        Command::Remove {
+            project,
+            item,
+            trash_dir,
+        } => remove(cli, &registry, project, item, trash_dir.as_deref()),
         Command::EmptyTrash { project, trash_dir } => {
             empty_trash(cli, &registry, project, trash_dir.as_deref())
         }
@@ -318,6 +331,27 @@ fn with_item(
     let (mut project, id) = open_item(registry, path, item)?;
     change(&mut project, &id)?;
     report_item(cli, &project, &id)?;
+    Ok(0)
+}
+
+fn remove(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    item: &str,
+    trash_dir: Option<&Path>,
+) -> Result<u8, CoreError> {
+    let (mut project, id) = open_item(registry, path, item)?;
+    let trasher: Box<dyn Trasher> = match trash_dir {
+        Some(dir) => Box::new(DirTrash::new(dir)),
+        None => Box::new(SystemTrash),
+    };
+    project.trash_remove(&id, trasher.as_ref())?;
+    report(
+        cli,
+        &serde_json::json!({ "removed": id }),
+        &format!("Removed {item}"),
+    )?;
     Ok(0)
 }
 

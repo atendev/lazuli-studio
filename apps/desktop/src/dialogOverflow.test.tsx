@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
@@ -202,6 +202,20 @@ test("a failed Empty Trash names the action in the Action failed dialog", async 
   await page.getByRole("button", { name: "Move 2 items to system trash" }).click();
   await expect
     .element(page.getByRole("dialog", { name: "Couldn’t empty the Trash" }))
+    .toBeVisible();
+  await expect.element(page.getByText("read-only volume")).toBeVisible();
+});
+
+test("a failed remove from the Trash names the action in the Action failed dialog", async () => {
+  await withTrash(2);
+  fake.commands.documentOpen.mockResolvedValue({ text: "", hash: "h0" });
+  fake.commands.trashRemove.mockRejectedValue({ kind: "Io", message: "read-only volume" });
+  await page.getByRole("treeitem", { name: /^Old/ }).first().click();
+  (page.getByRole("tree", { name: "Binder" }).element() as HTMLElement).focus();
+  await userEvent.keyboard("{Delete}");
+  await page.getByRole("button", { name: "Move to system trash" }).click();
+  await expect
+    .element(page.getByRole("dialog", { name: "Couldn’t remove the Item" }))
     .toBeVisible();
   await expect.element(page.getByText("read-only volume")).toBeVisible();
 });

@@ -65,6 +65,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::item_move,
             commands::item_trash,
             commands::item_put_back,
+            commands::trash_remove,
             commands::trash_empty,
             commands::document_open,
             commands::document_save,

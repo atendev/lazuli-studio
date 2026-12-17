@@ -25,6 +25,7 @@ import { ancestorFolderIds, createProjectLinks } from "./livePreview/windowLinks
 import type { ProjectAction } from "./menuActions";
 import { chooseSavePath } from "./native";
 import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
+import { RemoveTrashItemDialog } from "./RemoveTrashItemDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 import { SaveFailedLayer, useCloseFlush, useFailureEvents } from "./SaveFailedDialog";
 import { StatusBar } from "./StatusBar";
@@ -236,6 +237,13 @@ export function ProjectWindow({
   /** The Empty Trash dialog: closed, asking, or emptying. */
   const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
 
+  /** The Remove from Trash dialog: the row it asks about, and whether the move is under way. */
+  const [removeAsk, setRemoveAsk] = useState<{
+    id: string;
+    title: string;
+    working: boolean;
+  } | null>(null);
+
   const guard = useMemo(
     () => ({
       before: async () => {
@@ -271,6 +279,7 @@ export function ProjectWindow({
             ),
         }),
       emptyTrash: async () => setTrashAsk("ask"),
+      removeFromTrash: async (id, title) => setRemoveAsk({ id, title, working: false }),
       ...guard,
     }),
     [guard, showToast],
@@ -330,6 +339,18 @@ export function ProjectWindow({
       hold.current.onFailure?.(error, "Couldn’t empty the Trash");
     }
     setTrashAsk(null);
+    controller.focus();
+  }
+
+  async function confirmRemoveFromTrash() {
+    if (!removeAsk) return;
+    setRemoveAsk({ ...removeAsk, working: true });
+    try {
+      await commands.trashRemove(removeAsk.id);
+    } catch (error) {
+      hold.current.onFailure?.(error, "Couldn’t remove the Item");
+    }
+    setRemoveAsk(null);
     controller.focus();
   }
 
@@ -412,6 +433,18 @@ export function ProjectWindow({
             controller.focus();
           }}
           onConfirm={() => void confirmEmptyTrash()}
+        />
+      ) : null}
+      {removeAsk ? (
+        <RemoveTrashItemDialog
+          project={view.name}
+          title={removeAsk.title}
+          working={removeAsk.working}
+          onCancel={() => {
+            setRemoveAsk(null);
+            controller.focus();
+          }}
+          onConfirm={() => void confirmRemoveFromTrash()}
         />
       ) : null}
       <ToastLayer toast={toast} onDismiss={dismissToast} />

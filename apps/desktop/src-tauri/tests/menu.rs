@@ -7,7 +7,7 @@ use common::{make_project, state_json, ProjectActions};
 use lazuli_core::app_state::Theme;
 use lazuli_core::binder::DirTrash;
 use lazuli_core::events::MenuAction;
-use lazuli_core::Event;
+use lazuli_core::{CoreError, Event};
 use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenFailureDto, ParentDto, SectionDto, ThemeDto,
 };
@@ -473,6 +473,33 @@ fn trash_empty_empties_without_asking() {
     project_with_trashed_item(&r);
     assert_eq!(r.shell.trash_empty("project-1").unwrap(), 1);
     assert!(r.shell.binder_get("project-1").unwrap().trash.is_empty());
+}
+
+#[test]
+fn trash_remove_takes_one_item_and_sends_the_tree() {
+    let r = rig();
+    project_with_trashed_item(&r);
+    let second = r
+        .shell
+        .item_create(
+            "project-1",
+            ParentDto::Section(SectionDto::Manuscript),
+            None,
+            ItemKindDto::Document,
+            Some("Other".into()),
+        )
+        .unwrap();
+    r.shell.item_trash("project-1", &second.id).unwrap();
+    let before = r.fake.events().len();
+    r.shell.trash_remove("project-1", &second.id).unwrap();
+    let tree = r.shell.binder_get("project-1").unwrap();
+    assert_eq!(tree.trash.len(), 1);
+    assert_ne!(tree.trash[0].id, second.id);
+    assert_eq!(r.fake.events().len(), before + 1);
+    assert_eq!(
+        r.shell.trash_remove("project-1", &second.id),
+        Err(CoreError::NotFound)
+    );
 }
 
 // ---- the in-app menu -----------------------------------------------------------------------------
