@@ -121,6 +121,7 @@ export const commands = {
   itemMove: vi.fn(),
   itemTrash: vi.fn(),
   itemPutBack: vi.fn(),
+  trashRemove: vi.fn(),
   trashEmpty: vi.fn(),
   menuTable: vi.fn<() => Promise<MenuDto[]>>(),
   menuState: vi.fn<() => Promise<MenuStateDto>>(),
@@ -216,6 +217,7 @@ export function resetFakes() {
   commands.itemMove.mockReset().mockResolvedValue(null);
   commands.itemTrash.mockReset().mockResolvedValue(null);
   commands.itemPutBack.mockReset().mockResolvedValue(null);
+  commands.trashRemove.mockReset().mockResolvedValue(null);
   commands.trashEmpty.mockReset().mockResolvedValue(0);
   commands.menuTable.mockReset().mockResolvedValue(FAKE_MENU);
   commands.menuState
