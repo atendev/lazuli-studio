@@ -45,7 +45,7 @@ const EMPTY: Record<EmptyKind, { icon: IconName; title: (name: string) => string
     "not-text": {
       icon: "alert",
       title: (name) => `${name} can’t be opened`,
-      hint: "This file isn’t valid UTF-8 text, or it is over 16 MB. Lazuli leaves it as it is and never writes to it.",
+      hint: "Lazuli can only open plain text files that aren’t very large, and this one is either not plain text or too big. It stays as it is and Lazuli never changes it. To edit it, open it in another app.",
     },
   };
 
