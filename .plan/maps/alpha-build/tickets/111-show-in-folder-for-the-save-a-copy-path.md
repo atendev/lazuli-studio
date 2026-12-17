@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["087-save-failed-and-outside-change-dialogs-layout-copy-details-escape-report.md"]
+claimed_by: wfm-alpha-build-master-1797489039
+claimed_at: 2026-12-17T06:50:43Z
 ---
 
 ## Question
