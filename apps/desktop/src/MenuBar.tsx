@@ -1,7 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { commands, type MenuDto, type MenuStateDto } from "./bindings";
 import { useDialogOpen } from "./dialogOpen";
+import { Icon } from "./Icons";
 import { type Entry, entriesOf, type Nav, separatorsBefore } from "./menuModel";
+import { useMenuPointer } from "./useMenuPointer";
 import { useMenuShortcuts } from "./useMenuShortcuts";
 import "./menu.css";
 import "./menuBar.css";
@@ -22,6 +24,7 @@ function Mnemonic({ label, show }: { label: string; show: boolean }) {
 export function MenuBar() {
   const [table, setTable] = useState<MenuDto[]>([]);
   const [state, setState] = useState<MenuStateDto | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [nav, setNav] = useState<Nav | null>(null);
   const [showMnemonics, setShowMnemonics] = useState(false);
   const dialog = useDialogOpen();
@@ -43,10 +46,20 @@ export function MenuBar() {
 
   const refresh = useCallback(() => {
     commands.menuState().then(
-      (s) => s && setState(s),
-      () => {},
+      (s) => {
+        if (s) setState(s);
+        setLoaded(true);
+      },
+      () => setLoaded(true),
     );
   }, []);
+
+  // The popup is first painted with the real state, so no row flips from disabled to enabled.
+  useEffect(() => {
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
 
   const remember = useCallback(() => {
     const active = document.activeElement;
@@ -55,6 +68,7 @@ export function MenuBar() {
 
   const close = useCallback((restore: boolean) => {
     const was = live.current.nav;
+    pointer.cancelGrace();
     setNav(null);
     setShowMnemonics(false);
     if (restore && (was?.kbd || root.current?.contains(document.activeElement))) {
@@ -66,10 +80,11 @@ export function MenuBar() {
   const run = useCallback(
     (id: string) => {
       close(true);
+      refresh();
       // Focus is back in the editor or field first, so Cut, Copy and Paste reach it.
       void commands.menuInvoke(id).catch(() => {});
     },
-    [close],
+    [close, refresh],
   );
 
   const open = useCallback(
@@ -85,6 +100,8 @@ export function MenuBar() {
     () => (nav ? entriesOf(table[nav.top] ?? { label: "", rows: [] }, state) : []),
     [nav, table, state],
   );
+
+  const submenu = nav && nav.sub !== null ? entries[nav.item] : undefined;
 
   // A dialog that opens closes any open menu.
   useEffect(() => {
@@ -104,6 +121,8 @@ export function MenuBar() {
     root.current?.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
   }, [focusKey]);
 
+  const pointer = useMenuPointer({ live, root, setNav });
+
   useMenuShortcuts({
     live,
     root,
@@ -119,6 +138,7 @@ export function MenuBar() {
   const renderEntry = (
     entry: Entry,
     k: string,
+    active: boolean,
     onHover?: () => void,
     onOpenSub?: () => void,
   ): ReactNode => (
@@ -130,6 +150,7 @@ export function MenuBar() {
       role={entry.radio ? "menuitemradio" : "menuitem"}
       {...(entry.radio ? { "aria-checked": entry.checked === true } : {})}
       aria-disabled={entry.disabled || undefined}
+      data-active={active && !(entry.disabled && !nav?.kbd) ? "true" : undefined}
       aria-haspopup={entry.sub ? "menu" : undefined}
       aria-expanded={entry.sub ? focusOwner(k, nav) && nav?.sub != null : undefined}
       onMouseEnter={onHover}
@@ -149,7 +170,9 @@ export function MenuBar() {
       {entry.accel ? (
         <kbd>{entry.accel}</kbd>
       ) : entry.sub ? (
-        <span aria-hidden="true">›</span>
+        <span className="mi-chev" aria-hidden="true">
+          <Icon name="chevron" size={12} />
+        </span>
       ) : null}
     </button>
   );
@@ -169,7 +192,12 @@ export function MenuBar() {
         const rows = menu.rows;
         const seps = separatorsBefore(rows);
         return (
-          <div className="tb-menu" role="none" key={menu.label}>
+          <div
+            className="tb-menu"
+            role="none"
+            key={menu.label}
+            onMouseLeave={isOpen ? pointer.leave : undefined}
+          >
             <button
               type="button"
               tabIndex={-1}
@@ -178,6 +206,7 @@ export function MenuBar() {
               aria-haspopup="menu"
               aria-expanded={isOpen}
               data-open={isOpen ? "true" : undefined}
+              data-armed={nav?.kbd && !nav.open && nav.top === top ? "true" : undefined}
               onClick={() => {
                 if (isOpen) close(false);
                 else open(top, false);
@@ -188,7 +217,7 @@ export function MenuBar() {
             >
               <Mnemonic label={menu.label} show={showMnemonics} />
             </button>
-            {isOpen ? (
+            {isOpen && loaded ? (
               <div className="menu app" role="menu" aria-label={menu.label}>
                 {entries.map((entry, i) => (
                   <div key={entry.key} className="mi-wrap" role="none">
@@ -196,20 +225,26 @@ export function MenuBar() {
                     {renderEntry(
                       entry,
                       `i${top}.${i}`,
-                      () => {
-                        if (nav && !nav.kbd) setNav({ ...nav, item: i, sub: entry.sub ? 0 : null });
-                      },
-                      () => {
-                        if (nav) setNav({ ...nav, item: i, sub: 0 });
-                      },
+                      nav?.item === i,
+                      () => pointer.hoverRow(i, entry),
+                      () => nav && setNav({ ...nav, item: i, sub: nav.kbd ? 0 : -1 }),
                     )}
-                    {entry.sub && nav?.item === i && nav.sub !== null ? (
-                      <div className="menu app sub" role="menu" aria-label={entry.label}>
-                        {entry.sub.map((s, j) => renderEntry(s, `s${top}.${i}.${j}`))}
-                      </div>
-                    ) : null}
                   </div>
                 ))}
+              </div>
+            ) : null}
+            {isOpen && loaded && submenu ? (
+              <div
+                className="menu app sub"
+                role="menu"
+                aria-label={submenu.label}
+                onMouseEnter={pointer.cancelGrace}
+              >
+                {submenu.sub?.map((s, j) =>
+                  renderEntry(s, `s${top}.${nav?.item}.${j}`, nav?.sub === j, () =>
+                    pointer.hoverSubRow(j),
+                  ),
+                )}
               </div>
             ) : null}
           </div>
