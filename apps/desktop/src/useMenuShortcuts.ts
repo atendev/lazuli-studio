@@ -23,6 +23,7 @@ export type MenuControls = {
   run: (id: string) => void;
   refresh: () => void;
   remember: () => void;
+  hoverAt: (target: Element) => void;
 };
 
 function inFocusMode(): boolean {
@@ -138,9 +139,11 @@ export function useMenuShortcuts(controls: MenuControls) {
     };
     const onMove = (e: MouseEvent) => {
       const { live, root } = latest.current;
-      const moved = pointer !== null && (pointer.x !== e.clientX || pointer.y !== e.clientY);
+      const moved = pointer === null || pointer.x !== e.clientX || pointer.y !== e.clientY;
       pointer = { x: e.clientX, y: e.clientY };
-      if (moved && live.current.nav?.kbd && root.current?.contains(e.target as Node)) takeOver();
+      if (!moved || !live.current.nav?.kbd || !root.current?.contains(e.target as Node)) return;
+      takeOver();
+      latest.current.hoverAt(e.target as Element);
     };
     const onBlur = () => {
       altAlone = false;
