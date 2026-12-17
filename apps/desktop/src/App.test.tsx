@@ -325,9 +325,30 @@ test("the /about route shows the About content with the version", async () => {
   expect(page.getByRole("button", { name: "New project…" }).elements()).toHaveLength(0);
 });
 
+test("About says the version is unknown when it cannot be read", async () => {
+  fake.commands.appVersion.mockRejectedValue(new Error("no"));
+  window.history.replaceState(null, "", "/about");
+  render(<App />);
+  await expect.element(page.getByTestId("version")).toHaveTextContent("Version unknown");
+});
+
+test("About has a Close button, and its version text can be selected", async () => {
+  window.history.replaceState(null, "", "/about");
+  render(<App />);
+  await expect.element(page.getByTestId("version")).toHaveTextContent("Version 9.9.9");
+  expect(getComputedStyle(page.getByTestId("version").element()).userSelect).toBe("text");
+  await page.getByRole("main").getByRole("button", { name: "Close" }).click();
+  await vi.waitFor(() => expect(closeWindow).toHaveBeenCalledOnce());
+});
+
 test("the /shortcuts route shows the groups and their keys", async () => {
   window.history.replaceState(null, "", "/shortcuts");
   render(<App />);
+  await expect
+    .element(page.getByRole("heading", { level: 1, name: "Keyboard shortcuts" }))
+    .toBeVisible();
+  expect(page.getByRole("heading", { name: "Formatting" }).elements()).toHaveLength(0);
+  await expect.element(page.getByText(/^Select text first\./)).toBeVisible();
   await expect.element(page.getByRole("heading", { name: "Inline" })).toBeVisible();
   await expect.element(page.getByRole("heading", { name: "Blocks" })).toBeVisible();
   await expect.element(page.getByRole("heading", { name: "Lists" })).toBeVisible();

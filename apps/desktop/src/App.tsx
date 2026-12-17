@@ -19,7 +19,7 @@ import { ProjectWindow } from "./ProjectWindow";
 import { useProjectFileEvents } from "./projectFile";
 import { ShortcutHelp } from "./ShortcutHelp";
 import { StartScreen } from "./StartScreen";
-import { WindowFrame } from "./TitleBar";
+import { type OpenDocTitle, WindowFrame } from "./TitleBar";
 
 /** The About window loads this route. */
 export function isAboutRoute(location: Pick<Location, "pathname" | "hash"> = window.location) {
@@ -39,6 +39,7 @@ function toCoreError(error: unknown): CoreErrorDto {
 function MainWindow() {
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<ProjectViewDto | null>(null);
+  const [openDoc, setOpenDoc] = useState<OpenDocTitle | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [failures, setFailures] = useState<OpenFailureDto[]>([]);
   const [newParent, setNewParent] = useState<string | null>(null);
@@ -72,8 +73,10 @@ function MainWindow() {
   }, []);
 
   useEffect(() => {
-    document.title = view?.name ?? "Lazuli";
-  }, [view]);
+    const project = view?.name ?? "Lazuli";
+    const doc = view ? openDoc : null;
+    document.title = doc ? `${doc.edited ? "\u2022 " : ""}${doc.name} \u2013 ${project}` : project;
+  }, [view, openDoc]);
 
   const projectFile = useProjectFileEvents(setView);
   useEvent(events.openFailed, ({ failure }) => setFailures((current) => [...current, failure]));
@@ -122,12 +125,13 @@ function MainWindow() {
   const failure = failures[0];
 
   return (
-    <WindowFrame title={view?.name ?? "Lazuli"} controls="all">
+    <WindowFrame title={view?.name ?? "Lazuli"} doc={view ? openDoc : null} controls="all">
       {!loaded ? null : view ? (
         <ProjectWindow
           view={view}
           binderHidden={binderHidden}
           onFailure={(error) => setActionError(toCoreError(error))}
+          onOpenDoc={setOpenDoc}
         />
       ) : (
         <StartScreen

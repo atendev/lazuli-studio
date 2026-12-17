@@ -140,6 +140,36 @@ test("switching Documents is refused while the save of the open one fails", asyn
   await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
 });
 
+test("the open Document's title is reported, with its unsaved state", async () => {
+  const seen = vi.fn();
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "Chapter 1")]))}
+      binderHidden={false}
+      onOpenDoc={seen}
+    />,
+  );
+  expect(seen).toHaveBeenLastCalledWith(null);
+  await row("Chapter 1").click();
+  await expect.element(editor()).toBeVisible();
+  await vi.waitFor(() =>
+    expect(seen).toHaveBeenLastCalledWith({ name: "Chapter 1", edited: false }),
+  );
+  await openAndEdit("Chapter 1");
+  await vi.waitFor(() => expect(seen).toHaveBeenCalledWith({ name: "Chapter 1", edited: true }));
+});
+
+test("a Document the core cannot read as text is not reported as open", async () => {
+  fake.commands.documentOpen.mockRejectedValue({ kind: "NotText" });
+  const seen = vi.fn();
+  await render(
+    <ProjectWindow view={project(tree([doc("a", "Bin")]))} binderHidden={false} onOpenDoc={seen} />,
+  );
+  await row("Bin").click();
+  await expect.element(page.getByText("Bin can’t be opened")).toBeVisible();
+  expect(seen).toHaveBeenLastCalledWith(null);
+});
+
 test("nothing selected shows the empty state with a blank status bar", async () => {
   await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await expect.element(page.getByText("No Document open")).toBeVisible();
