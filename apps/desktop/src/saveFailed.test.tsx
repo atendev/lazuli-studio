@@ -33,6 +33,7 @@ function setup(text = "alpha") {
   const failure: MockFailure = {
     chooseSavePath: vi.fn<FailureApi["chooseSavePath"]>(async () => "/home/me/Chapter 3.md"),
     saveCopy: vi.fn<FailureApi["saveCopy"]>(async () => null),
+    revealCopy: vi.fn<FailureApi["revealCopy"]>(async () => null),
     closeWindow: vi.fn<FailureApi["closeWindow"]>(async () => null),
   };
   return { api, failure, controller: new EditorController(api, [], failure) };
@@ -152,6 +153,21 @@ test("cancelling the file dialog writes nothing", async () => {
   await vi.waitFor(() => expect(failure.chooseSavePath).toHaveBeenCalled());
   expect(failure.saveCopy).not.toHaveBeenCalled();
   await expect.element(button("Save a copy…")).toBeEnabled();
+});
+
+test("Show in folder reveals the copy and an opener failure shows an error", async () => {
+  const { api, failure, controller } = setup();
+  await failing(api, controller);
+  expect(page.getByRole("button", { name: "Show in folder" }).elements().length).toBe(0);
+  await button("Save a copy…").click();
+  await button("Show in folder").click();
+  expect(failure.revealCopy).toHaveBeenCalledTimes(1);
+  failure.revealCopy.mockRejectedValue(new Error("no file manager"));
+  await button("Show in folder").click();
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("Lazuli couldn’t open the folder. The copy is still saved.");
+  await expect.element(page.getByText("no file manager")).toBeVisible();
 });
 
 test("a copy that cannot be written shows an error", async () => {

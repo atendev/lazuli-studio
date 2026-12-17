@@ -92,4 +92,6 @@ test("Save a copy… in the window calls save_copy with the picked path", async 
     expect(fake.commands.saveCopy).toHaveBeenCalledWith("alpha!", "/home/me/Chapter 3.md"),
   );
   expect(fake.chooseSavePath).toHaveBeenCalledWith("Save a copy", "Chapter 3.md");
+  await button("Show in folder").click();
+  await vi.waitFor(() => expect(fake.commands.revealSavedCopy).toHaveBeenCalledTimes(1));
 });

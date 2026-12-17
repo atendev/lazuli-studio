@@ -14,6 +14,8 @@ export type FailureApi = {
   /** The native Save a copy file dialog. Null when the writer cancels. */
   chooseSavePath: (defaultName: string) => Promise<string | null>;
   saveCopy: (text: string, destPath: string) => Promise<unknown>;
+  /** Shows the file Save a copy last wrote in the system file manager. */
+  revealCopy: () => Promise<unknown>;
   /** Closes this window without a flush. Only Close anyway calls it, after its snapshot is written. */
   closeWindow: () => Promise<unknown>;
 };
@@ -55,6 +57,7 @@ const SHUT: Omit<FailureView, "closing"> = {
 const NO_API: FailureApi = {
   chooseSavePath: () => Promise.reject(new Error("unavailable")),
   saveCopy: () => Promise.reject(new Error("unavailable")),
+  revealCopy: () => Promise.reject(new Error("unavailable")),
   closeWindow: () => Promise.reject(new Error("unavailable")),
 };
 
@@ -155,6 +158,17 @@ export class SaveFailure {
       }
     }
     this.end(epoch);
+  }
+
+  async showCopy() {
+    try {
+      await this.api.revealCopy();
+    } catch (error) {
+      this.patch({
+        error: "Lazuli couldn’t open the folder. The copy is still saved.",
+        detail: detailOf(error),
+      });
+    }
   }
 
   /** Keeps the text as a snapshot and closes the window once the snapshot is written. */

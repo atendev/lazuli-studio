@@ -37,14 +37,19 @@ export function StartScreen({ recent, onNew, onOpen, onOpenRecent }: Props) {
       <section className="s-right">
         <h2>Recent projects</h2>
         {recent.length === 0 ? (
-          <p className="empty-recent">Projects you open or create appear here.</p>
+          <p className="empty-recent">No projects yet. Start with New project…</p>
         ) : (
           <ul className="rlist">
             {recent.map((path) => {
               const { name, parent } = splitPath(path);
               return (
                 <li key={path}>
-                  <button type="button" className="rrow" onClick={() => onOpenRecent(path)}>
+                  <button
+                    type="button"
+                    className="rrow"
+                    title={path}
+                    onClick={() => onOpenRecent(path)}
+                  >
                     <span className="rname">{name}</span>
                     <span className="rpath">{parent}</span>
                   </button>
