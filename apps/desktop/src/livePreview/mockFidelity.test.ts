@@ -55,7 +55,12 @@ function look(el: Element, view: Window): Look {
   return {
     color: cs.color,
     background: cs.backgroundColor,
-    fontFamily: cs.fontFamily.split(",")[0]?.replace(/["']/g, "").trim() ?? "",
+    fontFamily:
+      cs.fontFamily
+        .split(",")[0]
+        ?.replace(/["']/g, "")
+        .replace(/ Variable$/, "")
+        .trim() ?? "",
     fontSize: Number.parseFloat(cs.fontSize),
     textDecorationLine: cs.textDecorationLine,
     borderColor: cs.borderTopColor,
