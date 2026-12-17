@@ -289,8 +289,216 @@ test("the context menu shows the right entries per item", async () => {
   expect(await menuLabels("Gone")).toEqual(["Put Back"]);
   expect(await menuLabels("Trash")).toEqual(["Empty Trash…"]);
   expect(await menuLabels("Manuscript")).toEqual(["New Document", "New Folder"]);
+});
+
+test("a nested Trash item shows a disabled Put Back that does nothing", async () => {
+  const api = fakeApi();
+  const t = tree([], [], [folder("tf", "TF", [doc("tc", "Inner")])]);
+  await render(<Harness tree={t} api={api} open={["tf"]} />);
   await row("Inner").click({ button: "right" });
-  expect(page.getByRole("menuitem").elements()).toHaveLength(0);
+  const item = page.getByRole("menuitem", { name: "Put Back (inside a trashed folder)" });
+  await expect.element(item).toHaveAttribute("aria-disabled", "true");
+  (item.element() as HTMLElement).click();
+  expect(api.putBack).not.toHaveBeenCalled();
+  await expect.element(item).toBeVisible();
+  await expect.element(page.getByRole("menu")).toHaveFocus();
+});
+
+test("Empty Trash is disabled while the Trash is empty", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A")])} api={api} />);
+  await row("Trash").click({ button: "right" });
+  const item = page.getByRole("menuitem", { name: "Empty Trash…" });
+  await expect.element(item).toHaveAttribute("aria-disabled", "true");
+  (item.element() as HTMLElement).click();
+  expect(api.emptyTrash).not.toHaveBeenCalled();
+});
+
+/** A right-click at a window point on a row, as the browser sends it. */
+function rightClickAt(name: string, x: number, y: number) {
+  el(name).dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y }),
+  );
+}
+
+test("the context menu stays inside the window at the bottom-right corner", async () => {
+  await render(<Harness tree={tree([folder("f", "F"), doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("F", window.innerWidth - 1, window.innerHeight - 1);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  const box = page.getByRole("menu").element().getBoundingClientRect();
+  expect(box.right).toBeLessThanOrEqual(window.innerWidth - 7);
+  expect(box.bottom).toBeLessThanOrEqual(window.innerHeight - 7);
+  expect(box.left).toBeGreaterThanOrEqual(8);
+  await expect.element(page.getByRole("menuitem", { name: /^Move to Trash/ })).toBeVisible();
+});
+
+test("a context menu opened with the pointer puts the focus on its first choice without a highlight", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click({ button: "right" });
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+  expect(document.querySelectorAll("[data-active]")).toHaveLength(0);
+});
+
+test("Enter on the plus button opens its menu and does not rename the selected row", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click();
+  (document.querySelector('[data-plus="manuscript"]') as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  expect(document.querySelector("input")).toBeNull();
+});
+
+test("a pointer leaving the menu puts the focus back on the menu, not a hidden choice", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  await userEvent.hover(page.getByRole("menuitem", { name: /^Move to Trash/ }));
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).not.toHaveFocus();
+  page
+    .getByRole("menu")
+    .element()
+    .dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+  await expect.element(page.getByRole("menu")).toHaveFocus();
+});
+
+test("a page scroll closes the menu", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  document.dispatchEvent(new Event("scroll"));
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+});
+
+test("a menu reopened at the same point starts fresh", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(page.getByRole("menuitem", { name: /^Move to Trash/ })).toHaveFocus();
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+});
+
+test("Shift+F10 opens the menu on the selected row and the arrows keep one highlight", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([folder("f", "F")])} api={api} />);
+  const treeEl = page.getByRole("tree", { name: "Binder" }).element() as HTMLElement;
+  treeEl.focus();
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  await expect.element(row("F")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+  const item = (name: string) => page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+  await expect.element(item("New Document")).toHaveFocus();
+  await expect.element(item("New Document")).toHaveAttribute("data-active");
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(item("New Folder")).toHaveFocus();
+  expect(document.querySelectorAll("[data-active]")).toHaveLength(1);
+  await userEvent.keyboard("{End}");
+  await expect.element(item("Move to Trash")).toHaveFocus();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(item("New Document")).toHaveFocus();
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(item("Move to Trash")).toHaveFocus();
+  await userEvent.keyboard("{Home}");
+  await expect.element(item("New Document")).toHaveFocus();
+  await userEvent.keyboard("r");
+  await expect.element(item("Rename")).toHaveFocus();
+});
+
+test("the ContextMenu key opens the menu too", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click();
+  const treeEl = page.getByRole("tree", { name: "Binder" }).element() as HTMLElement;
+  treeEl.focus();
+  treeEl.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true }),
+  );
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+});
+
+test("Escape closes the menu and returns the focus to the tree", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click({ button: "right" });
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+});
+
+test("Enter on a choice runs it and returns the focus to the tree", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("d", "D")])} api={api} />);
+  await row("D").click({ button: "right" });
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("d"));
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+});
+
+test("Ctrl+Delete inside an open menu does not reach the tree", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("d", "D")])} api={api} />);
+  await row("D").click({ button: "right" });
+  await userEvent.keyboard("{Control>}{Delete}{/Control}");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(api.trash).not.toHaveBeenCalled();
+});
+
+test("the plus menu is on top and not clipped by the scrolling tree", async () => {
+  await render(<Harness tree={tree([])} api={fakeApi()} />);
+  await page.getByRole("button", { name: "New in Research" }).click();
+  const box = page.getByRole("menuitem", { name: "New Folder" }).element().getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  expect(hit?.closest('[role="menuitem"]')?.textContent).toBe("New Folder");
+});
+
+test("Rename from the menu leaves the focus in the name field", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveFocus();
+});
+
+test("the plus menu is keyboard operable and Escape returns the focus to its button", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([])} api={api} />);
+  const plus = page.getByRole("button", { name: "New in Manuscript" });
+  (plus.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("menuitem", { name: "New Document" })).toHaveFocus();
+  const box = page.getByRole("menu").element().getBoundingClientRect();
+  const button = plus.element().getBoundingClientRect();
+  expect(box.right).toBeLessThanOrEqual(button.right + 1);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await expect.element(plus).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await vi.waitFor(() =>
+    expect(api.create).toHaveBeenCalledWith({ section: "manuscript" }, 0, "folder"),
+  );
+});
+
+test("a resize, a scroll or a right-click elsewhere closes the menu; a right-click on a row replaces it", async () => {
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={fakeApi()} />);
+  const open = async () => {
+    await row("A").click({ button: "right" });
+    await expect.element(page.getByRole("menu")).toBeVisible();
+  };
+  const gone = () => expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await open();
+  window.dispatchEvent(new Event("resize"));
+  await gone();
+  await open();
+  document.querySelector(".tree")?.dispatchEvent(new Event("scroll"));
+  await gone();
+  await open();
+  document.body.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await gone();
+  await open();
+  rightClickAt("B", 5, 5);
+  await expect.element(row("B")).toHaveAttribute("aria-selected", "true");
+  expect(page.getByRole("menu").elements()).toHaveLength(1);
 });
 
 test("the plus menu on a section header makes a Document or a Folder at the top", async () => {

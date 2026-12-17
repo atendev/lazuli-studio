@@ -16,6 +16,9 @@
   padding: var(--lz-space-6);
   width: min(440px, calc(100vw - 32px));
 }
+.dialog:focus {
+  outline: none;
+}
 .dialog.narrow {
   width: min(360px, calc(100vw - 32px));
 }

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { registerDialog } from "./dialogOpen";
+import { useModalFocus } from "./useModalFocus";
 import "./dialogs.css";
 
 type ModalProps = {
@@ -9,20 +10,14 @@ type ModalProps = {
   children: ReactNode;
 };
 
-/** A centred dialog over a dimmed page. Escape cancels, and focus moves into it on open. */
+/** A centred dialog over a dimmed page. Escape cancels wherever focus is, Tab stays inside, and focus returns to the opener on close. */
 export function Modal({ title, narrow, onCancel, children }: ModalProps) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => registerDialog(), []);
 
-  useEffect(() => {
-    const root = ref.current;
-    const first =
-      root?.querySelector<HTMLElement>("[data-autofocus]") ??
-      root?.querySelector<HTMLElement>("input, button:not([disabled])");
-    first?.focus();
-  }, []);
+  useModalFocus(ref, onCancel);
 
   return (
     <div className="scrim">
@@ -32,12 +27,7 @@ export function Modal({ title, narrow, onCancel, children }: ModalProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         className={narrow ? "dialog narrow" : "dialog"}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            onCancel();
-          }
-        }}
+        tabIndex={-1}
       >
         <h3 id={titleId}>{title}</h3>
         {children}
