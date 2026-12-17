@@ -35,9 +35,9 @@
   --lz-gray-950: #121418;
 
   /* Typography */
-  --lz-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --lz-font-manuscript: "Literata", "Source Serif 4", Georgia, serif;
-  --lz-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --lz-font-ui: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  --lz-font-manuscript: "Literata Variable", "Literata", "Source Serif 4", "Noto Serif", Georgia, serif;
+  --lz-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
 
   --lz-text-xs: 11px;
   --lz-text-sm: 12px;
@@ -283,10 +283,6 @@
  * values into the blocks above and delete this one. Rules are in components.md "Proposal 078".
  */
 [data-proposal="078"] {
-  --lz-font-ui: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
-  --lz-font-manuscript: "Literata Variable", "Literata", "Source Serif 4", "Noto Serif", Georgia, serif;
-  --lz-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
-
   --lz-row-height: 28px;
   --lz-menu-row-height: var(--lz-row-height);
   --lz-menubar-item-height: var(--lz-control-md);
