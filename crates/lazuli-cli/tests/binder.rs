@@ -178,6 +178,44 @@ fn done_test_scenario_matches_the_snapshot_and_the_disk() {
 }
 
 #[test]
+fn remove_takes_one_trash_item_and_refuses_a_live_one() {
+    let (dir, project) = made_project();
+    let proj = p(&project);
+    let bin = dir.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    for name in ["A", "B"] {
+        lazuli()
+            .args(["add", proj, "Manuscript", name])
+            .assert()
+            .success();
+    }
+    fails_with(&["remove", proj, "Manuscript/A.md"], 7, "NotFound");
+    for name in ["A", "B"] {
+        lazuli()
+            .args(["trash", proj, &format!("Manuscript/{name}.md")])
+            .assert()
+            .success();
+    }
+    let removed = json(
+        &lazuli()
+            .args(["remove", "--json", "--trash-dir"])
+            .arg(&bin)
+            .arg(proj)
+            .arg("Trash/A.md")
+            .assert()
+            .success()
+            .get_output()
+            .clone(),
+    );
+    assert!(removed["removed"].is_string());
+    assert!(!project.join("Trash/A.md").exists());
+    assert!(project.join("Trash/B.md").is_file());
+    assert_eq!(fs::read_dir(&bin).unwrap().count(), 1);
+    let tree = tree_text(&project);
+    assert!(tree.contains("B.md") && !tree.contains("A.md"), "{tree}");
+}
+
+#[test]
 fn tree_json_has_ids_and_the_typed_shape() {
     let (_dir, project) = made_project();
     lazuli()

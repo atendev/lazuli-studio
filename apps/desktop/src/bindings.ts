@@ -42,6 +42,8 @@ export const commands = {
 	itemMove: (id: string, parent: ParentDto, index: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_move", { id, parent, index }, options),
 	itemTrash: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_trash", { id }, options),
 	itemPutBack: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("item_put_back", { id }, options),
+	/** Removes one top-level Trash Item for good. */
+	trashRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("trash_remove", { id }, options),
 	/** Empties the Trash and returns how many Items went. */
 	trashEmpty: (options?: InvokeOptions) => __TAURI_INVOKE<number>("trash_empty", undefined, options),
 	/** Reads Document `id`, sets the base from disk and returns its text and hash. */

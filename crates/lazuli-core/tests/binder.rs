@@ -547,6 +547,91 @@ fn empty_trash_keeps_what_it_could_not_move() {
 }
 
 #[test]
+fn trash_remove_takes_one_item_with_its_notes_and_snapshots() {
+    let (dir, mut p) = new_project();
+    let a = doc(&mut p, &MS, "A");
+    let b = doc(&mut p, &MS, "B");
+    let lazuli = p.root().join(".lazuli");
+    fs::create_dir_all(lazuli.join("notes")).unwrap();
+    fs::write(lazuli.join(format!("notes/{}.md", a.id)), "note").unwrap();
+    fs::write(lazuli.join(format!("notes/{}.md", b.id)), "keep note").unwrap();
+    fs::create_dir_all(lazuli.join(format!("snapshots/{}", a.id))).unwrap();
+    fs::write(lazuli.join(format!("snapshots/{}/s.md", a.id)), "snap").unwrap();
+    p.item_trash(&a.id).unwrap();
+    p.item_trash(&b.id).unwrap();
+
+    let bin = dir.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    p.trash_remove(&a.id, &DirTrash::new(&bin)).unwrap();
+
+    assert_eq!(names(&p.binder_get().trash), ["B.md"]);
+    assert!(!p.root().join("Trash/A.md").exists());
+    assert!(p.root().join("Trash/B.md").is_file());
+    assert!(!lazuli.join(format!("notes/{}.md", a.id)).exists());
+    assert!(!lazuli.join(format!("snapshots/{}", a.id)).exists());
+    assert!(lazuli.join(format!("notes/{}.md", b.id)).exists());
+    assert_eq!(fs::read_dir(&bin).unwrap().count(), 3);
+    assert_eq!(read_binder_file(p.root()), p.binder_get());
+    let index = fs::read_to_string(lazuli.join("index.json")).unwrap();
+    assert!(!index.contains(&a.id));
+    assert_eq!(p.item_path(&a.id), Err(CoreError::NotFound));
+}
+
+#[test]
+fn trash_remove_takes_a_folder_and_every_id_inside() {
+    let (dir, mut p) = new_project();
+    let f = folder(&mut p, &MS, "Part 1");
+    let ch = doc(&mut p, &item(&f.id), "Chapter");
+    p.item_trash(&f.id).unwrap();
+    let bin = dir.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    p.trash_remove(&f.id, &DirTrash::new(&bin)).unwrap();
+    assert!(p.binder_get().trash.is_empty());
+    assert!(!p.root().join("Trash/Part 1").exists());
+    assert_eq!(p.item_path(&ch.id), Err(CoreError::NotFound));
+}
+
+#[test]
+fn trash_remove_refuses_live_items_nested_rows_and_unknown_ids() {
+    let (dir, mut p) = new_project();
+    let live = doc(&mut p, &MS, "Live");
+    let f = folder(&mut p, &MS, "Part 1");
+    let ch = doc(&mut p, &item(&f.id), "Chapter");
+    p.item_trash(&f.id).unwrap();
+    let bin = dir.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let bin_trash = DirTrash::new(&bin);
+    assert_eq!(
+        p.trash_remove(&live.id, &bin_trash),
+        Err(CoreError::NotFound)
+    );
+    assert_eq!(p.trash_remove(&ch.id, &bin_trash), Err(CoreError::NotFound));
+    assert_eq!(p.trash_remove("nope", &bin_trash), Err(CoreError::NotFound));
+    assert_eq!(fs::read_dir(&bin).unwrap().count(), 0);
+    assert!(p.root().join("Manuscript/Live.md").is_file());
+    assert!(p.root().join("Trash/Part 1/Chapter.md").is_file());
+}
+
+#[test]
+fn trash_remove_keeps_the_item_when_the_move_fails() {
+    struct Failing;
+    impl lazuli_core::binder::Trasher for Failing {
+        fn trash(&self, _: &Path) -> Result<(), CoreError> {
+            Err(CoreError::Io {
+                message: "refused".into(),
+            })
+        }
+    }
+    let (_dir, mut p) = new_project();
+    let a = doc(&mut p, &MS, "A");
+    p.item_trash(&a.id).unwrap();
+    assert!(p.trash_remove(&a.id, &Failing).is_err());
+    assert_eq!(names(&p.binder_get().trash), ["A.md"]);
+    assert!(p.root().join("Trash/A.md").is_file());
+    assert_eq!(read_binder_file(p.root()), p.binder_get());
+}
+
+#[test]
 fn unknown_binder_keys_survive_a_write() {
     let (_dir, mut p) = new_project();
     let a = doc(&mut p, &MS, "A");
