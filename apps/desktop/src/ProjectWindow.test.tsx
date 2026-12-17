@@ -90,7 +90,9 @@ test("trash, rename and move are cancelled when the open Document cannot be save
 
   await focusTree();
   await userEvent.keyboard("{Delete}");
-  await vi.waitFor(() => expect(onFailure).toHaveBeenCalledWith(boom));
+  await vi.waitFor(() =>
+    expect(onFailure).toHaveBeenCalledWith(boom, "Couldn’t move to the Trash"),
+  );
   expect(fake.commands.itemTrash).not.toHaveBeenCalled();
 
   const before = onFailure.mock.calls.length;

@@ -4,16 +4,21 @@ import type { ParentDto } from "./bindings";
 export type Guard = {
   /** Rejects when the open Document could not be saved. */
   before: () => Promise<void>;
-  onFailure: (error: unknown) => void;
+  /** `action` is the label for the Action failed dialog, when the action has one. */
+  onFailure: (error: unknown, action?: string) => void;
 };
 
 /** Runs one Binder action: the flush hook first, and nothing happens when it rejects. */
-export async function guarded({ before, onFailure }: Guard, run: () => Promise<unknown>) {
+export async function guarded(
+  { before, onFailure }: Guard,
+  run: () => Promise<unknown>,
+  action?: string,
+) {
   try {
     await before();
     await run();
   } catch (error) {
-    onFailure(error);
+    onFailure(error, action);
   }
 }
 
