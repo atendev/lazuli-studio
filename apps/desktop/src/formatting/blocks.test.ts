@@ -1,7 +1,7 @@
 import { undo } from "@codemirror/commands";
 import { describe, expect, test } from "vitest";
+import { run, session } from "../test-support/formatting";
 import { insertSceneBreak, setHeading, toggleQuote } from "./blocks";
-import { run, session } from "./testing";
 
 describe("headings", () => {
   test.each([1, 2, 3, 4, 5, 6])("level %i writes the hashes", (level) => {

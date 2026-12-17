@@ -5,7 +5,8 @@
 //! The debouncer (200 ms, which joins an atomic replace's delete and create) feeds a channel. The worker
 //! drains it, merges everything queued into one piece of work, then takes the Project's lock, the same one
 //! commands take, and runs it: reload `project.json` and `binder.json` if they changed, reconcile, and re-check the open
-//! Document. Events are queued, never dropped. The watcher never tells Lazuli's own writes apart by
+//! Document. The reconcile scans the disk with the lock released and applies the result under it, refusing a
+//! scan a command made stale. Events are queued, never dropped. The watcher never tells Lazuli's own writes apart by
 //! timing: a change counts only when a hash differs from the one Lazuli last read or wrote.
 
 use crate::atomic::is_temp_name;
@@ -25,7 +26,7 @@ use notify_debouncer_full::{
 use std::any::Any;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -34,6 +35,8 @@ use std::time::{Duration, Instant};
 const INDEX_SETTLE: Duration = Duration::from_secs(1);
 /// How often the worker re-reads `index.json` while it waits.
 const INDEX_SETTLE_POLL: Duration = Duration::from_millis(20);
+/// How many scans a watcher reconcile makes, the last under the lock.
+const RECONCILE_SCANS: usize = 3;
 
 /// How the Project's folder is watched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,8 +129,8 @@ impl Drop for WatchHandle {
     }
 }
 
-/// Starts watching `project`'s folder. The worker takes the same lock as every command, so a save never
-/// interleaves with a reconcile.
+/// Starts watching `project`'s folder. The worker takes the same lock as every command, and applies a
+/// reconcile only if no command changed the Project since the scan began.
 pub fn watch(
     project: Arc<Mutex<Project>>,
     sink: Arc<dyn EventSink>,
@@ -317,58 +320,63 @@ impl Worker {
         }
         let mut events = Vec::new();
         let mut report = None;
-        {
-            let mut project = lock(&self.project);
-            if self.options.share_index {
-                project.index_reload();
-            }
-            if work.project_file {
-                match project.project_outside_reload() {
-                    Ok(ProjectFileChange::None) => {}
-                    Ok(ProjectFileChange::Reloaded) => {
-                        let (labels, statuses) = project.lists();
-                        events.push(Event::ProjectChanged { labels, statuses });
-                    }
-                    Ok(ProjectFileChange::Rejected(error)) => {
-                        events.push(Event::ProjectFileInvalid { error });
-                    }
-                    Err(err) => (self.options.log)(&format!(
-                        "project.json could not be read ({err:?}), so the Project in memory is kept"
-                    )),
+        let project = Arc::clone(&self.project);
+        let mut guard = lock(&project);
+        if self.options.share_index {
+            guard.index_reload();
+        }
+        if work.project_file {
+            match guard.project_outside_reload() {
+                Ok(ProjectFileChange::None) => {}
+                Ok(ProjectFileChange::Reloaded) => {
+                    let (labels, statuses) = guard.lists();
+                    events.push(Event::ProjectChanged { labels, statuses });
                 }
-            }
-            let mut binder_changed = false;
-            if work.binder {
-                match project.binder_outside_reload() {
-                    Ok(changed) => binder_changed = changed,
-                    Err(err) => (self.options.log)(&format!(
-                        "binder.json could not be read ({err:?}), so the binder in memory is kept"
-                    )),
+                Ok(ProjectFileChange::Rejected(error)) => {
+                    events.push(Event::ProjectFileInvalid { error });
                 }
-            }
-            if work.reconcile || binder_changed {
-                match project.reconcile_with(&work.hints) {
-                    Ok(found) => {
-                        binder_changed |= found.binder_changed;
-                        events.extend(missing_events(&project, &found, &self.options));
-                        report = Some(found);
-                    }
-                    Err(err) => (self.options.log)(&format!("reconcile failed: {err:?}")),
-                }
-            }
-            if binder_changed {
-                events.push(Event::BinderChanged {
-                    tree: project.binder_get(),
-                });
-            }
-            if work.reconcile || work.recheck {
-                events.extend(changed_event(
-                    &mut self.notified,
-                    &self.options.log,
-                    &project,
-                ));
+                Err(err) => (self.options.log)(&format!(
+                    "project.json could not be read ({err:?}), so the Project in memory is kept"
+                )),
             }
         }
+        let mut binder_changed = false;
+        if work.binder {
+            match guard.binder_outside_reload() {
+                Ok(changed) => binder_changed = changed,
+                Err(err) => (self.options.log)(&format!(
+                    "binder.json could not be read ({err:?}), so the binder in memory is kept"
+                )),
+            }
+        }
+        if work.reconcile || binder_changed {
+            // A binder reloaded from disk is reconciled before the lock is released, so no command sees it
+            // unreconciled.
+            let result;
+            (guard, result) = if binder_changed {
+                let result = guard.reconcile_with(&work.hints);
+                (guard, result)
+            } else {
+                reconcile_scanning(&project, guard, &work.hints)
+            };
+            match result {
+                Ok(found) => {
+                    binder_changed |= found.binder_changed;
+                    events.extend(missing_events(&guard, &found, &self.options));
+                    report = Some(found);
+                }
+                Err(err) => (self.options.log)(&format!("reconcile failed: {err:?}")),
+            }
+        }
+        if binder_changed {
+            events.push(Event::BinderChanged {
+                tree: guard.binder_get(),
+            });
+        }
+        if work.reconcile || work.recheck {
+            events.extend(changed_event(&mut self.notified, &self.options.log, &guard));
+        }
+        drop(guard);
         if let (Some(report), Some(on_report)) = (&report, &self.options.on_report) {
             if !report.is_empty() {
                 on_report(report);
@@ -378,6 +386,33 @@ impl Worker {
             self.sink.emit(event);
         }
     }
+}
+
+/// Reconciles by scanning the disk without the lock and applying the result under it. The apply refuses
+/// a scan made before a command changed the Project, and the scan is redone. After `RECONCILE_SCANS - 1`
+/// refused or failed scans, the last attempt reconciles under the lock, so a busy UI cannot starve the
+/// watcher. Returns with the lock held, so the caller's events follow the apply without a gap.
+fn reconcile_scanning<'a>(
+    project: &'a Mutex<Project>,
+    mut guard: MutexGuard<'a, Project>,
+    hints: &[RenameHint],
+) -> (MutexGuard<'a, Project>, Result<ReconcileReport, CoreError>) {
+    let mut snapshot = guard.reconcile_snapshot();
+    for _ in 1..RECONCILE_SCANS {
+        drop(guard);
+        let scanned = snapshot.scan(hints);
+        guard = lock(project);
+        if let Ok(scanned) = scanned {
+            match guard.reconcile_apply(scanned) {
+                Ok(Some(report)) => return (guard, Ok(report)),
+                Ok(None) => {}
+                Err(err) => return (guard, Err(err)),
+            }
+        }
+        snapshot = guard.reconcile_snapshot();
+    }
+    let result = guard.reconcile_with(hints);
+    (guard, result)
 }
 
 /// Gives another Lazuli process time to finish a save before its file is read as an outside edit.
@@ -521,6 +556,7 @@ impl Project {
     /// Replaces the hash cache with the one on disk, when there is one.
     pub(crate) fn index_reload(&mut self) {
         if let Some(index) = crate::index::Index::load(&self.lazuli_dir()) {
+            self.bump_rev();
             self.index = index;
         }
     }
@@ -538,6 +574,7 @@ impl Project {
         if parsed == self.binder {
             return Ok(false);
         }
+        self.bump_rev();
         self.binder = parsed;
         Ok(true)
     }

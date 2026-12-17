@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { planOf } from "./testing";
+import { planOf } from "../test-support/livePreview";
 
 // Each case lists the plan with the cursor on a later line (off the element) and, where it matters, on it.
 

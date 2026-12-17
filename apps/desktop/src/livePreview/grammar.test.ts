@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { nodeTexts, parseText, randomMarkdown, rng } from "../test-support/livePreview";
 import { findFrontmatter } from "./grammar";
-import { nodeTexts, parseText, randomMarkdown, rng } from "./testing";
 
 test("frontmatter is a node only when the first line opens it and a later line closes it", () => {
   expect(nodeTexts("---\ntitle: x\n---\nbody", "Frontmatter")).toEqual(["---\ntitle: x\n---"]);

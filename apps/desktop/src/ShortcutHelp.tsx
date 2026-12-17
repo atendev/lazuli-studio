@@ -1,5 +1,6 @@
 import { isMac, keyCaps, type ShortcutRow, shortcutGroups, spoken } from "./shortcutHelp";
 import { useCloseOnEscape } from "./TitleBar";
+import "./shortcutHelp.css";
 
 const MAC = isMac();
 

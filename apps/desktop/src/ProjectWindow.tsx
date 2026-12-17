@@ -13,6 +13,7 @@ import {
   titleOf,
 } from "./binderModel";
 import { type BinderDto, commands, events, type NodeDto, type ProjectViewDto } from "./bindings";
+import { coreErrorOf } from "./coreError";
 import { EditorPane, type EmptyKind, EmptyState } from "./EditorPane";
 import { EmptyTrashDialog } from "./EmptyTrashDialog";
 import { EditorController } from "./editorController";
@@ -24,8 +25,10 @@ import type { ProjectAction } from "./menuActions";
 import { chooseSavePath } from "./native";
 import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./OutsideChangeDialog";
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
-import { SaveFailedLayer, useFailureEvents } from "./SaveFailedDialog";
+import { SaveFailedLayer, useCloseFlush, useFailureEvents } from "./SaveFailedDialog";
 import { StatusBar } from "./StatusBar";
+import "./projectWindow.css";
+import "./binder.css";
 
 type Props = {
   view: ProjectViewDto;
@@ -121,7 +124,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
       ? lastLive.current
       : null);
   const selectedKind = selected ? kindOf(selected) : null;
-  const { afterShow, restoredFailed, saveState } = useRestoreState({
+  const { afterShow, takeFailedRestore, saveState, writeState } = useRestoreState({
     controller,
     tracker,
     restore: view.restore,
@@ -129,13 +132,14 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     expanded,
     binderWidth: width,
   });
+  useCloseFlush(controller, writeState);
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
     async (id: string | null) => {
       const ticket = ++selection.current;
       try {
-        await controller.flush();
+        await controller.saveNow();
       } catch (error) {
         if (ticket === selection.current) hold.current.onFailure?.(error);
         return;
@@ -176,9 +180,9 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
             // The open can finish after the writer has started renaming a row. Stealing focus then blurs
             // the field, which closes it, so the editor leaves the focus alone while the rename field has it.
             if (!renamingInBinder()) controller.focus();
-          } else if ((result.error as { kind?: string } | null)?.kind === "NotText") {
+          } else if (coreErrorOf(result.error)?.kind === "NotText") {
             setNotText(selectedId);
-          } else if (restoredFailed(selectedId)) {
+          } else if (takeFailedRestore(selectedId)) {
             setNotText(null);
             setSelectedId(null);
           } else {
@@ -194,7 +198,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     return () => {
       live = false;
     };
-  }, [controller, selectedId, selectedKind, afterShow, restoredFailed]);
+  }, [controller, selectedId, selectedKind, afterShow, takeFailedRestore]);
 
   const focus = useFocusMode(
     () => controller.focus(),
@@ -209,7 +213,7 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
   const guard = useMemo(
     () => ({
       before: async () => {
-        await controller.flush();
+        await controller.saveNow();
         await hold.current.beforeBinderAction();
       },
       onFailure: (error: unknown) => hold.current.onFailure?.(error),

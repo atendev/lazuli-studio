@@ -1,21 +1,24 @@
 import { history, historyKeymap, redo, undo } from "@codemirror/commands";
-import { ChangeSet, EditorState, type Extension, Transaction } from "@codemirror/state";
+import { ChangeSet, EditorState, type Extension, type Text, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type {
+  CoreErrorDto,
   OpenedDto,
   ResolveChoiceDto,
   ResolveOutcomeDto,
   SaveOutcomeDto,
   SnapshotReasonDto,
 } from "./bindings";
+import { coreErrorOf } from "./coreError";
 import { findExtensions, openFind } from "./findPanel";
 import { formatting } from "./formatting";
 import { imeUndo } from "./imeUndo";
 import { livePreview } from "./livePreview";
 import { editingKeymap } from "./nativeEditing";
-import { diffChange, OutsideChange, rebaseMerged } from "./outsideChange";
+import { OutsideChange } from "./outsideChange";
 import { type FailureApi, type FailureView, SaveFailure } from "./saveFailure";
 import { stopScrollGlide } from "./scrollGlide";
+import { diffChange, rebaseMerged } from "./textDiff";
 import { countWords } from "./wordCount";
 
 /** What the status bar says, from the core architecture's save model. */
@@ -46,8 +49,8 @@ export type Snapshot = {
   id: string | null;
   saveState: SaveState;
   words: number;
-  /** The error of the last failed save. */
-  error: unknown;
+  /** The core error of the last failed save, or null when it was another kind of error. */
+  error: CoreErrorDto | null;
   /** The File changed outside Lazuli dialog is open. */
   conflict: boolean;
   /** The open Document's file is gone. */
@@ -91,6 +94,7 @@ export class EditorController {
   private want: string | null = null;
   private chain: Promise<unknown> = Promise.resolve();
   private inFlight: Promise<boolean> | null = null;
+  private dirtyMemo: { doc: Text; saved: string; value: boolean } | null = null;
   private showSaving = false;
   private failed = false;
   private error: unknown = null;
@@ -248,7 +252,7 @@ export class EditorController {
   private async doShow(id: string): Promise<{ ok: true } | { ok: false; error: unknown }> {
     // A newer request replaced this one while it waited.
     if (this.want !== id || this.current?.id === id) return { ok: true };
-    await this.flush();
+    await this.saveNow();
     let opened: OpenedDto;
     try {
       opened = await this.api.open(id);
@@ -284,7 +288,7 @@ export class EditorController {
     this.want = null;
     return this.enqueue(async () => {
       if (!this.current || this.want !== null) return;
-      await this.flush();
+      await this.saveNow();
       this.detach();
       await this.api.close().catch(() => {});
     });
@@ -296,17 +300,11 @@ export class EditorController {
     await this.settle();
   }
 
-  /** The `beforeBinderAction()` hook and the flush before a switch: resolves clean or rejects. */
-  flush(): Promise<void> {
-    return this.saveNow();
-  }
-
   /** Applies a change that came from the disk. It never enters the undo history. */
   applyDiskText(text: string, hash: string) {
     const cur = this.current;
     if (!cur) return;
-    cur.entry.savedText = text;
-    cur.entry.hash = hash;
+    this.setBase(cur, text, hash);
     this.edit(diffChange(this.docText(), text));
     this.cacheCurrent();
     this.publish();
@@ -316,12 +314,16 @@ export class EditorController {
   private moveBase(text: string, hash: string) {
     const cur = this.current;
     if (!cur) return;
-    cur.entry.savedText = text;
-    cur.entry.hash = hash;
+    this.setBase(cur, text, hash);
     this.cacheCurrent();
     if (this.dirty()) this.schedule();
     else this.clearTimers();
     this.publish();
+  }
+
+  private setBase(cur: { entry: Entry }, text: string, hash: string) {
+    cur.entry.savedText = text;
+    cur.entry.hash = hash;
   }
 
   /** Changes the text out of undo history, with or without a mounted view. */
@@ -372,7 +374,13 @@ export class EditorController {
     const cur = this.current;
     if (!cur) return false;
     const doc = (this.view?.state ?? cur.entry.state).doc;
-    return doc.length !== cur.entry.savedText.length || doc.toString() !== cur.entry.savedText;
+    const saved = cur.entry.savedText;
+    if (doc.length !== saved.length) return true;
+    const memo = this.dirtyMemo;
+    if (memo && memo.doc === doc && memo.saved === saved) return memo.value;
+    const value = doc.toString() !== saved;
+    this.dirtyMemo = { doc, saved, value };
+    return value;
   }
 
   private onDocChanged(changes: ChangeSet) {
@@ -461,8 +469,7 @@ export class EditorController {
     switch (outcome.result) {
       case "Saved":
       case "Unchanged":
-        cur.entry.savedText = text;
-        cur.entry.hash = outcome.hash;
+        this.setBase(cur, text, outcome.hash);
         break;
       case "Merged":
         this.rebase(cur, sent, outcome.text, outcome.hash);
@@ -492,8 +499,7 @@ export class EditorController {
     merged: string,
     hash: string,
   ) {
-    cur.entry.savedText = merged;
-    cur.entry.hash = hash;
+    this.setBase(cur, merged, hash);
     const changes = sent
       ? rebaseMerged(sent.text, sent.changes, merged)
       : diffChange(this.docText(), merged);
@@ -530,7 +536,7 @@ export class EditorController {
       id: cur.id,
       saveState,
       words: countWords(this.view?.state ?? cur.entry.state),
-      error: this.error,
+      error: coreErrorOf(this.error),
       conflict,
       missing: this.outside.missing,
       working: this.outside.working,

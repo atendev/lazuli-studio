@@ -1,0 +1,32 @@
+.about {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 32px;
+  background: var(--lz-bg-raised);
+}
+.about .logo {
+  width: 72px;
+  height: 72px;
+}
+.about h1 {
+  font: 600 var(--lz-text-xl) var(--lz-font-ui);
+  margin-top: var(--lz-space-4);
+}
+.ver {
+  margin-top: 2px;
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+}
+.desc {
+  margin-top: 14px;
+  font: 400 var(--lz-text-md) / 1.5 var(--lz-font-ui);
+}
+.lic {
+  margin-top: var(--lz-space-3);
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  color: var(--lz-text-tertiary);
+}

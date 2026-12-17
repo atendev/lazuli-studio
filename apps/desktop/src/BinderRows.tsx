@@ -3,6 +3,8 @@ import type { Row } from "./binderModel";
 import { titleOf } from "./binderModel";
 import type { SectionDto } from "./bindings";
 import { Icon, ItemIcon } from "./Icons";
+import "./binder.css";
+import "./menu.css";
 
 /** One choice of a Binder menu. */
 export type MenuChoice = { label: string; hint?: string; run: () => void };

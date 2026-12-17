@@ -22,6 +22,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::path::{Path, PathBuf};
 
 /// One Item a reconcile added, brought back, recreated, lost or saw edited.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -92,7 +93,45 @@ impl Project {
 
     /// [`Project::reconcile`] with the renames the watcher saw, which step 2 applies.
     pub fn reconcile_with(&mut self, hints: &[RenameHint]) -> Result<ReconcileReport, CoreError> {
-        let outcome = Run::new(self, hints)?.finish()?;
+        let mut snapshot = self.reconcile_snapshot();
+        snapshot.eager_create = true;
+        let scanned = snapshot.scan(hints)?;
+        let applied = self.reconcile_apply(scanned)?;
+        Ok(applied.expect("a scan of the Project's own snapshot is never stale"))
+    }
+
+    /// Copies what a reconcile reads, so [`Snapshot::scan`] can run without borrowing the Project.
+    pub(crate) fn reconcile_snapshot(&self) -> Snapshot {
+        Snapshot {
+            root: self.root.clone(),
+            binder: self.binder.clone(),
+            index: self.index.clone(),
+            rev: self.rev(),
+            eager_create: false,
+        }
+    }
+
+    /// Writes what a scan found. Returns `None`, changing nothing, when the binder or the hash cache
+    /// moved since the snapshot was taken, so the caller scans again.
+    pub(crate) fn reconcile_apply(
+        &mut self,
+        scanned: Scanned,
+    ) -> Result<Option<ReconcileReport>, CoreError> {
+        let Scanned { snapshot, outcome } = scanned;
+        if self.rev() != snapshot.rev
+            || self.binder != snapshot.binder
+            || self.index != snapshot.index
+        {
+            return Ok(None);
+        }
+        for (done, path) in outcome.creates.iter().enumerate() {
+            if fs::create_dir(self.root.join(path)).is_err() {
+                for made in &outcome.creates[..done] {
+                    let _ = fs::remove_dir(self.root.join(made));
+                }
+                return Ok(None);
+            }
+        }
         let binder_changed = outcome.binder != self.binder;
         let mut report = outcome.report;
         report.binder_changed = binder_changed;
@@ -111,7 +150,35 @@ impl Project {
         if Index::load(&self.lazuli_dir()).as_ref() != Some(&self.index) {
             self.write_index();
         }
-        Ok(report)
+        Ok(Some(report))
+    }
+}
+
+/// The part of a [`Project`] a reconcile scan reads.
+pub(crate) struct Snapshot {
+    root: PathBuf,
+    binder: Binder,
+    index: Index,
+    rev: u64,
+    /// Whether step 7 creates a vanished Folder's directory while scanning. Only a scan made under the
+    /// Project's lock does; an unlocked scan leaves the creation to [`Project::reconcile_apply`].
+    eager_create: bool,
+}
+
+/// A scan's result, kept with the snapshot it was made from so the apply can tell it went stale.
+pub(crate) struct Scanned {
+    snapshot: Snapshot,
+    outcome: Outcome,
+}
+
+impl Snapshot {
+    /// Walks the disk and hashes files, touching no Project state.
+    pub(crate) fn scan(self, hints: &[RenameHint]) -> Result<Scanned, CoreError> {
+        let outcome = Run::new(&self, hints)?.finish()?;
+        Ok(Scanned {
+            snapshot: self,
+            outcome,
+        })
     }
 }
 
@@ -149,10 +216,12 @@ struct Outcome {
     binder: Binder,
     index: Index,
     report: ReconcileReport,
+    /// Directories step 7 still has to create, when the scan did not.
+    creates: Vec<String>,
 }
 
 struct Run<'a> {
-    project: &'a Project,
+    snap: &'a Snapshot,
     hints: &'a [RenameHint],
     disk: Vec<DiskEntry>,
     roots: Vec<Vec<usize>>,
@@ -163,17 +232,18 @@ struct Run<'a> {
     hashes: HashMap<usize, Option<String>>,
     index: Index,
     report: ReconcileReport,
+    creates: Vec<String>,
 }
 
 impl<'a> Run<'a> {
-    fn new(project: &'a Project, hints: &'a [RenameHint]) -> Result<Self, CoreError> {
-        let old = collect_old(&project.binder);
+    fn new(snap: &'a Snapshot, hints: &'a [RenameHint]) -> Result<Self, CoreError> {
+        let old = collect_old(&snap.binder);
         let bound: HashSet<&str> = old
             .iter()
             .filter(|o| o.live)
             .map(|o| o.path.as_str())
             .collect();
-        let (disk, roots) = scan(project, &bound)?;
+        let (disk, roots) = scan(&snap.root, &bound)?;
         let by_path = disk
             .iter()
             .enumerate()
@@ -181,7 +251,7 @@ impl<'a> Run<'a> {
             .collect();
         let (disk_len, old_len) = (disk.len(), old.len());
         Ok(Run {
-            project,
+            snap,
             hints,
             disk,
             roots,
@@ -190,8 +260,9 @@ impl<'a> Run<'a> {
             disk_old: vec![None; disk_len],
             old_disk: vec![None; old_len],
             hashes: HashMap::new(),
-            index: project.index.clone(),
+            index: snap.index.clone(),
             report: ReconcileReport::default(),
+            creates: Vec::new(),
         })
     }
 
@@ -204,7 +275,7 @@ impl<'a> Run<'a> {
         if let Some(found) = self.hashes.get(&disk) {
             return found.clone();
         }
-        let hash = fs::read(self.project.root.join(&self.disk[disk].path))
+        let hash = fs::read(self.snap.root.join(&self.disk[disk].path))
             .ok()
             .map(|bytes| hash_bytes(&bytes));
         self.hashes.insert(disk, hash.clone());
@@ -388,8 +459,12 @@ impl<'a> Run<'a> {
             if self.by_path.contains_key(&path) {
                 continue;
             }
-            if fs::create_dir(self.project.root.join(&path)).is_err() {
-                continue;
+            if self.snap.eager_create {
+                if fs::create_dir(self.snap.root.join(&path)).is_err() {
+                    continue;
+                }
+            } else {
+                self.creates.push(path.clone());
             }
             let di = self.disk.len();
             self.disk.push(DiskEntry {
@@ -414,7 +489,7 @@ impl<'a> Run<'a> {
 
     // Step 6: ids for everything still unmatched, parents before children.
     fn step_new_ids(&mut self) -> Vec<Option<String>> {
-        let mut used: HashSet<String> = self.project.binder.all_ids().into_iter().collect();
+        let mut used: HashSet<String> = self.snap.binder.all_ids().into_iter().collect();
         let mut ids: Vec<Option<String>> = vec![None; self.disk.len()];
         for di in self.walk_order() {
             if self.disk_old[di].is_none() {
@@ -553,7 +628,7 @@ impl<'a> Run<'a> {
 
         let mut binder = Binder {
             missing: missing_all,
-            extra: self.project.binder.extra.clone(),
+            extra: self.snap.binder.extra.clone(),
             ..Binder::default()
         };
         for section in Section::ALL {
@@ -568,6 +643,7 @@ impl<'a> Run<'a> {
             binder,
             index: self.index,
             report: self.report,
+            creates: self.creates,
         }
     }
 
@@ -704,11 +780,11 @@ fn collect_old(binder: &Binder) -> Vec<Old> {
 }
 
 fn scan(
-    project: &Project,
+    root: &Path,
     bound: &HashSet<&str>,
 ) -> Result<(Vec<DiskEntry>, Vec<Vec<usize>>), CoreError> {
     fn read(
-        project: &Project,
+        root: &Path,
         dir_path: &str,
         parent: Option<usize>,
         bound: &HashSet<&str>,
@@ -717,7 +793,7 @@ fn scan(
         let mut found = Vec::new();
         let folder_text =
             parent.map(|p| names::fold(&format!("{}{}", disk[p].name, names::DOCUMENT_EXT)));
-        for entry in fs::read_dir(project.root.join(dir_path))?.flatten() {
+        for entry in fs::read_dir(root.join(dir_path))?.flatten() {
             let Ok(name) = entry.file_name().into_string() else {
                 continue;
             };
@@ -745,7 +821,7 @@ fn scan(
                 children: Vec::new(),
             });
             if is_dir {
-                let children = read(project, &path, Some(di), bound, disk)?;
+                let children = read(root, &path, Some(di), bound, disk)?;
                 disk[di].children = children;
             }
             indexes.push(di);
@@ -756,8 +832,70 @@ fn scan(
     let mut disk = Vec::new();
     let mut roots = Vec::new();
     for section in Section::ALL {
-        fs::create_dir_all(project.root.join(section.dir_name()))?;
-        roots.push(read(project, section.dir_name(), None, bound, &mut disk)?);
+        fs::create_dir_all(root.join(section.dir_name()))?;
+        roots.push(read(root, section.dir_name(), None, bound, &mut disk)?);
     }
     Ok((disk, roots))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::Registry;
+
+    fn project() -> (tempfile::TempDir, Project) {
+        let dir = tempfile::tempdir().unwrap();
+        let project = Registry::default().create(dir.path(), "Novel").unwrap();
+        (dir, project)
+    }
+
+    #[test]
+    fn a_scan_made_before_a_binder_change_is_refused() {
+        let (_dir, mut project) = project();
+        let snapshot = project.reconcile_snapshot();
+        fs::write(project.root.join("Manuscript/new.md"), "hello").unwrap();
+        let stale = snapshot.scan(&[]).unwrap();
+        project.reconcile().unwrap();
+        assert!(project.reconcile_apply(stale).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_scan_is_refused_after_a_write_that_left_the_values_equal() {
+        let (_dir, mut project) = project();
+        let snapshot = project.reconcile_snapshot();
+        let scanned = snapshot.scan(&[]).unwrap();
+        project.write_binder().unwrap();
+        assert!(project.reconcile_apply(scanned).unwrap().is_none());
+    }
+
+    #[test]
+    fn an_unlocked_scan_leaves_a_vanished_folder_to_the_apply() {
+        let (_dir, mut project) = project();
+        let folder = project
+            .item_create(
+                &crate::binder::Parent::Section(crate::binder::Section::Manuscript),
+                None,
+                crate::binder::ItemKind::Folder,
+                Some("Part"),
+            )
+            .unwrap();
+        let path = project.root.join("Manuscript/Part");
+        fs::remove_dir(&path).unwrap();
+        let scanned = project.reconcile_snapshot().scan(&[]).unwrap();
+        assert!(!path.exists());
+        let report = project.reconcile_apply(scanned).unwrap().unwrap();
+        assert!(path.is_dir());
+        assert_eq!(report.recreated.len(), 1);
+        assert_eq!(report.recreated[0].id, folder.id);
+    }
+
+    #[test]
+    fn a_scan_of_an_unchanged_project_applies() {
+        let (_dir, mut project) = project();
+        fs::write(project.root.join("Manuscript/new.md"), "hello").unwrap();
+        let scanned = project.reconcile_snapshot().scan(&[]).unwrap();
+        let report = project.reconcile_apply(scanned).unwrap().unwrap();
+        assert_eq!(report.added.len(), 1);
+        assert!(project.reconcile().unwrap().is_empty());
+    }
 }

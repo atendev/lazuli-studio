@@ -33,6 +33,13 @@ type Host = {
   publish: () => void;
 };
 
+const SHUT: Omit<FailureView, "closing"> = {
+  noRescue: false,
+  working: false,
+  error: null,
+  copiedTo: null,
+};
+
 const NO_API: FailureApi = {
   chooseSavePath: () => Promise.reject(new Error("unavailable")),
   saveCopy: () => Promise.reject(new Error("unavailable")),
@@ -46,14 +53,8 @@ const NO_API: FailureApi = {
  */
 export class SaveFailure {
   private alerted = false;
-  private open = false;
-  private closing = false;
-  private noRescue = false;
-  private working = false;
-  private error: string | null = null;
-  private copiedTo: string | null = null;
+  private shown: FailureView | null = null;
   private epoch = 0;
-  private current: FailureView | null = null;
 
   constructor(
     private readonly host: Host,
@@ -62,29 +63,26 @@ export class SaveFailure {
 
   /** The dialog's state, or null while it is shut. */
   get view(): FailureView | null {
-    return this.current;
+    return this.shown;
   }
 
   /** A save failed. The dialog opens unless it already showed for this streak. */
   failed() {
     if (this.alerted) return;
     this.alerted = true;
-    this.open = true;
-    this.sync();
+    this.show({ ...SHUT, closing: false });
   }
 
   /** A save worked, so the next failure is a new one. */
   succeeded() {
-    if (!this.alerted && !this.open) return;
+    if (!this.alerted && !this.shown) return;
     this.clear();
-    this.sync();
   }
 
   /** The Document went away. */
   reset() {
     this.epoch++;
     this.clear();
-    this.sync();
   }
 
   /**
@@ -95,22 +93,19 @@ export class SaveFailure {
     if (!this.host.currentId()) return;
     if (!timedOut && !this.host.saveFailed()) return;
     this.alerted = true;
-    this.open = true;
-    this.closing = true;
-    this.noRescue = false;
-    this.error = null;
-    this.sync();
+    this.show({
+      closing: true,
+      noRescue: false,
+      working: this.shown?.working ?? false,
+      error: null,
+      copiedTo: this.shown?.copiedTo ?? null,
+    });
   }
 
   /** Escape or Keep editing: the dialog shuts and the status bar still says Not saved. */
   dismiss() {
-    if (this.working) return;
-    this.open = false;
-    this.closing = false;
-    this.noRescue = false;
-    this.error = null;
-    this.copiedTo = null;
-    this.sync();
+    if (this.shown?.working) return;
+    this.show(null);
   }
 
   async retry() {
@@ -118,7 +113,7 @@ export class SaveFailure {
     try {
       await this.host.retry();
     } catch {
-      if (epoch === this.epoch) this.error = "Still can’t save. Lazuli will keep trying.";
+      if (epoch === this.epoch) this.patch({ error: "Still can’t save. Lazuli will keep trying." });
     }
     this.end(epoch);
   }
@@ -129,10 +124,12 @@ export class SaveFailure {
       const dest = await this.api.chooseSavePath(defaultName);
       if (dest !== null) {
         await this.api.saveCopy(this.host.text(), dest);
-        if (epoch === this.epoch) this.copiedTo = dest;
+        if (epoch === this.epoch) this.patch({ copiedTo: dest });
       }
     } catch {
-      if (epoch === this.epoch) this.error = "Lazuli couldn’t write the copy. Pick another place.";
+      if (epoch === this.epoch) {
+        this.patch({ error: "Lazuli couldn’t write the copy. Pick another place." });
+      }
     }
     this.end(epoch);
   }
@@ -140,57 +137,48 @@ export class SaveFailure {
   /** Keeps the text as a snapshot and closes the window once the snapshot is written. */
   async closeAnyway() {
     const id = this.host.currentId();
-    if (!id || !this.closing || this.noRescue) return;
+    if (!id || !this.shown?.closing || this.shown.noRescue) return;
     const text = this.host.text();
     const epoch = this.begin();
     try {
       await this.host.snapshot(id, text, "CloseAnyway");
     } catch {
-      if (epoch === this.epoch) this.noRescue = true;
+      if (epoch === this.epoch) this.patch({ noRescue: true });
       this.end(epoch);
       return;
     }
     try {
       await this.api.closeWindow();
     } catch {
-      if (epoch === this.epoch) this.error = "Lazuli couldn’t close the window. Your text is kept.";
+      if (epoch === this.epoch) {
+        this.patch({ error: "Lazuli couldn’t close the window. Your text is kept." });
+      }
     }
     this.end(epoch);
   }
 
   private begin(): number {
-    this.working = true;
-    this.error = null;
-    this.sync();
+    this.patch({ working: true, error: null });
     return this.epoch;
   }
 
   private end(epoch: number) {
     if (epoch !== this.epoch) return;
-    this.working = false;
-    this.sync();
+    this.patch({ working: false });
   }
 
   private clear() {
     this.alerted = false;
-    this.open = false;
-    this.closing = false;
-    this.noRescue = false;
-    this.working = false;
-    this.error = null;
-    this.copiedTo = null;
+    this.show(null);
   }
 
-  private sync() {
-    this.current = this.open
-      ? {
-          closing: this.closing,
-          noRescue: this.noRescue,
-          working: this.working,
-          error: this.error,
-          copiedTo: this.copiedTo,
-        }
-      : null;
+  private patch(change: Partial<FailureView>) {
+    if (!this.shown) return;
+    this.show({ ...this.shown, ...change });
+  }
+
+  private show(view: FailureView | null) {
+    this.shown = view;
     this.host.publish();
   }
 }
