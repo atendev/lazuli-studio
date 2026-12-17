@@ -84,6 +84,7 @@ export function ProjectWindow({
         {
           chooseSavePath: (name) => chooseSavePath("Save a copy", name),
           saveCopy: (text, dest) => commands.saveCopy(text, dest),
+          revealCopy: () => commands.revealSavedCopy(),
           closeWindow: () => commands.projectClose(),
         },
       ),

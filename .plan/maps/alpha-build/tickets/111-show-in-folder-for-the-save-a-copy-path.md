@@ -19,3 +19,9 @@ Can the Save failed dialog offer "Show in folder" for the path a copy was saved 
 
 - [ ] A "Show in folder" action on the Save failed dialog's copied-to line opens the folder in the system file manager, with the capability scoped as narrowly as the plugin allows.
 - [ ] A Vitest test and a mocked Playwright spec cover it; the Rust side compiles and `cargo test --workspace` is green.
+
+## Answer
+
+Yes. The Save failed dialog shows a "Show in folder" button under the copied-to path. It calls a new `reveal_saved_copy` command, which takes no path and reveals only the file this window's Save a copy last wrote, using `tauri-plugin-opener` 2.7.3 as a library. The plugin is not registered, so the page gets no opener permission and `capabilities/` is unchanged. A failure shows an error with Details.
+
+Timing: wall 6m, active 6m, user 0s, wait 0s, blocked 0s | implement 5m, audit 1m (1 round) | tools 28 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 102k | cost $0.92 sonnet-5-5 + $0.01 haiku-5-5
