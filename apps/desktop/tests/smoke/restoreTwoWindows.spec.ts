@@ -1,20 +1,18 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser } from "@wdio/globals";
-import { chapter } from "./chapter";
 import { innerSize, scrollTo, scrollTop, settledScrollTop } from "./previewPage";
-import { findOwnProcess, hasExited } from "./proc";
 import {
-  buildProject,
-  dataDir,
-  editorText,
-  invokeCommand,
-  openProjectByPath,
-  projectsDir,
-  row,
-  until,
-} from "./support";
+  buildRestoreProject,
+  close,
+  entryFor,
+  quit,
+  type Rest,
+  readState,
+  type Size,
+  text,
+} from "./restoreSupport";
+import { editorText, invokeCommand, openProjectByPath, projectsDir, row, until } from "./support";
 
 // Two Project windows open together, then a quit and a relaunch that brings both back. restore.spec
 // relaunches the Projects one at a time because nothing had shown that the driver can follow a second
@@ -23,14 +21,6 @@ import {
 // second window, or cannot switch to it, the spec skips and prints why, so the run says plainly that
 // this check did not happen (the two-window restore is then a row in the release checklist, ticket
 // 030). It never pretends the second window was checked.
-
-type Rest = {
-  openItem?: string;
-  cursor?: number;
-  scroll?: number;
-  window?: { width: number; height: number };
-};
-type Size = { width: number; height: number };
 
 // The two Projects differ in every saved field the check reads: the Document, how far the cursor and
 // the scroll went, and the window size. The Documents hold the same text, so a cursor or scroll that
@@ -55,8 +45,8 @@ const projects = [
 ] as const;
 type Plan = (typeof projects)[number];
 
-const text = chapter(10_000);
 const root = (plan: Plan) => join(projectsDir(), plan.name);
+const entry = (plan: Plan): Rest => entryFor(plan.name).rest;
 
 /** What the first quit left in state.json for each Project, by name. */
 const first = new Map<string, Rest>();
@@ -64,28 +54,6 @@ const first = new Map<string, Rest>();
 let handles = new Map<string, string>();
 /** Set when the driver cannot follow the second window. Every later test then skips. */
 let blocked: string | undefined;
-
-const statePath = () => join(dataDir(), "state.json");
-const readState = (): { openProjects?: string[]; projects?: Record<string, Rest> } =>
-  JSON.parse(readFileSync(statePath(), "utf8"));
-
-/** The saved entry of one Project. Keys are the Project's path, so match the folder name. */
-const entry = (plan: Plan): Rest => {
-  const found = Object.entries(readState().projects ?? {}).find(([path]) =>
-    path.endsWith(`/${plan.name}`),
-  );
-  assert.ok(found, `state.json holds ${plan.name}`);
-  return found[1];
-};
-
-/** SIGTERM runs the quit flush for every window, then the app exits. */
-async function quit(): Promise<void> {
-  const pid = findOwnProcess("lazuli-desktop", "LAZULI_DATA_DIR", dataDir());
-  process.kill(pid, "SIGTERM");
-  await until("the app to exit", () => hasExited(pid), 30_000);
-}
-
-const close = (a: number, b: number, slack: number) => Math.abs(a - b) <= slack;
 
 /**
  * Finds each Project's window among the driver's handles by switching to every handle and reading
@@ -157,12 +125,7 @@ async function arrange(plan: Plan): Promise<void> {
 describe("two Project windows come back together after a restart in the built app", () => {
   before(function () {
     if (process.platform !== "linux") this.skip();
-    for (const plan of projects) {
-      buildProject(root(plan), {
-        [`Manuscript/${plan.doc}.md`]: text,
-        [`Manuscript/${plan.other}.md`]: `${plan.other} holds one line`,
-      });
-    }
+    for (const plan of projects) buildRestoreProject(plan);
   });
 
   beforeEach(function () {
