@@ -31,6 +31,9 @@
   background: var(--lz-bg-active);
   color: var(--lz-text-primary);
 }
+.menu.app button:focus {
+  outline: none;
+}
 .titlebar[data-unfocused] .menubar > .tb-menu > button {
   color: var(--lz-text-tertiary);
 }
@@ -56,9 +59,6 @@
 }
 .mi-wrap {
   position: relative;
-}
-.menu.app button:focus {
-  outline: none;
 }
 .menu.app button[data-active] {
   background: var(--lz-menu-item-active);
