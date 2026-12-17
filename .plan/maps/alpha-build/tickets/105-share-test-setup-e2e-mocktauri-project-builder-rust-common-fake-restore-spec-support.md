@@ -22,3 +22,15 @@ Can the e2e specs, the Rust shell tests and the restore specs share their setup 
 
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
+
+Timing: wall 7m, active 7m, user 0s, wait 0s, blocked 0s | implement 3m, audit 4m (1 round) | tools 43 (7 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 124k | cost $1.50 sonnet-5-5
+
+## Answer
+
+Shared the duplicated test setup where the copies are really identical; kept the rest apart, with reasons in the [report](../assets/105-share-test-setup-e2e-mocktauri-project-builder-rust-common-fake-restore-spec-support-report.md).
+
+- D2: `make_project` and `state_json` moved to `tests/common/mod.rs`. The three `Fake` structs record different calls and stay.
+- D1: `mockDocuments`, `aProject`, `calls` and a typed `window` declaration in `e2e/mock.ts`; editor, find, formatting and links specs use them.
+- D3: `smoke/restoreSupport.ts`, `restore2.spec.ts` renamed `restoreTwoWindows.spec.ts`; `aTree` and `aProjectWith` in `fakeBindings.ts`.
+- Declined: the focus and saveFailed spec merges, the other e2e specs' own handlers, the `wait_until` helpers, the `tauri-driver` CI step.
+- Not run here: all Playwright and wdio specs (checked by tsc, biome and reading).

@@ -1,8 +1,10 @@
 import { vi } from "vitest";
 import type {
+  BinderDto,
   MenuDto,
   MenuItemDto,
   MenuStateDto,
+  NodeDto,
   OpenFailureDto,
   PrefsDto,
   ProjectViewDto,
@@ -181,6 +183,20 @@ export function aProject(name = "My Novel"): ProjectViewDto {
     restore: null,
   };
 }
+
+/** A Binder with the given Manuscript and Research nodes and an empty Trash. */
+export const aTree = (manuscript: NodeDto[], research: NodeDto[] = []): BinderDto => ({
+  manuscript,
+  research,
+  trash: [],
+  missing: [],
+});
+
+/** A Project view holding `tree`, with the saved window state `restore`. */
+export const aProjectWith = (
+  tree: BinderDto,
+  restore: Record<string, unknown> | null = null,
+): ProjectViewDto => ({ ...aProject(), tree, restore: restore as never });
 
 /** Puts every fake back to a start screen with no recent Projects and a System theme. */
 export function resetFakes() {
