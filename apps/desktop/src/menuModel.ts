@@ -85,6 +85,7 @@ export type Nav = {
   open: boolean;
   /** Index among the menu's entries, or -1 while the mouse opened it. */
   item: number;
+  /** The open submenu's row: null while closed, -1 while the mouse opened it and no row is lit. */
   sub: number | null;
   /** The keyboard drives it, so DOM focus follows the highlight. */
   kbd: boolean;
@@ -159,6 +160,29 @@ export function separatorsBefore(rows: MenuRowDto[]): Set<number> {
   return set;
 }
 
+export type Box = { left: number; right: number; top: number };
+export type Size = { width: number; height: number };
+
+/**
+ * Where a submenu sits beside its parent row: to the right, flipped to the left when it would cross
+ * the window edge, and moved up when it would cross the bottom. `gap` is how far it overlaps the
+ * popup's padding and `pad` how far it rises above the row.
+ */
+export function placeSubmenu(
+  row: Box,
+  size: Size,
+  view: Size,
+  o: { margin: number; gap: number; pad: number },
+): { left: number; top: number; maxHeight: number } {
+  const maxHeight = view.height - 2 * o.margin;
+  const height = Math.min(size.height, maxHeight);
+  let left = row.right + o.gap;
+  if (left + size.width > view.width - o.margin) left = row.left - size.width - o.gap;
+  let top = row.top - o.pad;
+  if (top + height > view.height - o.margin) top = view.height - o.margin - height;
+  return { left: Math.max(o.margin, left), top: Math.max(o.margin, top), maxHeight };
+}
+
 export type NavKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey">;
 
 /** What a key does to an active menu bar. `swallow` keeps the key from the page. */
@@ -170,6 +194,16 @@ export type NavOutcome =
   | { kind: "close"; restore: boolean; swallow: boolean };
 
 const wrap = (i: number, n: number) => (n === 0 ? 0 : (i + n) % n);
+
+/** The next entry after `from` (wrapping, the current one last) whose label starts with this letter, or -1. */
+export function typeAheadIndex(list: Entry[], from: number, letter: string): number {
+  const want = letter.toLowerCase();
+  for (let step = 1; step <= list.length; step++) {
+    const i = (from + step + list.length) % list.length;
+    if (list[i]?.label.slice(0, 1).toLowerCase() === want) return i;
+  }
+  return -1;
+}
 
 /** The keyboard state machine of an active menu bar: arrows, Home, End, Enter, Space, Escape and Tab. */
 export function navReduce(
@@ -201,7 +235,7 @@ export function navReduce(
       return go({ item: wrap(at + 1, entries.length) });
     case "ArrowUp":
       if (!cur.open) return go({ open: true, item: Math.max(entries.length - 1, 0) }, true);
-      if (cur.sub !== null) return go({ sub: wrap(at - 1, list.length) });
+      if (cur.sub !== null) return go({ sub: wrap(at < 0 ? -1 : at - 1, list.length) });
       return go({ item: wrap(at < 0 ? -1 : at - 1, entries.length) });
     case "Home":
       if (!cur.open) return go({ top: 0 });
@@ -224,10 +258,13 @@ export function navReduce(
       return { kind: "close", restore: true, swallow: true };
     case "Tab":
       return { kind: "close", restore: false, swallow: false };
-    default:
-      // The menu holds the keyboard while it is open.
-      return key.key.length === 1 && !key.ctrlKey && !key.altKey && !key.metaKey
-        ? { kind: "swallow" }
-        : { kind: "pass" };
+    default: {
+      // The menu holds the keyboard while it is open. A letter jumps to the next row that starts with it.
+      if (key.key.length !== 1 || key.ctrlKey || key.altKey || key.metaKey) return { kind: "pass" };
+      if (!cur.open) return { kind: "swallow" };
+      const hit = typeAheadIndex(list, at, key.key);
+      if (hit < 0) return { kind: "swallow" };
+      return go(cur.sub !== null ? { sub: hit } : { item: hit });
+    }
   }
 }

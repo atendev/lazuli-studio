@@ -44,7 +44,12 @@ export function shortcutGroups(): ShortcutGroup[] {
     return rows;
   };
   return [
-    { id: "inline", title: "Inline", rows: rowsOf("inline") },
+    {
+      id: "inline",
+      title: "Inline",
+      note: "Select text first. Press a key again to take the mark off. Every command is one step of Undo.",
+      rows: rowsOf("inline"),
+    },
     { id: "blocks", title: "Blocks", rows: rowsOf("blocks") },
     {
       id: "lists",

@@ -187,7 +187,47 @@ fn read_file(path: &Path) -> Result<Vec<u8>, CoreError> {
     Ok(fs::read(path)?)
 }
 
+/// A Document file as it is on disk now.
+struct Disk {
+    bytes: Vec<u8>,
+    hash: String,
+    text: String,
+    envelope: Envelope,
+}
+
+/// Reads and decodes the Document file at `path`.
+fn read_disk(path: &Path) -> Result<Disk, CoreError> {
+    let bytes = read_file(path)?;
+    let (text, envelope) = decode(&bytes)?;
+    let hash = hash_bytes(&bytes);
+    Ok(Disk {
+        bytes,
+        hash,
+        text,
+        envelope,
+    })
+}
+
+/// Writes `text` to `path` atomically in `envelope` and returns the hash of the bytes written. Over
+/// 16 MB nothing is written.
+fn write_text(path: &Path, text: &str, envelope: Envelope) -> Result<String, CoreError> {
+    let bytes = encode(text, envelope);
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(CoreError::NotText);
+    }
+    atomic::write(path, &bytes)?;
+    Ok(hash_bytes(&bytes))
+}
+
 impl Project {
+    /// The path of the open Document `id`; any other id is `NotFound`.
+    fn open_for(&self, id: &str) -> Result<PathBuf, CoreError> {
+        match &self.document {
+            Some(open) if open.id == id => self.document_path(id),
+            _ => Err(CoreError::NotFound),
+        }
+    }
+
     /// Reads the Document `id`, sets the base from the bytes on disk (also when it is already open or
     /// was cached by the UI) and returns its text and hash.
     ///
@@ -195,16 +235,17 @@ impl Project {
     pub fn document_open(&mut self, id: &str) -> Result<Opened, CoreError> {
         self.document = None;
         let path = self.document_path(id)?;
-        let bytes = read_file(&path)?;
-        let (text, envelope) = decode(&bytes)?;
-        let hash = hash_bytes(&bytes);
+        let disk = read_disk(&path)?;
         self.document = Some(OpenDocument {
             id: id.to_string(),
-            hash: hash.clone(),
-            envelope,
-            text: text.clone(),
+            hash: disk.hash.clone(),
+            envelope: disk.envelope,
+            text: disk.text.clone(),
         });
-        Ok(Opened { text, hash })
+        Ok(Opened {
+            text: disk.text,
+            hash: disk.hash,
+        })
     }
 
     /// Saves `text` for the open Document `id`, whose base the caller says has `base_hash`.
@@ -224,20 +265,20 @@ impl Project {
         base_hash: &str,
         text: &str,
     ) -> Result<SaveOutcome, CoreError> {
-        match &self.document {
-            Some(open) if open.id == id => {}
-            _ => return Err(CoreError::NotFound),
-        }
+        let path = self.open_for(id)?;
         let text = normalise(text);
         let text = text.as_str();
-        let path = self.document_path(id)?;
-        let disk = match read_file(&path) {
-            Ok(bytes) => bytes,
+        let disk = match read_disk(&path) {
+            Ok(disk) => disk,
             Err(CoreError::NotFound) => return Ok(SaveOutcome::Missing),
             Err(err) => return Err(err),
         };
-        let disk_hash = hash_bytes(&disk);
-        let (disk_text, envelope) = decode(&disk)?;
+        let Disk {
+            hash: disk_hash,
+            text: disk_text,
+            envelope,
+            ..
+        } = disk;
         if disk_text == text {
             self.set_base(id, &disk_hash, envelope, disk_text);
             return Ok(SaveOutcome::Unchanged { hash: disk_hash });
@@ -253,22 +294,12 @@ impl Project {
             let hash = if merged == disk_text {
                 disk_hash
             } else {
-                let bytes = encode(&merged, envelope);
-                if bytes.len() as u64 > MAX_BYTES {
-                    return Err(CoreError::NotText);
-                }
-                atomic::write(&path, &bytes)?;
-                hash_bytes(&bytes)
+                write_text(&path, &merged, envelope)?
             };
             self.set_base(id, &hash, envelope, merged.clone());
             return Ok(SaveOutcome::Merged { text: merged, hash });
         }
-        let bytes = encode(text, envelope);
-        if bytes.len() as u64 > MAX_BYTES {
-            return Err(CoreError::NotText);
-        }
-        atomic::write(&path, &bytes)?;
-        let hash = hash_bytes(&bytes);
+        let hash = write_text(&path, text, envelope)?;
         self.set_base(id, &hash, envelope, text.to_string());
         Ok(SaveOutcome::Saved { hash })
     }
@@ -309,19 +340,19 @@ impl Project {
         mine_text: &str,
         choice: ResolveChoice,
     ) -> Result<ResolveOutcome, CoreError> {
-        match &self.document {
-            Some(open) if open.id == id => {}
-            _ => return Err(CoreError::NotFound),
-        }
+        let path = self.open_for(id)?;
         let mine = normalise(mine_text);
-        let path = self.document_path(id)?;
-        let disk = match read_file(&path) {
-            Ok(bytes) => bytes,
+        let disk = match read_disk(&path) {
+            Ok(disk) => disk,
             Err(CoreError::NotFound) => return Ok(ResolveOutcome::Missing),
             Err(err) => return Err(err),
         };
-        let current_hash = hash_bytes(&disk);
-        let (disk_text, envelope) = decode(&disk)?;
+        let Disk {
+            bytes: disk_bytes,
+            hash: current_hash,
+            text: disk_text,
+            envelope,
+        } = disk;
         if current_hash != disk_hash {
             return Ok(ResolveOutcome::Conflict {
                 disk_text,
@@ -337,13 +368,8 @@ impl Project {
         }
         match choice {
             ResolveChoice::KeepMine => {
-                self.snapshot_bytes(id, &disk, SnapshotReason::OutsideConflict)?;
-                let bytes = encode(&mine, envelope);
-                if bytes.len() as u64 > MAX_BYTES {
-                    return Err(CoreError::NotText);
-                }
-                atomic::write(&path, &bytes)?;
-                let hash = hash_bytes(&bytes);
+                self.snapshot_bytes(id, &disk_bytes, SnapshotReason::OutsideConflict)?;
+                let hash = write_text(&path, &mine, envelope)?;
                 self.set_base(id, &hash, envelope, mine.clone());
                 Ok(ResolveOutcome::Resolved { text: mine, hash })
             }
