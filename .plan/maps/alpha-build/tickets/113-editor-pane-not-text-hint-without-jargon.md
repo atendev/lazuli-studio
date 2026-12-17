@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["083-binder-keyboard-row-focus-tooltips-and-empty-rows-report.md"]
+claimed_by: wfm-alpha-build-master-1797491809
+claimed_at: 2026-12-17T07:17Z
 ---
 
 ## Question
