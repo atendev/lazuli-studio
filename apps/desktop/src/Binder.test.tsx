@@ -1180,3 +1180,23 @@ describe("a failing action is named for the Action failed dialog", () => {
     await failed(api, "Couldn’t create the Folder");
   });
 });
+
+test("a keyboard move says where the Item went in a live region", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} />);
+  const said = () => document.querySelector(".binder-status")?.textContent;
+  await altKey("B", "ArrowUp");
+  await vi.waitFor(() => expect(said()).toBe("B moved up. Position 1 of 4 in Manuscript."));
+  await altKey("C", "ArrowRight");
+  await vi.waitFor(() => expect(said()).toBe("C moved into F. Position 2 of 2 in F."));
+  await altKey("X", "ArrowLeft");
+  await vi.waitFor(() => expect(said()).toBe("X moved out of F. Position 4 of 5 in Manuscript."));
+});
+
+test("a move that cannot happen, or fails, says nothing", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} />);
+  await altKey("A", "ArrowUp");
+  expect(document.querySelector(".binder-status")?.textContent).toBe("");
+  expect(api.move).not.toHaveBeenCalled();
+});
