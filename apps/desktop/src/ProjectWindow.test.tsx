@@ -324,3 +324,51 @@ test("the scrollbar thumb colour follows the light and dark theme", async () => 
   expect(light).not.toBe(dark);
   expect(light).toContain("128, 134, 143");
 });
+
+/** A drag of `from` onto the Trash header. */
+async function dropOnTrash(from: HTMLElement) {
+  const to = page.getByRole("treeitem", { name: "Trash", exact: true }).element() as HTMLElement;
+  const data = new DataTransfer();
+  const fire = (target: HTMLElement, type: string, clientY = 0) =>
+    target.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientY }),
+    );
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const box = to.getBoundingClientRect();
+  const y = box.top + box.height / 2;
+  fire(from, "dragstart");
+  await settle();
+  fire(to, "dragover", y);
+  await settle();
+  fire(to, "drop", y);
+  fire(from, "dragend");
+  await settle();
+}
+
+test("a drop on the Trash offers Undo, which puts the Item back and closes the toast", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await dropOnTrash(row("A").element() as HTMLElement);
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
+  await expect.element(page.getByText("Moved “A” to the Trash.")).toBeVisible();
+  expect(fake.commands.itemPutBack).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await vi.waitFor(() => expect(fake.commands.itemPutBack).toHaveBeenCalledWith("a"));
+  expect(document.querySelector(".toast")).toBeNull();
+});
+
+test("a drop on the Trash that fails shows no Undo toast", async () => {
+  fake.commands.itemTrash.mockRejectedValue({ kind: "Io" });
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await dropOnTrash(row("A").element() as HTMLElement);
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalled());
+  expect(document.querySelector(".toast")).toBeNull();
+});
+
+test("Delete still trashes without an Undo toast", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await focusTree();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
+  expect(document.querySelector(".toast")).toBeNull();
+});
