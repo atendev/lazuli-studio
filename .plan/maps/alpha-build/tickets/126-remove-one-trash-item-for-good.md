@@ -1,0 +1,19 @@
+---
+type: task
+blocked_by: []
+assets: ["112-delete-and-put-back-keys-on-binder-trash-rows-report.md"]
+---
+
+## Question
+
+Can the core remove one Item from the Trash for good, so the Binder's Delete key on a Trash row removes only that row instead of opening Empty Trash?
+
+## What is known
+
+- Surfaced by [112](./112-delete-and-put-back-keys-on-binder-trash-rows.md): Delete on a Trash row opens the Empty Trash dialog and empties the whole Trash, because the core has no remove-one command.
+- Backspace on a top-level Trash row puts it back; both keys are in `docs/v010-scope.md`. Check the scope table before adding a command or a menu item.
+
+## Done when
+
+- [ ] A core command (with a CLI form and tests) removes one top-level Trash Item for good, journaled like Empty Trash.
+- [ ] Delete on a Trash row asks first, then removes only that row, with Vitest tests.
