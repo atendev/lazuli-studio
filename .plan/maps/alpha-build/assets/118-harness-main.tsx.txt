@@ -1,0 +1,80 @@
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import "../../../design-system/tokens.css";
+import "../src/styles.css";
+import { Binder } from "../src/Binder";
+
+const d = (id: string, n: string) => ({ id, name: n + ".md" });
+const tree = {
+  manuscript: [d("a", "Alpha"), d("b", "Bravo"), d("c", "Charlie"), d("d", "Delta"), d("e", "Echo")],
+  research: [d("r1", "Notes")],
+  trash: [],
+  missing: [],
+} as any;
+const log: string[] = [];
+const t0 = performance.now();
+const L = (s: string) => {
+  log.push(`${Math.round(performance.now() - t0)} ${s}`);
+  const el = document.getElementById("log");
+  if (el) el.textContent = log.slice(-40).join("\n");
+  fetch("/log?" + encodeURIComponent(s)).catch(() => {});
+};
+const api: any = {
+  create: async () => "x", rename: async () => {}, trash: async () => {}, putBack: async () => {},
+  emptyTrash: async () => {}, before: async () => {}, onFailure: () => {},
+  move: async (id: string, p: any, i: number) => L(`MOVE ${id} ${JSON.stringify(p)} ${i}`),
+};
+function App() {
+  const [sel, setSel] = useState<string | null>(null);
+  const [exp, setExp] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <div style={{ display: "flex", height: "100vh" }}>
+      <div style={{ width: 260, height: "100vh", background: "var(--lz-bg-sidebar, #eee)" }}>
+        <Binder tree={tree} selectedId={sel} onSelect={setSel} expanded={exp} onExpanded={setExp} api={api} />
+      </div>
+      <div id="out" style={{ flex: 1, padding: 8 }}><div className="tree" style={{ width: 260, marginBottom: 8 }}><div className="brow" id="refN">Normalref</div><div className="brow dragging" id="refD">Dimmedref</div></div><div id="plain" draggable="true" style={{ width: 120, height: 40, background: "#fc6", marginBottom: 8 }}>plain</div><pre id="log" style={{ fontSize: 11 }} /></div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
+document.addEventListener("dragstart", (e) => L(`dragstart ${(e.target as HTMLElement).textContent}`), true);
+document.addEventListener("dragend", () => L("dragend"), true);
+document.addEventListener("drop", () => L("drop"), true);
+document.addEventListener("dragleave", (e) => {
+  const rt = e.relatedTarget as HTMLElement | null;
+  L(`dragleave target=${(e.target as HTMLElement).className || (e.target as HTMLElement).tagName} rt=${rt ? rt.className || rt.tagName : "null"} xy=${e.clientX},${e.clientY}`);
+}, true);
+new MutationObserver((ms) => {
+  for (const m of ms) {
+    if (m.type === "attributes") {
+      const el = m.target as HTMLElement;
+      if (el.classList.contains("dragging") !== (m.oldValue ?? "").includes("dragging"))
+        L(`${el.classList.contains("dragging") ? "+" : "-"}dragging opacity=${getComputedStyle(el).opacity}`);
+    }
+    m.addedNodes.forEach((n) => (n as HTMLElement).classList?.contains("dropline") && L("+dropline"));
+    m.removedNodes.forEach((n) => (n as HTMLElement).classList?.contains("dropline") && L("-dropline"));
+  }
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class"] });
+for (const t of ["mousedown", "mouseup", "pointercancel", "pointerdown", "dragenter", "dragover"]) {
+  let n = 0;
+  document.addEventListener(t, (e: any) => { if (t === "dragover" && n++ % 10) return; L(`${t} ${e.clientX},${e.clientY} b=${e.buttons} draggable=${e.target?.closest?.("[draggable]")?.getAttribute("draggable")}`); }, true);
+}
+let mm = 0;
+document.addEventListener("mousemove", (e) => { if (e.buttons && mm++ % 3 === 0) L(`mousemove ${e.clientX},${e.clientY} b=${e.buttons}`); }, true);
+const h = location.hash;
+if (h.includes("nous")) document.head.insertAdjacentHTML("beforeend", "<style>.tree{user-select:auto!important}</style>");
+if (h.includes("wk")) document.head.insertAdjacentHTML("beforeend", "<style>.tree{-webkit-user-select:none!important;user-select:none!important}</style>");
+setTimeout(() => {
+  const tree = document.querySelector(".tree") as HTMLElement;
+  L("UA " + navigator.userAgent + " hash=" + h);
+  if (h.includes("notab")) { tree.removeAttribute("tabindex"); tree.querySelectorAll("[tabindex]").forEach((e) => e.removeAttribute("tabindex")); }
+  if (h.includes("norole")) { tree.removeAttribute("role"); tree.querySelectorAll("[role]").forEach((e) => e.removeAttribute("role")); }
+  if (h.includes("bare")) { const f = tree.querySelector(".brow") as HTMLElement; f.replaceWith(f.cloneNode(true)); }
+  if (h.includes("inject")) { const x = document.createElement("div"); x.draggable = true; x.textContent = "INJECTED"; x.style.cssText = "height:28px"; tree.prepend(x); }
+}, 500);
+setTimeout(() => {
+  const tree = document.querySelector(".tree") as HTMLElement;
+  if (h.includes("rowtab")) tree.querySelectorAll(".brow").forEach((e) => e.removeAttribute("tabindex"));
+  if (h.includes("treetab")) tree.removeAttribute("tabindex");
+  if (h.includes("nofocus")) tree.addEventListener("focusin", (e) => e.stopImmediatePropagation(), true);
+}, 600);

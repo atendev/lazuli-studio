@@ -252,10 +252,22 @@ export function ProjectWindow({
       move: (id, parent, index) => commands.itemMove(id, parent, index),
       trash: (id) => commands.itemTrash(id),
       putBack: (id) => commands.itemPutBack(id),
+      trashedByDrop: (id, title) =>
+        showToast(`Moved “${title}” to the Trash.`, {
+          label: "Undo",
+          run: () =>
+            void guarded(
+              {
+                ...guard,
+                onFailure: (error) => hold.current.onFailure?.(error, "Couldn’t put the Item back"),
+              },
+              () => commands.itemPutBack(id),
+            ),
+        }),
       emptyTrash: async () => setTrashAsk("ask"),
       ...guard,
     }),
-    [guard],
+    [guard, showToast],
   );
 
   const createItem = (kind: "document" | "folder") => {
