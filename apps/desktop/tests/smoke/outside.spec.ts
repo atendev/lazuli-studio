@@ -173,7 +173,7 @@ describe("outside changes in the built app", () => {
       timeout: 20_000,
       timeoutMsg: "the missing Document state never showed",
     });
-    assert.match(await missingPane().getText(), /Gone\.md is missing/);
+    assert.match(await missingPane().getText(), /“Gone\.md” is missing/);
     assert.ok(!exists(manuscript("Gone.md")), "nothing recreates the file by itself");
 
     await missingPane().$("button=Recreate file").click();

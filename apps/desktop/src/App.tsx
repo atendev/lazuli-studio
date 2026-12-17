@@ -44,7 +44,9 @@ function MainWindow() {
   const [recent, setRecent] = useState<string[]>([]);
   const [failures, setFailures] = useState<OpenFailureDto[]>([]);
   const [newParent, setNewParent] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<CoreErrorDto | null>(null);
+  const [actionError, setActionError] = useState<{ error: CoreErrorDto; action?: string } | null>(
+    null,
+  );
   const [binderHidden, setBinderHidden] = useState(false);
 
   const refreshRecent = useCallback(() => {
@@ -86,7 +88,7 @@ function MainWindow() {
   const projectFile = useProjectFileEvents(setView);
   useEvent(events.openFailed, ({ failure }) => setFailures((current) => [...current, failure]));
   useEvent(events.newProjectRequested, ({ parentDir }) => setNewParent(parentDir));
-  useEvent(events.actionFailed, ({ error }) => setActionError(error));
+  useEvent(events.actionFailed, ({ error }) => setActionError({ error }));
   useEvent(events.projectAttached, () => {
     commands.windowProject().then(setView, () => {});
     refreshRecent();
@@ -135,7 +137,7 @@ function MainWindow() {
         <ProjectWindow
           view={view}
           binderHidden={binderHidden}
-          onFailure={(error) => setActionError(toCoreError(error))}
+          onFailure={(error, action) => setActionError({ error: toCoreError(error), action })}
           onOpenDoc={setOpenDoc}
         />
       ) : (
@@ -154,13 +156,28 @@ function MainWindow() {
         />
       ) : null}
       {failure ? (
-        <OpenFailedDialog failure={failure} onClose={() => setFailures((all) => all.slice(1))} />
+        <OpenFailedDialog
+          failure={failure}
+          onClose={() => setFailures((all) => all.slice(1))}
+          onChooseAnother={() => {
+            setFailures((all) => all.slice(1));
+            void pickAndOpen();
+          }}
+        />
       ) : null}
       {projectFile.invalid ? (
-        <ProjectFileNotice error={projectFile.invalid} onClose={projectFile.dismissInvalid} />
+        <ProjectFileNotice
+          error={projectFile.invalid}
+          project={view}
+          onClose={projectFile.dismissInvalid}
+        />
       ) : null}
       {actionError ? (
-        <ActionFailedDialog error={actionError} onClose={() => setActionError(null)} />
+        <ActionFailedDialog
+          error={actionError.error}
+          action={actionError.action}
+          onClose={() => setActionError(null)}
+        />
       ) : null}
     </WindowFrame>
   );
