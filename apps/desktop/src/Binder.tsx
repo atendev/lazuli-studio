@@ -43,6 +43,8 @@ export type BinderApi = {
   move: (id: string, parent: ParentDto, index: number) => Promise<unknown>;
   trash: (id: string) => Promise<unknown>;
   putBack: (id: string) => Promise<unknown>;
+  /** Called after a drop on the Trash succeeds, so the window can offer to undo it. */
+  trashedByDrop?: (id: string, title: string) => void;
   /** Opens the Empty Trash dialog. */
   emptyTrash: () => Promise<void>;
   /** The shell's flush hook. It rejects when the open Document could not be saved. */
@@ -406,9 +408,14 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     endDrag();
     if (!id || !target) return;
     // The core has no move into the Trash section: dropping there trashes the Item.
-    if ("section" in target.parent && target.parent.section === "trash")
-      void act(() => api.trash(id), TRASH_FAILED);
-    else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
+    if ("section" in target.parent && target.parent.section === "trash") {
+      const node = findNode(tree, id);
+      const title = node ? titleOf(node) : "Item";
+      void act(async () => {
+        await api.trash(id);
+        api.trashedByDrop?.(id, title);
+      }, TRASH_FAILED);
+    } else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
   }
 
   return (

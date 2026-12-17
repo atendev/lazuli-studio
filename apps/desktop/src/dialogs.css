@@ -97,9 +97,6 @@
   min-width: 0;
   transition: border-color var(--lz-duration-fast);
 }
-.fld .row .inp {
-  flex: 1;
-}
 @media (hover: hover) {
   .inp:hover:not(:focus-visible, [aria-invalid="true"], .ro, [readonly]) {
     border-color: var(--lz-input-border-hover);
@@ -123,6 +120,9 @@
 .inp:disabled {
   opacity: 0.45;
   pointer-events: none;
+}
+.fld .row .inp {
+  flex: 1;
 }
 .err {
   display: flex;

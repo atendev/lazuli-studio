@@ -36,10 +36,6 @@
 .tree:focus-visible:not(:has(.brow.sel)) {
   box-shadow: inset 0 0 0 var(--lz-focus-ring-width) var(--lz-focus-ring);
 }
-.tree:focus-visible .brow.sel {
-  outline: var(--lz-focus-ring-width) solid var(--lz-focus-ring);
-  outline-offset: -2px;
-}
 .brow {
   position: relative;
   display: flex;
@@ -78,6 +74,10 @@
 }
 .tree:focus-within .brow.sel {
   background: var(--lz-bg-selected);
+}
+.tree:focus-visible .brow.sel {
+  outline: var(--lz-focus-ring-width) solid var(--lz-focus-ring);
+  outline-offset: -2px;
 }
 .brow.sel .ic {
   color: var(--lz-accent);
