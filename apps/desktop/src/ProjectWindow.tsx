@@ -374,7 +374,6 @@ export function ProjectWindow({
           {focus.focused ? null : (
             <nav className="crumb" aria-label="Path">
               {(selectedId ? pathOf(tree, selectedId) : null)?.map((part, at) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat along a path
                 <span key={at} className="crumb-part">
                   {part}
                 </span>
