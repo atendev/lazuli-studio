@@ -60,8 +60,8 @@
   padding: 0 var(--lz-space-1);
 }
 .tb-name {
+  align-self: center;
   padding: 0 var(--lz-space-4);
-  line-height: 37px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
