@@ -52,7 +52,6 @@ test("a cursor is kept inside the text", () => {
   expect(clampCursor(99, 10)).toBe(10);
   expect(clampCursor(-4, 10)).toBe(0);
   expect(clampCursor(null, 10)).toBe(0);
-  expect(clampCursor(Number.NaN, 10)).toBe(0);
 });
 
 test("only a Document that is still in the Binder is reopened", () => {

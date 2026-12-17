@@ -1,4 +1,4 @@
-import { events } from "./bindings";
+import { commands, events } from "./bindings";
 import type { EditorController, Snapshot } from "./editorController";
 import { useEvent } from "./hooks";
 import { Modal } from "./Modal";
@@ -7,6 +7,26 @@ import { Modal } from "./Modal";
 export function useFailureEvents(controller: EditorController) {
   useEvent(events.flushTimedOut, () => {
     controller.failure.closeStopped(true);
+  });
+}
+
+/**
+ * Answers `flush_request` for a close or quit: saves the open Document, stops on a failure, writes
+ * the window state with `writeState`, then tells the core.
+ */
+export function useCloseFlush(controller: EditorController, writeState: () => Promise<void>) {
+  useEvent(events.flushRequest, ({ token }) => {
+    void (async () => {
+      let ok = true;
+      try {
+        await controller.saveNow();
+      } catch {
+        ok = false;
+        controller.failure.closeStopped(false);
+      }
+      await writeState();
+      await commands.flushDone(token, ok).catch(() => {});
+    })();
   });
 }
 

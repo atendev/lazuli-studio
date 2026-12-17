@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CoreErrorDto } from "./bindings";
+import { coreErrorOf } from "./coreError";
 import { Modal } from "./Modal";
 import { blockedNameReason, isUsableName, joinPath } from "./names";
 import { chooseFolder } from "./native";
@@ -12,15 +12,15 @@ type Props = {
 };
 
 function createFailure(error: unknown, name: string): string {
-  const kind = (error as Partial<CoreErrorDto> | null)?.kind;
-  if (kind === "NameTaken") {
+  const core = coreErrorOf(error);
+  if (core?.kind === "NameTaken") {
     return `A folder named ${name} already exists here so choose another name.`;
   }
-  if (kind === "NameBlocked") {
+  if (core?.kind === "NameBlocked") {
     return blockedNameReason(name) ?? "That name can't be used so choose another.";
   }
-  if (kind === "Io") {
-    return `The folder could not be made: ${(error as { message: string }).message}`;
+  if (core?.kind === "Io") {
+    return `The folder could not be made: ${core.message}`;
   }
   return "The project could not be made. Nothing was changed.";
 }

@@ -8,6 +8,7 @@ import {
   type OpenResultDto,
   type ProjectViewDto,
 } from "./bindings";
+import { coreErrorOf } from "./coreError";
 import { useEvent, usePrefs } from "./hooks";
 import { imeUndoInFields } from "./imeUndo";
 import { NewProjectDialog } from "./NewProjectDialog";
@@ -31,9 +32,7 @@ export function isShortcutsRoute(location: Pick<Location, "pathname" | "hash"> =
 }
 
 function toCoreError(error: unknown): CoreErrorDto {
-  const kind = (error as { kind?: unknown } | null)?.kind;
-  if (typeof kind === "string") return error as CoreErrorDto;
-  return { kind: "Io", message: String(error) };
+  return coreErrorOf(error) ?? { kind: "Io", message: String(error) };
 }
 
 /** The app window or the start screen, with the dialogs that float over either. */
