@@ -96,6 +96,22 @@ test("Enter on an invalid name keeps the field open and shows the hint", async (
   expect((await calls(page)).filter((c) => c.cmd === "item_rename")).toHaveLength(0);
 });
 
+test("clicking away from an invalid name keeps the field open with the text", async ({ page }) => {
+  await mockBinder(page, view);
+  await page.goto("/");
+  await addDocument(page, "Manuscript");
+  await row(page, "Untitled").dblclick();
+  const field = page.getByRole("textbox", { name: "Name" });
+  await field.fill("Part 1: Draft");
+  await page.locator(".brow.sec").first().click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Part 1: Draft");
+  await expect(page.getByRole("alert")).toContainText("can't contain :");
+  await field.press("Escape");
+  await expect(field).toHaveCount(0);
+  expect((await calls(page)).filter((c) => c.cmd === "item_rename")).toHaveLength(0);
+});
+
 test("a binder-changed event replaces the whole tree and keeps the selection", async ({ page }) => {
   await mockBinder(page, view);
   await page.goto("/");
