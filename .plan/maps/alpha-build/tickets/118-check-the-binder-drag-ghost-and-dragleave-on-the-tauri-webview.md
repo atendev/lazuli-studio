@@ -16,7 +16,7 @@ Does the Binder drag ghost stay undimmed and does a null relatedTarget on dragle
 
 ## Done when
 
-- [x] Ghost, harness Binder (`#nofocus`): written down, undimmed in two live captures.
+- [x] Ghost, harness Binder (`#nofocus`): written down, undimmed in two live captures (one measured against a dimmed control, one by eye).
 - [x] Drag-start defect found on WebKitGTK: fix ticket surfaced.
 - [ ] Ghost on the unmodified Binder: open (no drag starts there), covered by the surfaced re-run ticket.
 - [ ] Null `relatedTarget` mid-drag with the pointer still over the Binder: open (never seen), covered by the surfaced re-run ticket.
@@ -27,16 +27,16 @@ Does the Binder drag ghost stay undimmed and does a null relatedTarget on dragle
 
 Partly answered. Checked on WebKitGTK (the engine the Tauri webview uses on Linux), with the real `Binder` and a stand-in parent. Two partial answers, plus one defect that blocks the drag itself. No code changed.
 
-**Provenance.** The ghost capture and both drop-line runs (R and L) used the real `Binder` with the harness's `#nofocus` switch on (a capture-phase `focusin` swallow on the tree, so the focus redirect from the defect below does not run). With the redirect running, no drag started, so no drag evidence exists for the unmodified Binder on WebKitGTK. The drop-line and ghost results therefore describe the Binder as it would behave once the defect is fixed.
+**Provenance.** `#nofocus` is a capture-phase `focusin` swallow on the tree, so the focus redirect from the defect below does not run. The ghost and drop-line results therefore describe the Binder as it would behave once that defect is fixed.
 
-**Ghost: undimmed in two live captures (harness Binder).** Second attempt, round with a control: the harness page carries two static reference rows, one plain `.brow` and one `.brow.dragging`. Two drags (Alpha, Charlie) were captured mid-drag, between `dragstart` and `dragend` in the log. Darkest text pixel (grey average, `118-png-darkest.py.txt`):
+**Ghost: undimmed in two live captures (harness Binder), one of them measured.** Second attempt, with a control: the harness page carries two static reference rows, one plain `.brow` and one `.brow.dragging`. Two drags (Alpha, Charlie) were captured mid-drag: each capture's on-page log shows that drag's `dragstart` and `+dragging opacity=0.5` with no `dragend` after it. Darkest text pixel (grey average) inside boxes placed on each row's text from a per-row profile, from `118-png-darkest-live.py.txt` (boxes listed in the script):
 
-| Capture | Normal ref | Dimmed ref (0.5) | Source row (dragging) | Ghost | Untouched row |
+| Capture | Normal ref | Dimmed ref (0.5) | Source row (dragging) | Ghost | Untouched row (Bravo) |
 | --- | --- | --- | --- | --- | --- |
-| `118-ghost-live-1.png` | 31 | 142 | 136 | 27 | 30 |
-| `118-ghost-live-2.png` | 31 | 142 | 136 | 27 | 30 |
+| `118-ghost-live-1.png` (Alpha) | 31 | 142 | 135 | 26 | 30 |
+| `118-ghost-live-2.png` (Charlie) | 31 | 142 | 135 | not measured | 30 |
 
-The source row reads as dimmed (136 against 142) in the same frame where the ghost reads as solid (27 against 31), so the capture is live and the ghost is not dimmed. A third run captured only the drop and is not counted. The earlier single capture (first attempt) taken after a drop agrees (31).
+In capture 1 the source row reads as dimmed (135 against 142) in the same frame where the ghost reads as solid (26 against 31), so the ghost is not dimmed. In capture 2 the ghost sits on the log's black text, so a darkest-pixel number would measure the log; read by eye, its "Charlie" label is as dark as the plain rows while the source row is grey. A third run captured only the drop and is not counted. The first attempt's single capture, taken after a drop with `118-png-darkest.py.txt`, agrees (31).
 
 **Drop line on dragleave: not confirmed for the null-relatedTarget case.** In the two runs logged (R and L), every `dragleave` during the drag had a non-null `relatedTarget`, and the line only moved between rows (`-dropline` then `+dropline` within 1 ms). A null `relatedTarget` appeared only as the last event of a drag, at the pointer's final position (just after `dragend` in R, just before it at the window's left edge in L). In R, leaving to the right pane cleared the line at once. In L the line stayed until `dragend`, because the null leave landed inside the tree box and the `inside` guard keeps the line then. I could not hold a drag alive past a null leave, so a null leave mid-drag with the pointer still over the Binder was not seen, and the flicker question stays open. A surfaced ticket ("Re-run the Binder drag ghost and null-leave check once drags start on WebKit", blocked by the drag-start fix) carries it; the human check below covers it by hand meanwhile.
 
@@ -53,9 +53,4 @@ The source row reads as dimmed (136 against 142) in the same frame where the gho
 
 **Human check on a built app (Linux, macOS, Windows).** Drag a Binder row onto another: the ghost looks solid, the source row dims, the line follows the pointer without blinking. Drag out of the window and back. Expect the line to clear on leaving the Binder.
 
-## Handoff
-
-Branch `t3/binder-drag-ghost-dragleave-check`. Attempt 2 (opus), audit rounds used in attempt 2: 0 of 5.
-Done: master's three asks are written into the Answer (Done-when split, `#nofocus` scope line at the top, two new live ghost captures with a dimmed control, in assets). Harness removed from the source tree; server stopped.
-Left, in order: 1) re-read the Answer once; the older "Provenance" paragraph now partly repeats the scope line, so trim it; 2) council single-mode, rounds 1-5; 3) write `assets/118-check-the-binder-drag-ghost-and-dragleave-on-the-tauri-webview-report.md`; 4) Timing close; 5) a new commit `plan: ...` with no wip and no co-author line, then push; 6) delete this section in that commit; return DONE with the Surfaced list from attempt 1.
-Read first: this ticket file only.
+Timing: wall 26m, active 26m, user 0s, wait 19s, blocked 0s | implement 19m, audit 2m (2 rounds), fix 3m | tools 88 (17 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $1.70 sonnet-5-5 + $2.80 opus-5-5 + $0.05 haiku-5-5
