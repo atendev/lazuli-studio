@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["117-announce-and-document-the-binder-alt-arrow-move-report.md"]
+claimed_by: wfm-alpha-build-master-1797504995
+claimed_at: 2026-12-17T13:50:00Z
 ---
 
 ## Question
