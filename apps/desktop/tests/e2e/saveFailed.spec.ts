@@ -153,7 +153,7 @@ test("when the snapshot fails too, the dialog drops Close anyway and the window 
   await expect(box).toContainText("The lantern swung. Mine.");
 });
 
-test("the dialog fits 312px, shows the raw reason under Details and Escape keeps editing", async ({
+test("the dialog fits a 340px window, shows the raw reason under Details and Escape keeps editing", async ({
   page,
 }) => {
   await mockCore(page);
