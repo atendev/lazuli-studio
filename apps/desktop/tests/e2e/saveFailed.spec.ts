@@ -52,7 +52,7 @@ async function mockCore(page: Page, snapshotWorks = true) {
             case "document_open":
               return { text: "The lantern swung.", hash: "h0" };
             case "document_save":
-              throw { kind: "Io" };
+              throw { kind: "Io", message: "Read-only file system (os error 30)" };
             case "document_close":
               return null;
             case "snapshot_write":
@@ -150,5 +150,24 @@ test("when the snapshot fails too, the dialog drops Close anyway and the window 
   await expect(page.getByRole("button", { name: "Close anyway" })).toHaveCount(0);
   await expect(page.getByRole("alert")).toBeVisible();
   expect(await calls(page, "project_close")).toHaveLength(0);
+  await expect(box).toContainText("The lantern swung. Mine.");
+});
+
+test("the dialog fits a 340px window, shows the raw reason under Details and Escape keeps editing", async ({
+  page,
+}) => {
+  await mockCore(page);
+  await page.setViewportSize({ width: 340, height: 600 });
+  const { box, dialog } = await failing(page);
+  await expect(dialog.getByText("Details", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Read-only file system (os error 30)")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Copy details" })).toBeVisible();
+  const frame = await dialog.boundingBox();
+  for (const name of ["Keep editing", "Retry", "Save a copy…"]) {
+    const b = await dialog.getByRole("button", { name }).boundingBox();
+    expect(b && frame && b.x >= frame.x && b.x + b.width <= frame.x + frame.width).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(box).toContainText("The lantern swung. Mine.");
 });

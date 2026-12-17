@@ -16,7 +16,7 @@ import type { FailureApi } from "./saveFailure";
 
 const MOD = /Mac/i.test(navigator.platform) ? "Meta" : "Control";
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
-const DISK_FULL = { kind: "Io" };
+const DISK_FULL = { kind: "Io", message: "No space left on device (os error 28)" };
 
 type MockApi = { [K in keyof DocumentApi]: Mock<DocumentApi[K]> };
 type MockFailure = { [K in keyof FailureApi]: Mock<FailureApi[K]> };
@@ -137,7 +137,8 @@ test("Save a copy… writes the text to the chosen path and keeps the dialog", a
   const { api, failure, controller } = setup();
   await failing(api, controller);
   await button("Save a copy…").click();
-  await expect.element(page.getByText("A copy is saved at /home/me/Chapter 3.md.")).toBeVisible();
+  await expect.element(page.getByText("/home/me/Chapter 3.md")).toBeVisible();
+  await expect.element(page.getByText(/A copy is saved at/)).toBeVisible();
   expect(failure.chooseSavePath).toHaveBeenCalledWith("Chapter 3.md");
   expect(failure.saveCopy).toHaveBeenCalledWith("alpha!", "/home/me/Chapter 3.md");
   expect(page.getByRole("dialog").elements().length).toBe(1);
@@ -205,4 +206,39 @@ test("a close that got no answer opens the dialog with Close anyway", async () =
   controller.failure.closeStopped(true);
   await expect.element(dialog()).toBeVisible();
   await expect.element(button("Close anyway")).toBeVisible();
+});
+
+test("the raw reason sits under Details and Copy details copies it", async () => {
+  const { api, controller } = setup();
+  await failing(api, controller);
+  const writeText = vi.fn(async () => {});
+  vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
+  await expect.element(page.getByText("Details", { exact: true })).toBeVisible();
+  await button("Copy details").click();
+  expect(writeText).toHaveBeenCalledWith("No space left on device (os error 28)");
+});
+
+test("Escape and Keep editing work while a Retry is running, and focus stays in the dialog", async () => {
+  const { api, controller } = setup();
+  await failing(api, controller);
+  api.save.mockImplementation(() => new Promise(() => {}));
+  await button("Retry").click();
+  await expect.element(button("Retry")).toBeDisabled();
+  await expect.element(button("Keep editing")).toBeEnabled();
+  expect(dialog().element().contains(document.activeElement)).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog()).not.toBeInTheDocument();
+});
+
+test("a stopped close keeps every button inside the dialog", async () => {
+  const { api, controller } = setup();
+  await failing(api, controller);
+  controller.failure.closeStopped(false);
+  await expect.element(button("Close anyway")).toBeVisible();
+  const box = dialog().element().getBoundingClientRect();
+  for (const name of ["Close anyway", "Keep editing", "Retry", "Save a copy…"]) {
+    const r = button(name).element().getBoundingClientRect();
+    expect(r.left).toBeGreaterThanOrEqual(box.left);
+    expect(r.right).toBeLessThanOrEqual(box.right);
+  }
 });
