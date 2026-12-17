@@ -2,10 +2,9 @@
 
 mod common;
 
-use common::ProjectActions;
+use common::{make_project, state_json, ProjectActions};
 use lazuli_core::app_state::Theme;
 use lazuli_core::binder::DirTrash;
-use lazuli_core::project::Registry;
 use lazuli_core::{CoreError, Event};
 use lazuli_desktop_lib::dto::{
     CoreErrorDto, ItemKindDto, OpenResultDto, ParentDto, RestorePatchDto, SectionDto, ThemeDto,
@@ -150,18 +149,6 @@ fn shell_with_positions(data: &Path, trash: &Path, positions: bool) -> (Arc<Fake
     .with_window_positions(positions);
     let _ = fake.board.set(shell.flush_board());
     (fake, shell)
-}
-
-/// Makes a Project folder with the core, then lets it go so the shell can open it.
-fn make_project(parent: &Path, name: &str) -> PathBuf {
-    let project = Registry::default().create(parent, name).unwrap();
-    let root = project.root().to_path_buf();
-    project.close();
-    root
-}
-
-fn state_json(data: &Path) -> serde_json::Value {
-    serde_json::from_slice(&std::fs::read(data.join("state.json")).unwrap()).unwrap()
 }
 
 fn open_list(data: &Path) -> Vec<String> {
