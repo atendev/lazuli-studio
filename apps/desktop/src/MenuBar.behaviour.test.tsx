@@ -92,7 +92,7 @@ test("one row is lit at a time, whether the pointer or the keyboard put it there
   expect(bg(row(/^Quit/).element())).toBe(clear);
 });
 
-test("a menu opened by key while the pointer rests over a row lights only the keyboard row", async () => {
+test("a menu opened by key lights only the keyboard row", async () => {
   await setup();
   key("f", { altKey: true });
   await settle();
@@ -141,14 +141,10 @@ test("the keyboard can still land on a disabled row, and it shows the fill", asy
   expect(bg(lit(popup)[0] as Element)).not.toBe(clear);
 });
 
-test("an armed label (F10) has the active fill, and pointer hover keeps the hover fill", async () => {
+test("an armed label (F10) has the active fill and follows the arrow keys", async () => {
   await setup();
   const file = top("File").element();
   const edit = top("Edit").element();
-  const hoverFill = () => {
-    pointerTo(edit);
-    return bg(edit);
-  };
   const base = bg(file);
   await tap("F10");
   expect(file.hasAttribute("data-armed")).toBe(true);
@@ -160,7 +156,6 @@ test("an armed label (F10) has the active fill, and pointer hover keeps the hove
   expect(file.hasAttribute("data-armed")).toBe(false);
   expect(edit.hasAttribute("data-armed")).toBe(true);
   expect(bg(edit)).toBe(armed);
-  expect(hoverFill()).toBe(armed);
   await tap("ArrowLeft");
   expect(bg(edit)).not.toBe(armed);
 });

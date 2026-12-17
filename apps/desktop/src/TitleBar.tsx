@@ -92,7 +92,7 @@ export function WindowFrame({ title, controls, children }: Props) {
         }}
       >
         <div className="tb-menus" data-tauri-drag-region>
-          {all ? <MenuBar /> : null}
+          {all ? <MenuBar project={title} /> : null}
         </div>
         <div className="tb-name" title={title} data-tauri-drag-region>
           {title}

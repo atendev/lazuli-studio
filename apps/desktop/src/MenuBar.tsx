@@ -21,7 +21,7 @@ function Mnemonic({ label, show }: { label: string; show: boolean }) {
  * The File, Edit, View and Help menus in the title bar (Linux and Windows). The table comes from
  * the shell, so the page and the macOS menu share one source. Items run through `menu_invoke`.
  */
-export function MenuBar() {
+export function MenuBar({ project }: { project: string }) {
   const [table, setTable] = useState<MenuDto[]>([]);
   const [state, setState] = useState<MenuStateDto | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -56,15 +56,19 @@ export function MenuBar() {
 
   // The popup is first painted with the real state, so no row flips from disabled to enabled.
   useEffect(() => {
-    refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
+  // The window title follows the open project, so a change of it means the state may have changed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `project` is the trigger, not a value read.
+  useEffect(refresh, [project, refresh]);
 
   const remember = useCallback(() => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !root.current?.contains(active)) returnTo.current = active;
   }, []);
+
+  const pointer = useMenuPointer({ live, root, setNav });
 
   const close = useCallback((restore: boolean) => {
     const was = live.current.nav;
@@ -80,9 +84,11 @@ export function MenuBar() {
   const run = useCallback(
     (id: string) => {
       close(true);
-      refresh();
       // Focus is back in the editor or field first, so Cut, Copy and Paste reach it.
-      void commands.menuInvoke(id).catch(() => {});
+      void commands
+        .menuInvoke(id)
+        .catch(() => {})
+        .then(refresh);
     },
     [close, refresh],
   );
@@ -119,9 +125,7 @@ export function MenuBar() {
   useEffect(() => {
     if (!focusKey) return;
     root.current?.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
-  }, [focusKey]);
-
-  const pointer = useMenuPointer({ live, root, setNav });
+  }, [focusKey, loaded]);
 
   useMenuShortcuts({
     live,
