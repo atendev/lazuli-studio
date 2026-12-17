@@ -79,7 +79,15 @@ Keyboard use of the in-app menus:
 - The menus have the ARIA roles `menubar`, `menu` and `menuitem`, with `menuitemradio` for Theme, and `aria-expanded` on anything that opens.
 - In focus mode the menus are hidden, and Alt and F10 do nothing. The shortcuts in the table still work.
 
-Move to Trash has no shortcut because Delete and Backspace belong to the editor.
+Move to Trash has no menu shortcut because Delete and Backspace belong to the editor.
+
+Keys on a focused Binder row (they never reach the editor and match no accelerator above):
+
+| Key | On | Does |
+|---|---|---|
+| Delete | Manuscript or Research row | Moves the Item to the Trash |
+| Backspace | Top-level Trash row | Puts it back where it came from. Nothing happens on a row inside a trashed Folder. |
+| Delete | Any Trash row | Opens the Empty Trash dialog, which names the Project and the count, with focus on Cancel. The core has no remove-one command, so this empties the whole Trash. |
 
 The core architecture ticket picked auto-save (`docs/core-architecture.md`). File also has **Save** (Ctrl+S), which saves at once. The close with unsaved changes prompt stays later. The file changed outside Lazuli dialog is v0.1.0.
 
