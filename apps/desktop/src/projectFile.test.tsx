@@ -70,7 +70,7 @@ test("project_file_invalid with a newer format shows the changed-file notice", a
   await vi.waitFor(() => expect(fake.listenerCount("project-file-invalid")).toBe(1));
   await fake.emit("project-file-invalid", { error: { kind: "FormatTooNew" } });
   await expect
-    .element(page.getByRole("dialog", { name: "project.json was saved by a newer Lazuli" }))
+    .element(page.getByRole("dialog", { name: "This project’s settings are from a newer Lazuli" }))
     .toBeVisible();
   await page.getByRole("button", { name: "OK" }).click();
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ test("project_file_invalid with a damaged file says it can't be read", async () 
   await vi.waitFor(() => expect(fake.listenerCount("project-file-invalid")).toBe(1));
   await fake.emit("project-file-invalid", { error: { kind: "Damaged" } });
   await expect
-    .element(page.getByRole("dialog", { name: "project.json can’t be read" }))
+    .element(page.getByRole("dialog", { name: "This project’s settings file changed" }))
     .toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();

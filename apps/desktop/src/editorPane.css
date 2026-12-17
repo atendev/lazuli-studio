@@ -8,6 +8,8 @@
   padding: var(--lz-space-6);
   text-align: center;
   color: var(--lz-text-tertiary);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .empty-title {
   margin: var(--lz-space-2) 0 0;

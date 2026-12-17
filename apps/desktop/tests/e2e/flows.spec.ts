@@ -129,14 +129,14 @@ test("Empty Trash asks in the in-app dialog and the Trash empties", async ({ pag
   await trash.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
   const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
-  await expect(dialog).toContainText("1 item in the Trash of “My Novel”");
+  await expect(dialog).toContainText("Move 1 item from “My Novel” to your system trash");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect((await calls(page, "trash_empty")).length).toBe(0);
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toBeVisible();
   await trash.click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await dialog.getByRole("button", { name: "Empty Trash" }).click();
+  await dialog.getByRole("button", { name: "Move 1 item to system trash" }).click();
   await expect.poll(async () => (await calls(page, "trash_empty")).length).toBe(1);
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toHaveCount(0);
   await expect(page.getByRole("treeitem", { name: "Chapter 1", exact: true })).toBeVisible();

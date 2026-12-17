@@ -190,7 +190,7 @@ test("the core's binder-changed after document-missing keeps the missing pane an
   });
   await expect(page.getByRole("treeitem", { name: "Chapter 3", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Recreate file" })).toBeVisible();
-  await expect(page.getByText("Chapter 3.md is missing")).toBeVisible();
+  await expect(page.getByText("“Chapter 3.md” is missing")).toBeVisible();
   expect(await calls(page, "document_close")).toHaveLength(0);
 
   await page.getByRole("button", { name: "Recreate file" }).click();
