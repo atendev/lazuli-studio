@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["116-undo-or-confirm-for-a-binder-trash-drop-report.md"]
+claimed_by: wfm-alpha-build-master-1797499007
+claimed_at: 2026-12-17T09:50Z
 ---
 
 ## Question
