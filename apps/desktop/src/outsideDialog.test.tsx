@@ -73,6 +73,10 @@ test("a Conflict result opens the dialog once, pauses auto-save and shows Change
   await expect.element(page.getByRole("status")).toHaveTextContent("Changed outside Lazuli");
   await expect.element(page.getByRole("button", { name: "Keep mine" })).toHaveFocus();
 
+  await expect.element(page.getByText(/Another program changed “Chapter 3”/)).toBeVisible();
+  await expect
+    .element(page.getByText("Choose one to keep writing.", { exact: false }))
+    .toBeVisible();
   // Escape closes nothing, and more typing sends no save.
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("dialog")).toBeVisible();
@@ -112,11 +116,11 @@ test("Keep mine moves the base to the saved text and resumes auto-save", async (
   await vi.waitFor(() => expect(api.save).toHaveBeenLastCalledWith("a", "h-kept", "alpha!?"));
 });
 
-test("Use the outside version replaces the text out of undo history", async () => {
+test("Keep the other version replaces the text out of undo history", async () => {
   const { api, controller } = setup();
   await conflicted(api, controller);
   api.resolve.mockResolvedValueOnce({ result: "Resolved", text: "alpha outside", hash: "h-d1" });
-  await page.getByRole("button", { name: "Use the outside version" }).click();
+  await page.getByRole("button", { name: "Keep the other version" }).click();
   await vi.waitFor(() => expect(controller.text()).toBe("alpha outside"));
   expect(api.resolve).toHaveBeenCalledWith("a", "h-d1", "alpha!", "UseDisk");
   expect(controller.getSnapshot().conflict).toBe(false);
@@ -144,7 +148,7 @@ test("a failed resolve keeps the dialog and says so", async () => {
   await page.getByRole("button", { name: "Keep mine" }).click();
   await expect
     .element(page.getByRole("alert"))
-    .toHaveTextContent("Lazuli couldn’t finish that (Io). Nothing was changed.");
+    .toHaveTextContent("Lazuli couldn’t finish that. Nothing was changed.");
   await expect.element(page.getByRole("dialog")).toBeVisible();
   expect(controller.getSnapshot().conflict).toBe(true);
 });

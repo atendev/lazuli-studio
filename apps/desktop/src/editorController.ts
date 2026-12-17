@@ -511,7 +511,7 @@ export class EditorController {
     if (this.current?.id !== id) return false;
     this.failed = true;
     this.error = error;
-    this.failure.failed();
+    this.failure.failed(error);
     if (!this.retry) {
       this.retry = setTimeout(() => {
         this.retry = null;
