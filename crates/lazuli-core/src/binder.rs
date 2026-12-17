@@ -17,7 +17,7 @@ pub use trash::{DirTrash, SystemTrash, Trasher};
 pub use tree::{Binder, ItemKind, Loc, MissingItem, Node, Origin, Parent, Section};
 
 use self::tree::Dest;
-use crate::index::{hash_bytes, Index};
+use crate::index::hash_bytes;
 use crate::names::{strip_document_ext, DOCUMENT_EXT};
 use crate::project::{Project, BINDER_FILE};
 use crate::{atomic, names, CoreError};
@@ -106,7 +106,6 @@ impl Project {
             })?;
         }
 
-        let before = self.snapshot();
         let node = Node {
             id: self.new_id(),
             name: file_name,
@@ -114,18 +113,19 @@ impl Project {
             origin: None,
             extra: Map::new(),
         };
-        if is_doc {
-            self.index.set(&node.id, hash_bytes(b""));
-        }
-        self.binder
-            .insert(dest.section, dest.parent_id(), index, node.clone());
-        self.commit(before, || {
+        let mut candidate = self.binder.clone();
+        candidate.insert(dest.section, dest.parent_id(), index, node.clone());
+        self.commit(candidate, || {
             let _ = if is_doc {
                 fs::remove_file(&path)
             } else {
                 fs::remove_dir(&path)
             };
         })?;
+        if is_doc {
+            self.index.set(&node.id, hash_bytes(b""));
+        }
+        self.write_index();
         Ok(node)
     }
 
@@ -383,16 +383,18 @@ impl Project {
         self.settle_rewrite(journal, result)
     }
 
-    /// Changes the tree and writes `binder.json`; on a failed write `undo` runs and the tree and index
-    /// go back.
+    /// Builds the changed tree as a candidate and writes `binder.json`; on a failed write `undo` runs and the
+    /// tree stays as it was.
     fn mutate_and_commit(
         &mut self,
         mutate: impl FnOnce(&mut Binder),
         undo: impl FnOnce(),
     ) -> Result<(), CoreError> {
-        let before = self.snapshot();
-        mutate(&mut self.binder);
-        self.commit(before, undo)
+        let mut candidate = self.binder.clone();
+        mutate(&mut candidate);
+        self.commit(candidate, undo)?;
+        self.write_index();
+        Ok(())
     }
 
     /// Ends a change that may have a journal: finish the link rewrites after a success, or drop the
@@ -414,30 +416,24 @@ impl Project {
         }
     }
 
-    fn snapshot(&self) -> (Binder, Index) {
-        (self.binder.clone(), self.index.clone())
-    }
-
-    /// Writes `binder.json`, then the index. If `binder.json` cannot be written, `undo` reverses the
-    /// disk change and the tree and index go back to `before`. The index is a cache, so failing to
-    /// write it is not an error.
-    fn commit(&mut self, before: (Binder, Index), undo: impl FnOnce()) -> Result<(), CoreError> {
-        match self.write_binder() {
-            Ok(()) => {
-                self.write_index();
-                Ok(())
-            }
-            Err(err) => {
-                (self.binder, self.index) = before;
-                undo();
-                Err(err)
-            }
+    /// Writes `candidate` as `binder.json` and makes it the tree. If the write fails, `undo` reverses the
+    /// disk change and the tree stays as it was.
+    fn commit(&mut self, candidate: Binder, undo: impl FnOnce()) -> Result<(), CoreError> {
+        if let Err(err) = self.write_binder_of(&candidate) {
+            undo();
+            return Err(err);
         }
+        self.binder = candidate;
+        Ok(())
     }
 
     pub(crate) fn write_binder(&self) -> Result<(), CoreError> {
+        self.write_binder_of(&self.binder)
+    }
+
+    pub(crate) fn write_binder_of(&self, binder: &Binder) -> Result<(), CoreError> {
         self.bump_rev();
-        let mut text = serde_json::to_string_pretty(&self.binder).map_err(|e| CoreError::Io {
+        let mut text = serde_json::to_string_pretty(binder).map_err(|e| CoreError::Io {
             message: e.to_string(),
         })?;
         text.push('\n');
