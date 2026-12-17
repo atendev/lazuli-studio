@@ -71,6 +71,7 @@ export function ProjectWindow({
   const [tracker] = useState(() => new ViewportTracker());
   const [links] = useState(() => createProjectLinks(view.path));
   const [linkNote, setLinkNote] = useState<string | null>(null);
+  const [noteLeaving, setNoteLeaving] = useState(false);
   const [controller] = useState(
     () =>
       new EditorController(
@@ -181,9 +182,14 @@ export function ProjectWindow({
     links.notify = setLinkNote;
   }, [links, requestSelect]);
   useEffect(() => {
+    setNoteLeaving(false);
     if (linkNote === null) return;
+    const leave = setTimeout(() => setNoteLeaving(true), 3760);
     const timer = setTimeout(() => setLinkNote(null), 4000);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(leave);
+      clearTimeout(timer);
+    };
   }, [linkNote]);
 
   useEffect(() => {
@@ -421,6 +427,7 @@ export function ProjectWindow({
         editing={isEditing}
         editor={editor}
         linkNote={linkNote}
+        noteLeaving={noteLeaving}
       />
     </div>
   );

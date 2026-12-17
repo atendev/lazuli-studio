@@ -2,10 +2,15 @@
   position: fixed;
   inset: 0;
   z-index: var(--lz-z-modal);
-  background: rgba(10, 12, 16, 0.42);
+  background: var(--lz-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 1;
+  transition: opacity var(--lz-duration-fast) var(--lz-ease-out);
+  @starting-style {
+    opacity: 0;
+  }
 }
 .dialog {
   background: var(--lz-bg-raised);
@@ -21,6 +26,16 @@
   flex-direction: column;
   overflow: auto;
   overflow-wrap: anywhere;
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition:
+    opacity var(--lz-duration-base) var(--lz-ease-out),
+    transform var(--lz-duration-base) var(--lz-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(var(--lz-scale-enter));
+  }
 }
 .dialog > * {
   flex: none;
