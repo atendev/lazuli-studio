@@ -36,7 +36,7 @@ This covers Linux, and Windows later. On macOS the OS title bar, the traffic lig
 - **File**: New Project, Open Project, Open Recent, New Document, New Folder, Save, Close Window, Quit.
 - **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Rename, Move to Trash, Empty Trash.
 - **View**: Focus mode, Hide Binder, Theme (System, Light, Dark), Zoom in, Zoom out, Actual size.
-- **Help**: Keyboard Shortcuts, About Lazuli. Keyboard Shortcuts opens a small window listing the formatting shortcuts (`docs/formatting-shortcuts.md`), built from the keys the editor binds.
+- **Help**: Keyboard Shortcuts, About Lazuli. Keyboard Shortcuts opens a small window listing the formatting shortcuts and the Binder's Alt+Arrow move (`docs/formatting-shortcuts.md`), built from the keys the editor and the Binder bind.
 
 The menu bar in order, with each item's shortcut and who handles it (`CmdOrCtrl` is Cmd on macOS and Ctrl elsewhere). `menu: x` sends `menu { action: x }` to the focused window for the UI to handle; `rust` is handled by the desktop shell; `native` is the clipboard item, which acts on the editor or field that had focus before the menu opened (the OS menu item on macOS). On Linux and Windows the page draws the menu bar and runs these items through the `menu_invoke` command, and runs the shortcuts itself; macOS keeps the native menu built from the same table. Items marked "project" are disabled while the focused window shows the start screen. A test checks the menu against this table.
 
