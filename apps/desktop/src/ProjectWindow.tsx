@@ -327,18 +327,20 @@ export function ProjectWindow({
             aria-label="Binder"
             style={{ ["--binder-w" as string]: `${width}px` }}
           >
-            <Binder
-              tree={tree}
-              selectedId={selectedId}
-              onSelect={(id) => void requestSelect(id)}
-              expanded={expanded}
-              onExpanded={(next) => {
-                setExpanded(next);
-                saveState({ expanded: [...next] });
-              }}
-              api={api}
-              handle={binderRef}
-            />
+            <div className="binder-scroll">
+              <Binder
+                tree={tree}
+                selectedId={selectedId}
+                onSelect={(id) => void requestSelect(id)}
+                expanded={expanded}
+                onExpanded={(next) => {
+                  setExpanded(next);
+                  saveState({ expanded: [...next] });
+                }}
+                api={api}
+                handle={binderRef}
+              />
+            </div>
             <BinderGrip
               width={width}
               onResize={setWidth}
