@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { registerDialog } from "./dialogOpen";
+import "./dialogs.css";
 
 type ModalProps = {
   title: string;

@@ -2,8 +2,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, test } from "vitest";
 import { livePreview } from "./livePreview";
+import { chapter } from "./test-support/wordCount";
 import { countWords } from "./wordCount";
-import { chapter } from "./wordCountTesting";
 
 /** Every Markdown file in `fixtures/word-count/` as `{ file name: text }`. */
 const files = import.meta.glob("../../../fixtures/word-count/*.md", {

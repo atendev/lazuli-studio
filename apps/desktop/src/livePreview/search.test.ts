@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { parseText } from "../test-support/livePreview";
 import { planDecorations } from "./plan";
-import { parseText } from "./testing";
 
 function planWithSelection(text: string, anchor: number, head: number): string[] {
   const { state } = parseText(text);

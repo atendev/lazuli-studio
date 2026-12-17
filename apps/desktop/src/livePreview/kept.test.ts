@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { parseText, planOf } from "../test-support/livePreview";
 import { KEPT_HINT, keptHintAt } from "./decorations";
-import { parseText, planOf } from "./testing";
 
 const OFF = (text: string): string[] => planOf(`${text}\n\nend`);
 

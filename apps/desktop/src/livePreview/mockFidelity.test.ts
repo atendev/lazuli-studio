@@ -3,9 +3,9 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, expect, test } from "vitest";
 import "../../../../design-system/tokens.css";
 import mockHtml from "../../../../.plan/maps/alpha-planning/assets/014-live-preview-mock.html?raw";
+import { linksOf } from "../test-support/livePreview";
 import { livePreview } from "./index";
 import { projectLinks } from "./projectLinks";
-import { linksOf } from "./testing";
 
 /**
  * The approved live preview mock (ticket 014) is the reference. The test loads it in an iframe and reads the

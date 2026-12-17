@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import scope from "../../../docs/v010-scope.md?raw";
 import type { MenuDto } from "./bindings";
-import { FAKE_MENU } from "./fakeBindings";
 import { MENU_ACTION_OWNER } from "./menuActions";
 import {
   displayAccelerator,
@@ -14,6 +13,7 @@ import {
   navReduce,
   parseAccelerator,
 } from "./menuModel";
+import { FAKE_MENU } from "./test-support/fakeBindings";
 
 const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({
   key: k,

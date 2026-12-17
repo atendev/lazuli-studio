@@ -1,10 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import * as fake from "./fakeBindings";
+import "../../../design-system/tokens.css";
+import "./styles.css";
+import * as fake from "./test-support/fakeBindings";
 
 vi.mock("./bindings", async () => {
-  const m = await import("./fakeBindings");
+  const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
@@ -18,6 +20,7 @@ import { App } from "./App";
 const WORD = "日本語";
 
 function openProject() {
+  fake.commands.documentOpen.mockResolvedValue({ text: "", hash: "h0" });
   fake.commands.windowProject.mockResolvedValue({
     ...fake.aProject(),
     tree: {
@@ -86,6 +89,7 @@ test("the Binder rename field shows a reopened word once", async () => {
 test.each(["Find", "Replace with"])("the %s field shows a reopened word once", async (name) => {
   fake.resetFakes();
   openProject();
+  await page.viewport(900, 600);
   render(<App />);
   await page.getByRole("treeitem", { name: "A" }).click();
   await expect.poll(() => document.querySelector(".cm-content")).not.toBeNull();

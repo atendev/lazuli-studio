@@ -1,4 +1,5 @@
 import logoUrl from "../../../design-system/logo/lazuli-logo.svg";
+import "./startScreen.css";
 
 /** The last folder of a path, and the folder that holds it. */
 export function splitPath(path: string): { name: string; parent: string } {
