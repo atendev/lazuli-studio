@@ -60,7 +60,6 @@ export function MenuBar({ project }: { project: string }) {
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
   // The window title follows the open project, so a change of it means the state may have changed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `project` is the trigger, not a value read.
   useEffect(refresh, [project, refresh]);
 
   const remember = useCallback(() => {

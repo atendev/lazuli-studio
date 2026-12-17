@@ -863,6 +863,17 @@ test("the keyboard row has an inset ring and the selected fill follows tree focu
   expect(bg("A")).not.toBe(focused);
 });
 
+test("a pointer press on a row leaves the focus on the tree so a drag can start", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  const el = row("A").element();
+  expect(el.hasAttribute("tabindex")).toBe(false);
+  await row("A").click();
+  expect(document.activeElement).toBe(treeBox().element());
+  expect(el.getAttribute("draggable")).toBe("true");
+  await expect.element(treeBox()).toHaveAttribute("aria-activedescendant", el.id);
+});
+
 test("a section header takes no hover fill", async () => {
   const api = fakeApi();
   await render(<Harness tree={tree([doc("a", "A")])} api={api} />);

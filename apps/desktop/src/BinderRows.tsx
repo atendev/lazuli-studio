@@ -36,8 +36,8 @@ export function SectionRow({
   onDrop,
 }: SectionRowProps) {
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: focus stays on the tree (aria-activedescendant), so a press never moves it and a drag can start
     <div
-      tabIndex={-1}
       className={`brow sec${dropping ? " drop" : ""}`}
       role="treeitem"
       aria-label={section.title}
@@ -184,8 +184,8 @@ export function TreeRow(p: TreeRowProps) {
   return (
     <div className="trow">
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the tree element handles every key */}
+      {/* biome-ignore lint/a11y/useFocusableInteractive: focus stays on the tree (aria-activedescendant), so a press never moves it and a drag can start */}
       <div
-        tabIndex={-1}
         id={rowDomId(row.node.id)}
         className={cls.filter(Boolean).join(" ")}
         role="treeitem"
