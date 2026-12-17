@@ -151,6 +151,10 @@ type TreeRowProps = {
   dropInto: boolean;
   /** A drag would drop just before this row. */
   dropBefore: boolean;
+  /** A drag would drop just after this row. */
+  dropAfter: boolean;
+  /** This row is the one being dragged. */
+  dragging: boolean;
   editing: boolean;
   draft: string;
   problem: string | null;
@@ -158,7 +162,7 @@ type TreeRowProps = {
   onStartRename: () => void;
   onContextMenu: (e: MouseEvent) => void;
   onToggle: () => void;
-  onDragStart: () => void;
+  onDragStart: (e: DragEvent) => void;
   onDragOver: (e: DragEvent) => void;
   onDragEnd: () => void;
   onDrop: () => void;
@@ -170,7 +174,13 @@ type TreeRowProps = {
 /** One Item row of the tree, with its rename field, its rename problem and its drop line. */
 export function TreeRow(p: TreeRowProps) {
   const { row } = p;
-  const cls = ["brow", p.selected && "sel", p.dropInto && "drop", row.section === "trash" && "dim"];
+  const cls = [
+    "brow",
+    p.selected && "sel",
+    p.dropInto && "drop",
+    p.dragging && "dragging",
+    row.section === "trash" && "dim",
+  ];
   return (
     <div className="trow">
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the tree element handles every key */}
@@ -229,8 +239,11 @@ export function TreeRow(p: TreeRowProps) {
           {p.problem}
         </div>
       ) : null}
-      {p.dropBefore ? (
-        <div className="dropline" style={{ marginLeft: 36 + indentOf(row.depth) }} />
+      {p.dropBefore || p.dropAfter ? (
+        <div
+          className={`dropline ${p.dropBefore ? "before" : "after"}`}
+          style={{ left: 36 + indentOf(row.depth) }}
+        />
       ) : null}
     </div>
   );
