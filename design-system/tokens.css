@@ -319,6 +319,26 @@
 }
 
 /*
+ * Scrollbars (proposal 078 group 10, moved by ticket 084).
+ */
+:root {
+  --lz-scrollbar-size: 10px;
+  --lz-scrollbar-thumb-inset: 2px;
+  --lz-scrollbar-thumb: #80868f;
+  --lz-scrollbar-thumb-hover: var(--lz-text-tertiary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lz-scrollbar-thumb: var(--lz-border-strong);
+  }
+}
+
+:root[data-theme="dark"] {
+  --lz-scrollbar-thumb: var(--lz-border-strong);
+}
+
+/*
  * Proposal 078: design-system changes from the 075 UI audit, and the bundled fonts.
  * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
  * .plan/maps/alpha-build/assets/078-preview.html shows it. On approval, the app tickets move these
@@ -335,27 +355,20 @@
   --lz-focus-reveal-delay: 120ms;
   --lz-focus-hide-delay: 600ms;
 
-  --lz-scrollbar-size: 10px;
-  --lz-scrollbar-thumb-inset: 2px;
-
   --lz-duration-hint: var(--lz-duration-slow);
   --lz-scale-enter: 0.96;
 
   --lz-scrim: rgba(10, 12, 16, 0.42);
-  --lz-scrollbar-thumb: #80868f;
-  --lz-scrollbar-thumb-hover: var(--lz-text-tertiary);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) [data-proposal="078"] {
     --lz-scrim: rgba(0, 0, 0, 0.55);
-    --lz-scrollbar-thumb: var(--lz-border-strong);
   }
 }
 
 :root[data-theme="dark"] [data-proposal="078"] {
   --lz-scrim: rgba(0, 0, 0, 0.55);
-  --lz-scrollbar-thumb: var(--lz-border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -161,11 +161,38 @@ async function withTrash(n: number) {
   await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBeGreaterThan(0));
 }
 
-test("the Empty Trash menu action opens no dialog when the Trash is empty", async () => {
+test("the Empty Trash menu action opens no dialog and says so when the Trash is empty", async () => {
   await withTrash(0);
   await fake.emit("menu-chosen", { action: "empty_trash" });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await expect.element(page.getByText("The Trash is already empty.")).toBeVisible();
+  expect(document.querySelector('.toast-layer[aria-live="polite"]')).not.toBeNull();
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+test("the notice sits at the bottom right and goes away after five seconds", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await withTrash(0);
+    await fake.emit("menu-chosen", { action: "empty_trash" });
+    const notice = page.getByText("The Trash is already empty.");
+    await expect.element(notice).toBeVisible();
+    const box = (notice.element() as HTMLElement).closest(".toast")?.getBoundingClientRect();
+    expect(box?.width).toBe(320);
+    expect(box?.right).toBeLessThanOrEqual(window.innerWidth);
+    expect(box?.bottom).toBeLessThanOrEqual(window.innerHeight);
+    await vi.advanceTimersByTimeAsync(5001);
+    await expect.element(notice).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a second notice replaces the first and restarts the timer", async () => {
+  await withTrash(0);
+  await fake.emit("menu-chosen", { action: "empty_trash" });
+  await expect.element(page.getByText("The Trash is already empty.")).toBeVisible();
+  await fake.emit("menu-chosen", { action: "empty_trash" });
+  expect(document.querySelectorAll(".toast")).toHaveLength(1);
 });
 
 test("a failed Empty Trash names the action in the Action failed dialog", async () => {
@@ -177,4 +204,24 @@ test("a failed Empty Trash names the action in the Action failed dialog", async 
     .element(page.getByRole("dialog", { name: "Couldn’t empty the Trash" }))
     .toBeVisible();
   await expect.element(page.getByText("read-only volume")).toBeVisible();
+});
+
+test("the notice reads light and dark tokens and the two themes differ", async () => {
+  await withTrash(0);
+  await fake.emit("menu-chosen", { action: "empty_trash" });
+  await expect.element(page.getByText("The Trash is already empty.")).toBeVisible();
+  const toast = document.querySelector(".toast") as HTMLElement;
+  const seen = new Map<string, { bg: string; fg: string }>();
+  try {
+    for (const theme of ["light", "dark"]) {
+      document.documentElement.dataset.theme = theme;
+      const style = getComputedStyle(toast);
+      seen.set(theme, { bg: style.backgroundColor, fg: style.color });
+      expect(style.color).not.toBe(style.backgroundColor);
+    }
+  } finally {
+    delete document.documentElement.dataset.theme;
+  }
+  expect(seen.get("light")?.bg).not.toBe(seen.get("dark")?.bg);
+  expect(seen.get("light")?.fg).not.toBe(seen.get("dark")?.fg);
 });
