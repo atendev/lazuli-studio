@@ -78,12 +78,13 @@
   text-overflow: ellipsis;
 }
 .tb-doc {
-  flex: 0 1 auto;
-  min-width: 8ch;
+  flex: 0 4 auto;
+  min-width: 4ch;
 }
 .tb-proj {
-  flex: 0 0 auto;
-  max-width: min(24ch, 30%);
+  flex: 0 1 auto;
+  min-width: 6ch;
+  max-width: 24ch;
   color: var(--lz-text-secondary);
 }
 .tb-sep {

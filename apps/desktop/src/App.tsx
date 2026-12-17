@@ -78,8 +78,8 @@ function MainWindow() {
     const doc = view ? openDoc : null;
     const title = doc ? `${doc.edited ? "\u2022 " : ""}${doc.name} \u2013 ${project}` : project;
     document.title = title;
-    getCurrentWindow()
-      .setTitle(title)
+    Promise.resolve()
+      .then(() => getCurrentWindow().setTitle(title))
       .catch(() => {});
   }, [view, openDoc]);
 
