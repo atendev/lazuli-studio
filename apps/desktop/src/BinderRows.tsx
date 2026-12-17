@@ -4,20 +4,18 @@ import { RENAME_MAX_LENGTH, titleOf } from "./binderModel";
 import type { SectionDto } from "./bindings";
 import { Icon, ItemIcon } from "./Icons";
 import "./binder.css";
-import "./menu.css";
 
 /** One choice of a Binder menu. */
-export type MenuChoice = { label: string; hint?: string; run: () => void };
+export type MenuChoice = { label: string; hint?: string; disabled?: boolean; run: () => void };
 
 export type SectionInfo = { id: SectionDto; title: string; icon: "book" | "library" | "trash" };
 
 type SectionRowProps = {
   section: SectionInfo;
   dropping: boolean;
-  /** The "+" popup's choices, or null while it is closed. */
-  popup: MenuChoice[] | null;
   onContextMenu: (e: MouseEvent) => void;
-  onPlus: () => void;
+  /** Opens the "+" menu under the button. */
+  onPlus: (button: HTMLElement) => void;
   onDragOver: (e: DragEvent) => void;
   onDrop: () => void;
 };
@@ -26,7 +24,6 @@ type SectionRowProps = {
 export function SectionRow({
   section,
   dropping,
-  popup,
   onContextMenu,
   onPlus,
   onDragOver,
@@ -54,22 +51,14 @@ export function SectionRow({
           className="plus"
           aria-label={`New in ${section.title}`}
           aria-haspopup="menu"
+          data-plus={section.id}
           onClick={(e) => {
             e.stopPropagation();
-            onPlus();
+            onPlus(e.currentTarget);
           }}
         >
           <Icon name="plus" />
         </button>
-      ) : null}
-      {popup ? (
-        <div className="menu" role="menu">
-          {popup.map((item) => (
-            <button key={item.label} type="button" role="menuitem" onClick={item.run}>
-              {item.label}
-            </button>
-          ))}
-        </div>
       ) : null}
     </div>
   );
