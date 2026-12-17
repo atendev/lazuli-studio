@@ -1,6 +1,6 @@
-import type { DragEvent, MouseEvent } from "react";
+import { type DragEvent, type MouseEvent, useRef } from "react";
 import type { Row } from "./binderModel";
-import { titleOf } from "./binderModel";
+import { RENAME_MAX_LENGTH, titleOf } from "./binderModel";
 import type { SectionDto } from "./bindings";
 import { Icon, ItemIcon } from "./Icons";
 import "./binder.css";
@@ -84,24 +84,37 @@ type RenameFieldProps = {
   onCancel: () => void;
 };
 
-/** The inline name field of a row being renamed. Enter commits unless there is a problem; Escape cancels. */
+/**
+ * The inline name field of a row being renamed. Enter commits unless there is a problem; Escape
+ * cancels. A blur commits, but with a problem it keeps the field open and takes the focus back.
+ */
 export function RenameField({ draft, problem, onChange, onCommit, onCancel }: RenameFieldProps) {
+  const cancelled = useRef(false);
   return (
     <input
       className={`rename${problem ? " bad" : ""}`}
       aria-label="Name"
       aria-invalid={problem != null}
       value={draft}
+      maxLength={RENAME_MAX_LENGTH}
       // biome-ignore lint/a11y/noAutofocus: the field exists only because the writer asked to rename
       autoFocus
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => onChange(e.target.value)}
-      onBlur={onCommit}
+      onBlur={(e) => {
+        if (cancelled.current) return;
+        if (!problem) return onCommit();
+        const field = e.currentTarget;
+        queueMicrotask(() => field.isConnected && field.focus());
+      }}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === "Enter") {
           if (!problem) e.currentTarget.blur();
-        } else if (e.key === "Escape") onCancel();
+        } else if (e.key === "Escape") {
+          cancelled.current = true;
+          onCancel();
+        }
       }}
     />
   );
@@ -135,7 +148,7 @@ export function TreeRow(p: TreeRowProps) {
   const { row } = p;
   const cls = ["brow", p.selected && "sel", p.dropInto && "drop", row.section === "trash" && "dim"];
   return (
-    <div>
+    <div className="trow">
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the tree element handles every key */}
       <div
         tabIndex={-1}
@@ -182,7 +195,7 @@ export function TreeRow(p: TreeRowProps) {
         )}
       </div>
       {p.editing && p.problem ? (
-        <div className="hint" role="alert" style={{ paddingLeft: 36 + row.depth * 16 }}>
+        <div className="hint" role="alert" style={{ left: 36 + row.depth * 16 }}>
           <Icon name="alert" size={12} />
           {p.problem}
         </div>
