@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["082-binder-drag-and-drop-drop-line-feedback-auto-scroll-keyboard-move-report.md"]
+claimed_by: wfm-alpha-build-master-1797496533
+claimed_at: 2026-12-17T08:36Z
 ---
 
 ## Question
