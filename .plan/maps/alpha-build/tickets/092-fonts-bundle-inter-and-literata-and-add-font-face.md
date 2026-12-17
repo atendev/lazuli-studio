@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["078"]
 assets: ["075-ui-audit-findings.md"]
+claimed_by: wfm-alpha-build-master-1797464179
+claimed_at: 2026-12-17T00:06:51Z
 ---
 
 ## Question
@@ -17,5 +19,11 @@ Can the app ship the faces chosen in 078 and load them with `@font-face`?
 
 ## Done when
 
-- [ ] Findings F01 are fixed in the app (or each skipped one is named with the reason).
-- [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+- [x] Findings F01 are fixed in the app (or each skipped one is named with the reason).
+- [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+
+## Answer
+
+Inter, Literata (opsz, upright and italic) and JetBrains Mono ship from `@fontsource-variable` (pinned in `apps/desktop/package.json`). `src/fonts.css` imports the faces, `src/fonts.ts` preloads the three Latin uprights from `?url` imports (a static preload in `index.html` is not rewritten by Vite), and the 078 stacks moved into `:root` of `design-system/tokens.css`. The build emits 26 woff2 files (1.1 MB) into `dist/assets`, so both the `.deb` and the AppImage carry them; CSP is `null`. `fonts.test.ts` covers registration, loading, preload and both themes; 613 Vitest tests pass on Chromium. Not verified here: the built app, WebKit, smoke. Council APPROVE in round 2 (claude 8, gemini 8, gpt skipped). Report: `assets/092-fonts-bundle-inter-and-literata-and-add-font-face-report.md`.
+
+Timing: wall 6m, active 5m, user 0s, wait 1m, blocked 0s | implement 1m, audit 4m (1 round) | tools 41 (6 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 109k | cost $1.08 sonnet-5-5 + $0.02 haiku-5-5

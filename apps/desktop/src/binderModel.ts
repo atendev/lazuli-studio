@@ -20,6 +20,9 @@ const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "a
 
 const DOCUMENT_EXT = ".md";
 
+/** The longest name the rename field takes, so a pasted paragraph cannot reach the core. */
+export const RENAME_MAX_LENGTH = 200;
+
 /** The core's rule: a Document is a file whose on-disk name ends in `.md` with something before it. */
 function isDocumentName(name: string): boolean {
   return (

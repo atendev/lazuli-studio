@@ -5,6 +5,7 @@ import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
 import { Binder, type BinderApi } from "./Binder";
+import { RenameField } from "./BinderRows";
 import type { BinderDto, NodeDto } from "./bindings";
 import * as fake from "./test-support/fakeBindings";
 
@@ -151,6 +152,81 @@ test("escape leaves the name alone", async () => {
   await userEvent.keyboard("{Escape}");
   expect(api.rename).not.toHaveBeenCalled();
   await expect.element(row("Chapter 1")).toBeVisible();
+});
+
+test("escape never commits, even when the field blurs as it cancels", async () => {
+  const onCommit = vi.fn();
+  const onCancel = vi.fn(() => (document.activeElement as HTMLElement).blur());
+  await render(
+    <RenameField
+      draft="Half typed"
+      problem={null}
+      onChange={vi.fn()}
+      onCommit={onCommit}
+      onCancel={onCancel}
+    />,
+  );
+  await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
+  await userEvent.keyboard("{Escape}");
+  expect(onCancel).toHaveBeenCalledOnce();
+  expect(document.activeElement?.tagName).not.toBe("INPUT");
+  expect(onCommit).not.toHaveBeenCalled();
+});
+
+test("escape discards the draft through the Binder", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "Chapter 1")])} api={api} />);
+  await row("Chapter 1").dblClick();
+  await page.getByRole("textbox", { name: "Name" }).fill("Half typed");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+  expect(api.rename).not.toHaveBeenCalled();
+  await expect.element(row("Chapter 1")).toBeVisible();
+});
+
+test("blur with a blocked name keeps the field open, focused, with the text and the hint", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "Chapter 1"), doc("b", "Chapter 2")])} api={api} />);
+  await row("Chapter 2").dblClick();
+  const field = page.getByRole("textbox", { name: "Name" });
+  await field.fill("chapter 1");
+  (field.element() as HTMLInputElement).blur();
+  await vi.waitFor(() => expect(document.activeElement).toBe(field.element()));
+  expect((field.element() as HTMLInputElement).value).toBe("chapter 1");
+  await expect.element(page.getByRole("alert")).toHaveTextContent("Name is already used here.");
+  expect(api.rename).not.toHaveBeenCalled();
+  await field.fill("");
+  (field.element() as HTMLInputElement).blur();
+  await vi.waitFor(() => expect(document.activeElement).toBe(field.element()));
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+});
+
+test("the rename hint floats over the rows and the field matches the label's box", async () => {
+  await render(
+    <Harness tree={tree([doc("a", "Chapter 1"), doc("b", "Chapter 2")])} api={fakeApi()} />,
+  );
+  const below = () => el("Chapter 2").getBoundingClientRect().top;
+  const label = el("Chapter 1").querySelector(".bt") as HTMLElement;
+  const labelRect = label.getBoundingClientRect();
+  const before = below();
+  await row("Chapter 1").dblClick();
+  const field = page.getByRole("textbox", { name: "Name" });
+  const input = field.element() as HTMLInputElement;
+  expect(input.getBoundingClientRect().left + 1 + 4).toBeCloseTo(labelRect.left, 0);
+  const rowRect = el("Chapter 1").getBoundingClientRect();
+  const box = input.getBoundingClientRect();
+  expect(box.top - rowRect.top).toBeCloseTo(rowRect.bottom - box.bottom, 0);
+  expect(getComputedStyle(input).outlineStyle).toBe("none");
+  expect(input.maxLength).toBe(200);
+  await field.fill("chapter 2");
+  const hint = page.getByRole("alert");
+  await expect.element(hint).toBeVisible();
+  expect(below()).toBe(before);
+  expect(getComputedStyle(hint.element()).position).toBe("absolute");
+  await field.fill("Chapter 3");
+  await expect.element(hint).not.toBeInTheDocument();
+  expect(below()).toBe(before);
 });
 
 test("drag reorder emits item_move with the final index, across Folders and into the Trash", async () => {
