@@ -17,5 +17,11 @@ Can the first menu popup row the pointer enters from outside the menu light up w
 
 ## Done when
 
-- [ ] The first row entered from outside the menu lights as soon as the pointer moves in it, in keyboard mode, with a Vitest test.
-- [ ] The behaviour is unchanged for keyboard navigation and for the other 091 cases.
+- [x] The first row entered from outside the menu lights as soon as the pointer moves in it, in keyboard mode, with a Vitest test.
+- [x] The behaviour is unchanged for keyboard navigation and for the other 091 cases.
+
+Timing: wall 11m, active 11m, user 0s, wait 0s, blocked 0s | setup 1m, audit 9m (3 rounds) | tools 40 (10 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 116k | cost $1.11 sonnet-5-5 + $0.02 haiku-5-5
+
+## Resolution
+
+Done. After `takeOver` on a real `mousemove`, `useMenuShortcuts.onMove` calls `hoverAt(target)`; `MenuBar.hoverAt` lights the entered row or sub-row through `hoverRow(i, entry, true)` or `hoverSubRow(j)`, with no submenu grace on that move. The first mousemove ever now counts as moved. Four Vitest tests in `MenuBar.behaviour.test.tsx`. Report: [110 report](../assets/110-light-the-first-menu-popup-row-the-pointer-enters-in-keyboard-mode-report.md).

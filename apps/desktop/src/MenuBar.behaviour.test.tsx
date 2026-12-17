@@ -328,3 +328,18 @@ test("a pointer that has not moved leaves the keyboard row lit", async () => {
   await settle();
   expect(lit(menuOf("File").element())).toEqual([row(/^New Project/).element()]);
 });
+
+test("with a submenu open by key, the first row the pointer enters lights without the grace wait", async () => {
+  await setup();
+  key("v", { altKey: true });
+  await settle();
+  await tap("ArrowDown");
+  await tap("ArrowDown");
+  await tap("ArrowRight");
+  await expect.element(page.getByRole("menuitemradio", { name: "Light" })).toBeVisible();
+  moveOver(document.body, 700, 500);
+  const zoom = row(/^Zoom in/).element();
+  moveOver(zoom, 20, 20);
+  await settle(40);
+  expect(lit(menuOf("View").element())).toEqual([zoom]);
+});
