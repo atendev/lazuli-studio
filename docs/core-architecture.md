@@ -174,6 +174,7 @@ Items are addressed by id, never by path. A window is bound to one Project, so P
 | | `item_move(id, parent, index)` | |
 | | `item_trash(id)` | |
 | | `item_put_back(id)` | |
+| | `trash_remove(id)` | nothing; one top-level Trash Item goes to the trasher, with its notes and snapshot folder, and the tree is sent (nested or live ids are `NotFound`) |
 | | `trash_empty()` | count emptied (the Rust core takes the trasher: the system trash, or a folder in tests and `--trash-dir`) |
 | Document | `document_open(id)` | `{ text, hash }` or NotText; sets the base from disk, also when returning to a cached Document |
 | | `document_save(id, base_hash, text)` | Saved `{hash}` / Unchanged / Merged `{text, hash}` / Conflict `{disk_text, disk_hash}` / Missing |
@@ -210,7 +211,7 @@ The menu is one table in `menu.rs`. On Linux and Windows the page's title bar dr
 | Module | Job |
 |---|---|
 | `project` | create, open, close; `project.json`; format check and upgrade |
-| `binder` | the tree, ids, create, rename, move, trash, put back, empty; Trash origins; Empty Trash also moves the Item's `.lazuli/notes/<id>.md` and snapshot folder to the system trash (v0.1.0 has no notes UI, so nothing else touches notes) |
+| `binder` | the tree, ids, create, rename, move, trash, put back, remove one, empty; Trash origins; Empty Trash also moves the Item's `.lazuli/notes/<id>.md` and snapshot folder to the system trash (v0.1.0 has no notes UI, so nothing else touches notes) |
 | `reconcile` | the nine steps for outside changes |
 | `index` | the hash cache |
 | `document` | read, save with base hash, encoding envelope, resolve, recreate, `save_copy` |

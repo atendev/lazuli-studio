@@ -19,6 +19,7 @@ import {
 import { createAndReveal, guarded } from "./binderFlow";
 import {
   type Drop,
+  dropAnnouncement,
   dropTarget,
   edgeScrollSpeed,
   findNode,
@@ -36,6 +37,7 @@ import "./binder.css";
 
 const TRASH_FAILED = "Couldn’t move to the Trash";
 const PUT_BACK_FAILED = "Couldn’t put the Item back";
+const REMOVE_FAILED = "Couldn’t remove the Item";
 const MOVE_FAILED = "Couldn’t move the Item";
 
 /** What the Binder asks of the window around it. Each call throws when the action fails. */
@@ -49,6 +51,8 @@ export type BinderApi = {
   trashed?: (id: string, title: string) => void;
   /** Opens the Empty Trash dialog. */
   emptyTrash: () => Promise<void>;
+  /** Opens the dialog that asks before removing one top-level Trash row for good. */
+  removeFromTrash: (id: string, title: string) => Promise<void>;
   /** The shell's flush hook. It rejects when the open Document could not be saved. */
   before: () => Promise<void>;
   onFailure: (error: unknown, action?: string) => void;
@@ -355,8 +359,9 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
     else if (e.key === "Delete" && row && row.section !== "trash") trash(row.node.id);
-    else if (e.key === "Delete" && row)
-      void act(() => api.emptyTrash(), "Couldn’t empty the Trash");
+    else if (e.key === "Delete" && row && !row.parent)
+      void act(() => api.removeFromTrash(row.node.id, titleOf(row.node)), REMOVE_FAILED);
+    else if (e.key === "Delete" && row) return e.preventDefault();
     else if (e.key === "Backspace" && row?.section === "trash" && !row.parent) putBack(row);
     else if (isTypeahead(e)) typeahead(e.key, at);
     else return;
@@ -433,7 +438,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     // The core has no move into the Trash section: dropping there trashes the Item.
     if ("section" in target.parent && target.parent.section === "trash") {
       trash(id);
-    } else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
+      return;
+    }
+    const said = dropAnnouncement(tree, rows, id, target);
+    void act(async () => {
+      await api.move(id, target.parent, target.index);
+      setAnnouncement(said);
+    }, MOVE_FAILED);
   }
 
   return (

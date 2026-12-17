@@ -87,7 +87,7 @@ Keys on a focused Binder row (they never reach the editor and match no accelerat
 |---|---|---|
 | Delete | Manuscript or Research row | Moves the Item to the Trash |
 | Backspace | Top-level Trash row | Puts it back where it came from. Nothing happens on a row inside a trashed Folder. |
-| Delete | Any Trash row | Opens the Empty Trash dialog, which names the Project and the count, with focus on Cancel. The core has no remove-one command, so this empties the whole Trash. |
+| Delete | Top-level Trash row | Opens a dialog that names the Item and the Project, with focus on Cancel. Confirming moves only that Item to the system trash. Nothing happens on a row inside a trashed Folder. |
 
 The core architecture ticket picked auto-save (`docs/core-architecture.md`). File also has **Save** (Ctrl+S), which saves at once. The close with unsaved changes prompt stays later. The file changed outside Lazuli dialog is v0.1.0.
 

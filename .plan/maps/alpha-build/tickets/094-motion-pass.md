@@ -2,6 +2,7 @@
 type: task
 blocked_by: ["078"]
 assets: ["075-ui-audit-findings.md"]
+claimed_at: 2026-12-17T10:58:00Z
 ---
 
 ## Question
@@ -19,3 +20,9 @@ Can dialogs, scrims, chevrons, link notes, the Find card and the save status use
 
 - [ ] Findings F04, F06, F29, F70, F71, F73, F74, F76, F81, F82, F86 are fixed in the app (or each skipped one is named with the reason).
 - [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+
+Timing: wall 3m, active 3m, user 0s, wait 0s, blocked 0s | implement 1m, audit 1m (1 round) | tools 30 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 103k | cost $0.92 sonnet-5-5 + $0.01 haiku-5-5
+
+## Answer
+
+Yes. Dialogs and scrims enter on `--lz-duration-*` with `@starting-style` (scrim fade, dialog opacity and scale `--lz-scale-enter`), `--lz-scrim` and `--lz-scale-enter` moved from the scoped 078 block into `:root` with dark and reduced-motion values, the Binder chevron uses the fast token, the link note fades out over its last 240ms, and a failed or conflicted save colours the footer status. F71, F76 and F86 were already done by earlier tickets; F29 stays static (F77), and its scroll-into-view is skipped because the rename field's autofocus already scrolls the row into view. Tests are in `motion.test.tsx`. Mocked Playwright, WebKit and the smoke suite did not run on this host. Report: [094-motion-pass-report.md](../assets/094-motion-pass-report.md).

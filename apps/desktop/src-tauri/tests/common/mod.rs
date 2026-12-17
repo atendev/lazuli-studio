@@ -44,6 +44,7 @@ pub trait ProjectActions {
     ) -> Result<(), CoreError>;
     fn item_trash(&self, window: &str, id: &str) -> Result<(), CoreError>;
     fn item_put_back(&self, window: &str, id: &str) -> Result<(), CoreError>;
+    fn trash_remove(&self, window: &str, id: &str) -> Result<(), CoreError>;
     fn trash_empty(&self, window: &str) -> Result<u32, CoreError>;
     fn document_open(&self, window: &str, id: &str) -> Result<OpenedDto, CoreError>;
     fn document_save(
@@ -125,6 +126,11 @@ impl ProjectActions for Shell {
 
     fn item_put_back(&self, window: &str, id: &str) -> Result<(), CoreError> {
         self.with_project(window, |p| p.item_put_back(id), true)
+    }
+
+    fn trash_remove(&self, window: &str, id: &str) -> Result<(), CoreError> {
+        let trasher = self.trasher();
+        self.with_project(window, |p| p.trash_remove(id, trasher.as_ref()), true)
     }
 
     fn trash_empty(&self, window: &str) -> Result<u32, CoreError> {
