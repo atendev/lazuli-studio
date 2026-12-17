@@ -6,7 +6,7 @@ import type {
   OpenFailureDto,
   PrefsDto,
   ProjectViewDto,
-} from "./bindings";
+} from "../bindings";
 
 type Listener = (event: { payload: unknown }) => void;
 

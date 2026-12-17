@@ -1,0 +1,44 @@
+.menu {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  top: 100%;
+  min-width: 150px;
+  background: var(--lz-bg-raised);
+  border: 1px solid var(--lz-border-default);
+  border-radius: var(--lz-radius-lg);
+  box-shadow: var(--lz-shadow-md);
+  padding: var(--lz-menu-padding);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-size: var(--lz-text-md);
+}
+.menu.ctx {
+  position: fixed;
+  right: auto;
+  top: auto;
+}
+.menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--lz-radius-sm);
+  background: transparent;
+  color: var(--lz-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--lz-bg-hover);
+}
+.menu kbd {
+  color: var(--lz-text-tertiary);
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+}

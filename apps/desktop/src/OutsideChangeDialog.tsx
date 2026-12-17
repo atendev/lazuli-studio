@@ -3,6 +3,7 @@ import type { EditorController, Snapshot } from "./editorController";
 import { useEvent } from "./hooks";
 import { Icon } from "./Icons";
 import { Modal } from "./Modal";
+import "./editorPane.css";
 
 /** Feeds the core's outside-change events for the window's open Document to the editor. */
 export function useOutsideEvents(controller: EditorController) {

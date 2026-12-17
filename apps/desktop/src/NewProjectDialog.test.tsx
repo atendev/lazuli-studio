@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import * as fake from "./fakeBindings";
+import * as fake from "./test-support/fakeBindings";
 
 vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
 

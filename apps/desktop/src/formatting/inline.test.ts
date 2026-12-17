@@ -1,5 +1,6 @@
 import { undo } from "@codemirror/commands";
 import { describe, expect, test } from "vitest";
+import { run, session } from "../test-support/formatting";
 import {
   toggleBold,
   toggleBoldItalic,
@@ -9,7 +10,6 @@ import {
   toggleStrikethrough,
   toggleUnderline,
 } from "./inline";
-import { run, session } from "./testing";
 
 const MARKS = [
   ["bold", toggleBold, "**"],

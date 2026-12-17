@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import logoUrl from "../../../design-system/logo/lazuli-logo.svg";
 import { commands } from "./bindings";
 import { useCloseOnEscape } from "./TitleBar";
+import "./about.css";
 
 /** The About window's content, shown at the `/about` route in a small window of its own. */
 export function About() {

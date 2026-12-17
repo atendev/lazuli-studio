@@ -1,5 +1,6 @@
 import { undo } from "@codemirror/commands";
 import { describe, expect, test } from "vitest";
+import { run, session } from "../test-support/formatting";
 import {
   continueList,
   indentListItem,
@@ -8,7 +9,6 @@ import {
   toggleBulletList,
   toggleNumberedList,
 } from "./lists";
-import { run, session } from "./testing";
 
 describe("bullet list toggle", () => {
   test("adds markers to each selected line and no other", () => {

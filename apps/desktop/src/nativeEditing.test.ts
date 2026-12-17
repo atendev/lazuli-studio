@@ -1,8 +1,8 @@
 import { defaultKeymap, insertNewlineAndIndent } from "@codemirror/commands";
 import { describe, expect, test } from "vitest";
 import type { Command } from "./formatting/core";
-import { session } from "./formatting/testing";
 import { editingKeymap } from "./nativeEditing";
+import { session } from "./test-support/formatting";
 
 /** The editing keymap's command for `key`, so a test presses the key the way the view would. */
 function press(key: string, marked: string): { handled: boolean; after: string } {

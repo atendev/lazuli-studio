@@ -3,6 +3,8 @@ import { commands, type MenuDto, type MenuStateDto } from "./bindings";
 import { useDialogOpen } from "./dialogOpen";
 import { type Entry, entriesOf, type Nav, separatorsBefore } from "./menuModel";
 import { useMenuShortcuts } from "./useMenuShortcuts";
+import "./menu.css";
+import "./menuBar.css";
 
 function Mnemonic({ label, show }: { label: string; show: boolean }) {
   return (
