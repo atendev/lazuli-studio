@@ -1240,6 +1240,32 @@ test("a keyboard move says where the Item went in a live region", async () => {
   await vi.waitFor(() => expect(said()).toBe("X moved out of F. Position 4 of 5 in Manuscript."));
 });
 
+test("a drop move says where the Item went in the same live region", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} open={["f"]} />);
+  const said = () => document.querySelector(".binder-status")?.textContent;
+  await drag(el("A"), el("C"), 0.9);
+  await vi.waitFor(() => expect(said()).toBe("A moved. Position 4 of 4 in Manuscript."));
+  await drag(el("C"), el("F"), 0.5);
+  await vi.waitFor(() => expect(said()).toBe("C moved into F. Position 2 of 2 in F."));
+  await drag(el("X"), el("A"), 0.1);
+  await vi.waitFor(() =>
+    expect(said()).toBe("X moved into Manuscript. Position 1 of 5 in Manuscript."),
+  );
+});
+
+test("a drop that fails, is refused or trashes the Item says nothing", async () => {
+  const failing = fakeApi({ move: vi.fn(async () => Promise.reject(new Error("no"))) });
+  await render(<Harness tree={MOVE_TREE()} api={failing} />);
+  const said = () => document.querySelector(".binder-status")?.textContent;
+  await drag(el("A"), el("C"), 0.9);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(said()).toBe("");
+  await drag(el("B"), el("Trash"), 0.5);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(said()).toBe("");
+});
+
 test("a move that cannot happen, or fails, says nothing", async () => {
   const api = fakeApi();
   await render(<Harness tree={MOVE_TREE()} api={api} />);
