@@ -44,6 +44,10 @@ code {
   font: 500 var(--lz-text-md) var(--lz-font-ui);
   cursor: default;
   border: 1px solid transparent;
+  transition: transform var(--lz-duration-fast) var(--lz-ease-out);
+}
+.btn:active:not([disabled]) {
+  transform: scale(var(--lz-scale-press));
 }
 .btn.lg {
   height: var(--lz-control-lg);
@@ -55,20 +59,21 @@ code {
 .btn.primary:hover:not([disabled]) {
   background: var(--lz-accent-hover);
 }
-.btn.primary[disabled] {
-  opacity: 0.45;
-}
 .btn.secondary {
   background: var(--lz-bg-hover);
   color: var(--lz-text-primary);
   border-color: var(--lz-border-default);
 }
-.btn.secondary:hover {
+.btn.secondary:hover:not([disabled]) {
   background: var(--lz-bg-active);
 }
 .btn.danger {
   color: var(--lz-danger);
   border-color: var(--lz-danger);
+}
+.btn.danger:hover:not([disabled]) {
+  color: var(--lz-danger-hover);
+  border-color: var(--lz-danger-hover);
 }
 .btn.ghost {
   background: none;
@@ -78,7 +83,9 @@ code {
   background: var(--lz-bg-hover);
 }
 .btn[disabled] {
-  opacity: 0.45;
+  background: var(--lz-bg-disabled);
+  border-color: transparent;
+  color: var(--lz-text-disabled);
 }
 .logo {
   width: 56px;
