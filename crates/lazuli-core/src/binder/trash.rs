@@ -196,6 +196,7 @@ impl Project {
             })();
             match result {
                 Ok(()) => {
+                    self.bump_rev();
                     self.binder.trash.retain(|n| n.id != node.id);
                     for id in node.subtree_ids() {
                         self.index.remove(&id);

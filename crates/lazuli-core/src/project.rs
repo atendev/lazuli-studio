@@ -15,6 +15,7 @@ use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// The format version this build reads and writes.
@@ -184,6 +185,7 @@ impl Registry {
             report: ReconcileReport::default(),
             link_report: LinkReport::default(),
             rewrite_probe: None,
+            rev: AtomicU64::new(0),
         };
         project.load(current_format, migrations)?;
         project.recover_journal();
@@ -214,6 +216,9 @@ pub struct Project {
     pub(crate) report: ReconcileReport,
     pub(crate) link_report: LinkReport,
     pub(crate) rewrite_probe: Option<crate::journal::RewriteProbe>,
+    /// Counts every write to the binder, the hash cache or a Document's bytes, so a reconcile scan made
+    /// before one can tell it went stale even when the values came back to what the scan saw.
+    rev: AtomicU64,
 }
 
 impl Drop for Project {
@@ -223,6 +228,14 @@ impl Drop for Project {
 }
 
 impl Project {
+    pub(crate) fn bump_rev(&self) {
+        self.rev.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn rev(&self) -> u64 {
+        self.rev.load(Ordering::Relaxed)
+    }
+
     /// The Project folder's canonical path.
     pub fn root(&self) -> &Path {
         &self.root
@@ -345,6 +358,7 @@ impl Project {
         self.statuses = statuses;
         self.binder = binder;
         self.index = index;
+        self.bump_rev();
         Ok(())
     }
 }
