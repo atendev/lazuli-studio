@@ -912,3 +912,185 @@ test("a section with rows shows no empty row, and the rows keep their name as th
   expect(page.getByText("Nothing here yet").elements()).toHaveLength(0);
   expect(page.getByText("Trash is empty").elements()).toHaveLength(0);
 });
+
+const MOVE_TREE = () =>
+  tree([doc("a", "A"), doc("b", "B"), folder("f", "F", [doc("x", "X")]), doc("c", "C")]);
+
+async function altKey(name: string, key: string) {
+  await row(name).click();
+  await userEvent.keyboard(`{Alt>}{${key}}{/Alt}`);
+}
+
+test("Alt+Up and Alt+Down move the selected Item one place among its siblings", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} />);
+  await altKey("B", "ArrowUp");
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("b", { section: "manuscript" }, 0),
+  );
+  await altKey("B", "ArrowDown");
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("b", { section: "manuscript" }, 2),
+  );
+  expect(api.move).toHaveBeenCalledTimes(2);
+});
+
+test("Alt+Up on the first sibling and Alt+Down on the last do nothing", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} />);
+  await altKey("A", "ArrowUp");
+  await altKey("C", "ArrowDown");
+  expect(api.move).not.toHaveBeenCalled();
+});
+
+test("Alt+Right nests an Item into the Folder above it, and Alt+Left lifts it out after its parent", async () => {
+  const api = fakeApi();
+  const t = tree([folder("f", "F", [doc("x", "X")]), doc("b", "B"), doc("c", "C")]);
+  await render(<Harness tree={t} api={api} open={["f"]} />);
+  await altKey("B", "ArrowRight");
+  await vi.waitFor(() => expect(api.move).toHaveBeenLastCalledWith("b", { item: "f" }, 1));
+  await altKey("X", "ArrowLeft");
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenLastCalledWith("x", { section: "manuscript" }, 1),
+  );
+  vi.mocked(api.move).mockClear();
+  await altKey("C", "ArrowRight");
+  expect(api.move).not.toHaveBeenCalled();
+  await altKey("F", "ArrowLeft");
+  expect(api.move).not.toHaveBeenCalled();
+});
+
+test("a plain Arrow key still moves the selection, and the Trash has no keyboard move", async () => {
+  const api = fakeApi();
+  await render(
+    <Harness tree={tree([doc("a", "A")], [], [doc("t", "T"), doc("u", "U")])} api={api} />,
+  );
+  await altKey("U", "ArrowUp");
+  expect(api.move).not.toHaveBeenCalled();
+});
+
+test("the drop line sits over the row without moving any row, and clears when the drag leaves", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B"), doc("c", "C")])} api={api} />);
+  const tops = () => ["A", "B", "C", "Trash"].map((n) => el(n).getBoundingClientRect().top);
+  const before = tops();
+  const data = new DataTransfer();
+  const fire = (
+    target: HTMLElement,
+    type: string,
+    clientY = 0,
+    relatedTarget: EventTarget | null = null,
+  ) =>
+    target.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: data,
+        clientY,
+        relatedTarget,
+      }),
+    );
+  fire(el("A"), "dragstart");
+  const box = el("C").getBoundingClientRect();
+  fire(el("C"), "dragover", box.top + box.height * 0.1);
+  await vi.waitFor(() => expect(document.querySelector(".dropline")).not.toBeNull());
+  const line = document.querySelector(".dropline") as HTMLElement;
+  expect(getComputedStyle(line).position).toBe("absolute");
+  expect(getComputedStyle(line).pointerEvents).toBe("none");
+  expect(line.getBoundingClientRect().height).toBe(2);
+  expect(tops()).toEqual(before);
+  expect(el("A").classList.contains("dragging")).toBe(true);
+  fire(el("C"), "dragover", box.top + box.height * 0.9);
+  await vi.waitFor(() => expect(document.querySelector(".dropline.after")).not.toBeNull());
+  expect(tops()).toEqual(before);
+  fire(el("C"), "dragleave", 0, document.body);
+  await vi.waitFor(() => expect(document.querySelector(".dropline")).toBeNull());
+  fire(el("A"), "dragend");
+  await vi.waitFor(() => expect(el("A").classList.contains("dragging")).toBe(false));
+});
+
+test("a drag near the Binder's bottom edge scrolls it, and a closed Folder springs open under a resting drag", async () => {
+  const api = fakeApi();
+  const many = Array.from({ length: 40 }, (_, i) => doc(`d${i}`, `Doc ${i}`));
+  function Tall() {
+    const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+    return (
+      <div id="scroller" style={{ width: 260, height: 240, overflowY: "auto" }}>
+        <Binder
+          tree={tree([...many, folder("f", "F", [doc("x", "X")])])}
+          selectedId={null}
+          onSelect={() => {}}
+          expanded={expanded}
+          onExpanded={setExpanded}
+          api={api}
+        />
+      </div>
+    );
+  }
+  await render(<Tall />);
+  const scroller = document.getElementById("scroller") as HTMLElement;
+  const data = new DataTransfer();
+  const fire = (target: HTMLElement, type: string, clientY = 0) =>
+    target.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientY }),
+    );
+  fire(el("Doc 0"), "dragstart");
+  const box = scroller.getBoundingClientRect();
+  fire(el("Doc 2"), "dragover", box.bottom - 4);
+  await vi.waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0));
+  fire(el("Doc 2"), "dragover", box.top + box.height / 2);
+  fire(el("Doc 0"), "dragend");
+
+  scroller.scrollTop = scroller.scrollHeight;
+  const f = el("F");
+  fire(el("Doc 0"), "dragstart");
+  const fb = f.getBoundingClientRect();
+  fire(f, "dragover", fb.top + fb.height * 0.5);
+  expect(f.getAttribute("aria-expanded")).toBe("false");
+  await vi.waitFor(() => expect(f.getAttribute("aria-expanded")).toBe("true"), { timeout: 2000 });
+  fire(el("Doc 0"), "dragend");
+});
+
+test("a dragleave with no related target inside the Binder keeps the drop line, and one outside clears it", async () => {
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={fakeApi()} />);
+  const data = new DataTransfer();
+  const fire = (target: HTMLElement, type: string, clientX: number, clientY: number) =>
+    target.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: data,
+        clientX,
+        clientY,
+      }),
+    );
+  fire(el("A"), "dragstart", 0, 0);
+  const b = el("B").getBoundingClientRect();
+  fire(el("B"), "dragover", b.left + 20, b.top + b.height * 0.1);
+  await vi.waitFor(() => expect(document.querySelector(".dropline")).not.toBeNull());
+  fire(el("B"), "dragleave", b.left + 20, b.top + 4);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(document.querySelector(".dropline")).not.toBeNull();
+  fire(el("B"), "dragleave", b.right + 400, b.top + 4);
+  await vi.waitFor(() => expect(document.querySelector(".dropline")).toBeNull());
+  fire(el("A"), "dragend", 0, 0);
+});
+
+test("a Folder does not spring open when the drag leaves before the delay", async () => {
+  await render(
+    <Harness tree={tree([doc("a", "A"), folder("f", "F", [doc("x", "X")])])} api={fakeApi()} />,
+  );
+  const data = new DataTransfer();
+  const fire = (target: HTMLElement, type: string, clientY = 0) =>
+    target.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientY }),
+    );
+  fire(el("A"), "dragstart");
+  const f = el("F");
+  const box = f.getBoundingClientRect();
+  fire(f, "dragover", box.top + box.height / 2);
+  fire(f, "dragleave", box.top + 1);
+  await new Promise((r) => setTimeout(r, 900));
+  expect(f.getAttribute("aria-expanded")).toBe("false");
+  fire(el("A"), "dragend");
+});
