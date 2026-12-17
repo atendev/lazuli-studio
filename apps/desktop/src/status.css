@@ -36,6 +36,20 @@
   align-items: center;
   gap: var(--lz-space-4);
 }
+.status > [role="status"],
+.focus-cue {
+  transition: opacity var(--lz-duration-slow) var(--lz-ease-out);
+}
+.status > [role="status"][data-leaving],
+.focus-cue[data-leaving] {
+  opacity: 0;
+}
+.status[data-save-state="failed"] > [role="status"] {
+  color: var(--lz-danger);
+}
+.status[data-save-state="conflict"] > [role="status"] {
+  color: var(--lz-warning);
+}
 .focus-cue:empty {
   display: none;
 }
