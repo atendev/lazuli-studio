@@ -24,3 +24,9 @@ Can the front-end save-state modules drop their repeated base-update, guard and 
 
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
+
+## Resolution
+
+Done on branch `t3/editor-outside-change-cleanup`. `setBase` replaces the repeated base updates, `flush()` is gone, `dirty()` is memoised on doc identity, `outsideChange.ts` uses a private `guarded`, and `textDiff.ts`, `busyTracker.ts` and `coreError.ts` are new. `saveFailure.ts` holds one `shown` view. `restoreState.ts` lost its finiteness checks, `restoredFailed` is `takeFailedRestore`, and `useCloseFlush` lives beside `useFailureEvents`. `countWords` already caches per doc, so it was left alone. Report: [102 report](../assets/102-editor-outside-change-save-failure-and-restore-state-cleanup-report.md).
+
+Timing: wall 5m, active 3m, user 0s, wait 1m, blocked 0s | implement 2m, audit 2m (1 round) | tools 39 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 122k | cost $1.27 sonnet-5-5 + $0.01 haiku-5-5
