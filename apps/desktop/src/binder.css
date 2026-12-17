@@ -83,7 +83,13 @@
   color: var(--lz-text-tertiary);
 }
 .brow.drop {
-  background: var(--lz-accent-subtle);
+  background: var(--lz-bg-selected);
+}
+.brow[draggable="true"]:hover {
+  cursor: grab;
+}
+.brow.dragging {
+  opacity: 0.5;
 }
 .chev {
   display: flex;
@@ -148,9 +154,29 @@
   color: var(--lz-danger);
 }
 .dropline {
-  height: 2px;
-  margin-right: 8px;
+  position: absolute;
+  right: 8px;
+  height: var(--lz-dropline-height);
   background: var(--lz-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+.dropline.before {
+  top: calc(var(--lz-dropline-height) / -2);
+}
+.dropline.after {
+  bottom: calc(var(--lz-dropline-height) / -2);
+}
+.dropline::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--lz-dropline-dot) / -2);
+  top: 50%;
+  width: var(--lz-dropline-dot);
+  height: var(--lz-dropline-dot);
+  border-radius: 50%;
+  background: var(--lz-accent);
+  transform: translateY(-50%);
 }
 .ph-label {
   font: 600 var(--lz-text-sm) var(--lz-font-ui);

@@ -20,7 +20,10 @@ import { createAndReveal, guarded } from "./binderFlow";
 import {
   type Drop,
   dropTarget,
+  edgeScrollSpeed,
   findNode,
+  keyboardMove,
+  type MoveKey,
   type Row,
   renameProblem,
   titleOf,
@@ -72,6 +75,24 @@ type MenuState = {
 };
 
 const TYPEAHEAD_MS = 700;
+/** How long a drag rests over a closed Folder before it springs open. */
+const SPRING_OPEN_MS = 600;
+
+const MOVE_KEYS: Record<string, MoveKey> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "out",
+  ArrowRight: "in",
+};
+
+/** The nearest ancestor that scrolls, which a drag near its edge scrolls. */
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return null;
+}
 
 const isTypeahead = (e: ReactKey<HTMLDivElement>) =>
   e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -94,6 +115,12 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   const openMenu = (next: Omit<MenuState, "seq">) => setMenu({ ...next, seq: ++menuSeq.current });
   const [drop, setDrop] = useState<(Drop & { over: string }) | null>(null);
   const dragId = useRef<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const scrollSpeed = useRef(0);
+  const expandedNow = useRef(expanded);
+  expandedNow.current = expanded;
+  const onExpandedNow = useRef(onExpanded);
+  onExpandedNow.current = onExpanded;
   const selectedRow = useRef<Row | undefined>(undefined);
   selectedRow.current = rows.find((r) => r.node.id === selectedId);
 
@@ -115,6 +142,29 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, [menu, closeMenu]);
+
+  const springFolder = drop?.into ?? null;
+  useEffect(() => {
+    if (!springFolder || expandedNow.current.has(springFolder)) return;
+    const timer = setTimeout(
+      () => onExpandedNow.current(new Set(expandedNow.current).add(springFolder)),
+      SPRING_OPEN_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [springFolder]);
+
+  useEffect(() => {
+    if (!dragging) return;
+    const scroller = scrollerOf(treeEl.current);
+    let frame = requestAnimationFrame(function step() {
+      if (scroller && scrollSpeed.current) scroller.scrollTop += scrollSpeed.current;
+      frame = requestAnimationFrame(step);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      scrollSpeed.current = 0;
+    };
+  }, [dragging]);
 
   const act = (run: () => Promise<unknown>) => guarded(api, run);
 
@@ -251,7 +301,15 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     if (renaming) return;
     const go = (i: number) => rows[i] && onSelect(rows[i].node.id);
     const parentAt = rows.findIndex((r) => r.node.id === row?.parent);
-    if (e.key === "ArrowDown") go(at < 0 ? 0 : at + 1);
+    const moveKey = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && MOVE_KEYS[e.key];
+    if (moveKey) {
+      const target = row && keyboardMove(tree, rows, row.node.id, moveKey);
+      if (row && target) {
+        if ("item" in target.parent && target.parent.item)
+          onExpanded(new Set(expanded).add(target.parent.item));
+        void act(() => api.move(row.node.id, target.parent, target.index));
+      }
+    } else if (e.key === "ArrowDown") go(at < 0 ? 0 : at + 1);
     else if (e.key === "ArrowUp") go(at < 0 ? 0 : at - 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(rows.length - 1);
@@ -273,6 +331,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
 
   function onDragOver(e: React.DragEvent, row: Row) {
     if (!dragId.current) return;
+    e.dataTransfer.dropEffect = "move";
     if (row.section === "trash") {
       e.preventDefault();
       setDrop({ parent: { section: "trash" }, index: 0, into: null, before: null, over: "trash" });
@@ -294,6 +353,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   function onSectionDragOver(e: React.DragEvent, section: SectionDto) {
     if (!dragId.current) return;
     e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
     setDrop({
       parent: { section },
       index: tree[section].length,
@@ -303,11 +363,38 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     });
   }
 
+  function endDrag() {
+    dragId.current = null;
+    setDragging(null);
+    setDrop(null);
+  }
+
+  /** Scrolls the Binder while a drag hovers near its top or bottom edge. */
+  function onTreeDragOver(e: React.DragEvent) {
+    const scroller = scrollerOf(treeEl.current);
+    if (!dragId.current || !scroller) return;
+    const box = scroller.getBoundingClientRect();
+    scrollSpeed.current = edgeScrollSpeed(e.clientY, box.top, box.bottom);
+  }
+
+  /** Clears the drop mark when the drag leaves the Binder, instead of waiting for the drag to end. */
+  function onTreeDragLeave(e: React.DragEvent) {
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const inside =
+      e.clientX > box.left &&
+      e.clientX < box.right &&
+      e.clientY > box.top &&
+      e.clientY < box.bottom;
+    if (!e.relatedTarget && inside) return;
+    scrollSpeed.current = 0;
+    setDrop(null);
+  }
+
   function onDrop() {
     const id = dragId.current;
     const target = drop;
-    dragId.current = null;
-    setDrop(null);
+    endDrag();
     if (!id || !target) return;
     // The core has no move into the Trash section: dropping there trashes the Item.
     if ("section" in target.parent && target.parent.section === "trash")
@@ -324,6 +411,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       tabIndex={0}
       aria-activedescendant={selectedId && selectedRow.current ? rowDomId(selectedId) : undefined}
       onKeyDown={onKey}
+      onDragOver={onTreeDragOver}
+      onDragLeave={onTreeDragLeave}
       onFocus={(e) => {
         if (e.target !== e.currentTarget && e.target.getAttribute("role") === "treeitem")
           e.currentTarget.focus();
@@ -358,6 +447,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
                   selected={selectedId === id}
                   dropInto={drop?.into === id}
                   dropBefore={drop?.before === id}
+                  dropAfter={drop?.over === id && !drop.into && !drop.before}
+                  dragging={dragging === id}
                   editing={renaming === id}
                   draft={draft}
                   problem={hint}
@@ -369,14 +460,14 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
                     openMenu(menuFor(row, { x: e.clientX, y: e.clientY }, false));
                   }}
                   onToggle={() => toggle(row)}
-                  onDragStart={() => {
+                  onDragStart={(e) => {
                     dragId.current = id;
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", titleOf(row.node));
+                    setTimeout(() => dragId.current === id && setDragging(id));
                   }}
                   onDragOver={(e) => onDragOver(e, row)}
-                  onDragEnd={() => {
-                    dragId.current = null;
-                    setDrop(null);
-                  }}
+                  onDragEnd={endDrag}
                   onDrop={onDrop}
                   onDraft={setDraft}
                   onCommitRename={() => commitRename(row)}
