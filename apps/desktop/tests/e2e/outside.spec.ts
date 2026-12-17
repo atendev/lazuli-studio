@@ -125,9 +125,9 @@ test("Keep mine sends the shown disk hash and leaves the typed text saved", asyn
   await expect(page.getByRole("status")).toHaveText("Saved");
 });
 
-test("Use the outside version puts the outside text in the editor", async ({ page }) => {
+test("Keep the other version puts the outside text in the editor", async ({ page }) => {
   const { box, dialog } = await conflict(page);
-  await page.getByRole("button", { name: "Use the outside version" }).click();
+  await page.getByRole("button", { name: "Keep the other version" }).click();
   await expect(dialog).toBeHidden();
   const [resolve] = await calls(page, "document_resolve");
   expect(resolve?.args).toMatchObject({ diskHash: "h-disk", choice: "UseDisk" });
@@ -210,4 +210,13 @@ test("the core's binder-changed after document-missing keeps the missing pane an
     "aria-selected",
     "true",
   );
+});
+
+test("the dialog says what happened in plain words and Escape leaves it open", async ({ page }) => {
+  const { dialog } = await conflict(page);
+  await expect(dialog).toContainText("Another program changed “Chapter 3");
+  await expect(dialog).toContainText("Choose one to keep writing.");
+  await expect(dialog).not.toContainText("same lines");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
 });

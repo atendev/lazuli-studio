@@ -105,7 +105,7 @@ async function overlap(title: string): Promise<void> {
   });
   assert.equal(await dialog().$("h3").getText(), "File changed outside Lazuli");
   await dialog().$("button=Keep mine").waitForExist({ timeout: 5_000 });
-  await dialog().$("button=Use the outside version").waitForExist({ timeout: 5_000 });
+  await dialog().$("button=Keep the other version").waitForExist({ timeout: 5_000 });
   // The dialog is a question, so nothing is decided on disk until a button is pressed.
   assert.equal(read(manuscript(`${title}.md`)), theirs, "the file keeps the outside text");
   assert.deepEqual(snapshotTexts(`${title}.md`), [], "no snapshot before a choice");
@@ -151,9 +151,9 @@ describe("outside changes in the built app", () => {
     assert.equal(await editorText(), mine);
   });
 
-  it("an overlapping edit and Use the outside version keeps the outside text and snapshots mine", async () => {
+  it("an overlapping edit and Keep the other version keeps the outside text and snapshots mine", async () => {
     await overlap("Outside");
-    await dialog().$("button=Use the outside version").click();
+    await dialog().$("button=Keep the other version").click();
     await until("the dialog to close", async () => !(await dialog().isExisting()));
     await until("the outside text in the editor", async () => (await editorText()) === theirs);
     await until("my text in a snapshot", () => snapshotTexts("Outside.md").length === 1);
