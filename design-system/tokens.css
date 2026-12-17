@@ -291,6 +291,17 @@
 }
 
 /*
+ * Menus and the armed menu bar label (proposal 078 group 4, moved by ticket 091). The row height is a
+ * literal until the row-height token (group 8) moves too; it then becomes var(--lz-row-height).
+ */
+:root {
+  --lz-menu-row-height: 28px;
+  --lz-menubar-item-height: var(--lz-control-md);
+  --lz-menu-item-active: var(--lz-bg-active);
+  --lz-opacity-dim: 0.45;
+}
+
+/*
  * Proposal 078: design-system changes from the 075 UI audit, and the bundled fonts.
  * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
  * .plan/maps/alpha-build/assets/078-preview.html shows it. On approval, the app tickets move these
@@ -298,8 +309,6 @@
  */
 [data-proposal="078"] {
   --lz-row-height: 28px;
-  --lz-menu-row-height: var(--lz-row-height);
-  --lz-menubar-item-height: var(--lz-control-md);
   --lz-kbd-height: 20px;
   --lz-dropline-height: 2px;
 
@@ -315,7 +324,6 @@
 
   --lz-scrollbar-size: 10px;
   --lz-scrollbar-thumb-inset: 2px;
-  --lz-opacity-dim: 0.45;
 
   --lz-duration-hint: var(--lz-duration-slow);
   --lz-scale-enter: 0.96;
@@ -324,7 +332,6 @@
   --lz-scrim: rgba(10, 12, 16, 0.42);
   --lz-danger-hover: #912018;
   --lz-bg-selected-inactive: var(--lz-bg-active);
-  --lz-menu-item-active: var(--lz-bg-active);
   --lz-scrollbar-thumb: #80868f;
   --lz-scrollbar-thumb-hover: var(--lz-text-tertiary);
 }

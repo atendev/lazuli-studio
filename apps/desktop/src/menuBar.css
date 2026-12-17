@@ -3,15 +3,18 @@
   align-items: center;
   gap: 2px;
 }
+.menubar {
+  transition: opacity var(--lz-duration-fast) var(--lz-ease-out);
+}
 .menubar[data-dim] {
-  opacity: 0.45;
+  opacity: var(--lz-opacity-dim);
   pointer-events: none;
 }
 .tb-menu {
   position: relative;
 }
 .menubar > .tb-menu > button {
-  height: 26px;
+  height: var(--lz-menubar-item-height);
   padding: 0 9px;
   border: 0;
   border-radius: var(--lz-radius-sm);
@@ -20,10 +23,10 @@
   font: inherit;
   cursor: default;
 }
-.menubar > .tb-menu > button:hover,
-.menubar > .tb-menu > button:focus-visible {
+.menubar > .tb-menu > button:hover {
   background: var(--lz-bg-hover);
 }
+.menubar > .tb-menu > button[data-armed],
 .menubar > .tb-menu > button[aria-expanded="true"] {
   background: var(--lz-bg-active);
   color: var(--lz-text-primary);
@@ -42,28 +45,33 @@
   left: 0;
   top: calc(100% + 4px);
   min-width: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .menu.app.sub {
-  top: calc(-1 * var(--lz-menu-padding));
-  left: calc(100% + var(--lz-menu-padding) - 2px);
+  position: fixed;
+  top: 0;
+  left: 0;
   min-width: 160px;
 }
 .mi-wrap {
   position: relative;
 }
-.menu.app button {
-  height: 26px;
-}
-.menu.app button:focus,
-.menu.app button[aria-expanded="true"] {
+.menu.app button:focus {
   outline: none;
-  background: var(--lz-bg-hover);
 }
-.menu.app button[aria-disabled="true"] {
-  opacity: 0.45;
+.menu.app button[data-active] {
+  background: var(--lz-menu-item-active);
 }
 .menu.app kbd {
   font-size: var(--lz-text-xs);
+}
+.mi-chev {
+  display: inline-flex;
+  color: var(--lz-text-tertiary);
+}
+.menu.app button[aria-disabled="true"] .mi-chev {
+  color: var(--lz-text-disabled);
 }
 .mi-label {
   display: inline-flex;
