@@ -56,6 +56,11 @@ export const commands = {
 	documentClose: (options?: InvokeOptions) => __TAURI_INVOKE<null>("document_close", undefined, options),
 	/** Writes `text` to `dest_path`, for the Save a copy dialog. */
 	saveCopy: (text: string, destPath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_copy", { text, destPath }, options),
+	/**
+	 * Shows the file this window's Save a copy last wrote in the system file manager. It takes no path,
+	 * so the page cannot point it at anything else.
+	 */
+	revealSavedCopy: (options?: InvokeOptions) => __TAURI_INVOKE<null>("reveal_saved_copy", undefined, options),
 	/** The window's answer to `flush_request`: `ok` is false when a save failed. */
 	flushDone: (token: number, ok: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("flush_done", { token, ok }, options),
 };

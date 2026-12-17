@@ -90,6 +90,9 @@ export function SaveFailedLayer({
             A copy is saved at
             <br />
             <span className="mono">{copiedTo}</span>
+            <button type="button" className="btn ghost small" onClick={() => void f.showCopy()}>
+              Show in folder
+            </button>
           </p>
         ) : null}
         <button
