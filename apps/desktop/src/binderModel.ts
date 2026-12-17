@@ -242,6 +242,33 @@ export function moveAnnouncement(
 }
 
 /**
+ * What a screen reader hears after a drop: the Item's final place in the list. Inside one parent it
+ * says `Beta moved.`; into another parent it says where (`Beta moved into Part 1.`). `tree` and
+ * `rows` are from before the move.
+ */
+export function dropAnnouncement(
+  tree: BinderDto,
+  rows: Row[],
+  id: string,
+  target: { parent: ParentDto; index: number },
+): string {
+  const row = rows.find((r) => r.node.id === id);
+  const title = row ? titleOf(row.node) : "Item";
+  const into = nameOfParent(tree, target.parent);
+  const kids =
+    "item" in target.parent
+      ? (findNode(tree, target.parent.item ?? "")?.children ?? [])
+      : tree[target.parent.section];
+  const same =
+    !!row &&
+    ("item" in target.parent
+      ? row.parent === target.parent.item
+      : row.parent === null && row.section === target.parent.section);
+  const place = `Position ${target.index + 1} of ${same ? kids.length : kids.length + 1} in ${into}.`;
+  return same ? `${title} moved. ${place}` : `${title} moved into ${into}. ${place}`;
+}
+
+/**
  * How fast to scroll while a drag hovers `edge` pixels from the top or bottom of a scroller:
  * negative scrolls up, positive down, 0 away from the edges. It ramps up toward the edge.
  */

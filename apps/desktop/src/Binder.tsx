@@ -19,6 +19,7 @@ import {
 import { createAndReveal, guarded } from "./binderFlow";
 import {
   type Drop,
+  dropAnnouncement,
   dropTarget,
   edgeScrollSpeed,
   findNode,
@@ -437,7 +438,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     // The core has no move into the Trash section: dropping there trashes the Item.
     if ("section" in target.parent && target.parent.section === "trash") {
       trash(id);
-    } else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
+      return;
+    }
+    const said = dropAnnouncement(tree, rows, id, target);
+    void act(async () => {
+      await api.move(id, target.parent, target.index);
+      setAnnouncement(said);
+    }, MOVE_FAILED);
   }
 
   return (
