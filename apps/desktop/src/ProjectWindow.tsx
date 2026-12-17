@@ -27,6 +27,7 @@ import { MissingDocument, OutsideChangeLayer, useOutsideEvents } from "./Outside
 import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreState";
 import { SaveFailedLayer, useCloseFlush, useFailureEvents } from "./SaveFailedDialog";
 import { StatusBar } from "./StatusBar";
+import type { OpenDocTitle } from "./TitleBar";
 import "./projectWindow.css";
 import "./binder.css";
 
@@ -36,6 +37,8 @@ type Props = {
   /** Called before every rename, move and trash. It rejects when the open Document could not be saved. */
   beforeBinderAction?: () => Promise<void>;
   onFailure?: (error: unknown) => void;
+  /** Called with the open Document's title and unsaved state, and with null when none is open. */
+  onOpenDoc?: (doc: OpenDocTitle | null) => void;
 };
 
 const noop = () => Promise.resolve();
@@ -46,7 +49,13 @@ function renamingInBinder(): boolean {
 }
 
 /** The app window: Binder column, breadcrumb strip, editor area and status bar. */
-export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, onFailure }: Props) {
+export function ProjectWindow({
+  view,
+  binderHidden,
+  beforeBinderAction = noop,
+  onFailure,
+  onOpenDoc,
+}: Props) {
   const [tree, setTree] = useState<BinderDto>(view.tree);
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     restoredDocument(view.restore, view.tree),
@@ -133,6 +142,13 @@ export function ProjectWindow({ view, binderHidden, beforeBinderAction = noop, o
     binderWidth: width,
   });
   useCloseFlush(controller, writeState);
+
+  const openName =
+    selectedKind === "document" && selected && notText !== selectedId ? titleOf(selected) : null;
+  const edited = editor.saveState !== "saved";
+  useEffect(() => {
+    onOpenDoc?.(openName === null ? null : { name: openName, edited });
+  }, [onOpenDoc, openName, edited]);
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
