@@ -364,11 +364,46 @@ test("a drop on the Trash that fails shows no Undo toast", async () => {
   expect(document.querySelector(".toast")).toBeNull();
 });
 
-test("Delete still trashes without an Undo toast", async () => {
+async function expectUndoPutsBack() {
+  await expect.element(page.getByText("Moved “A” to the Trash.")).toBeVisible();
+  expect(fake.commands.itemPutBack).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await vi.waitFor(() => expect(fake.commands.itemPutBack).toHaveBeenCalledWith("a"));
+  expect(document.querySelector(".toast")).toBeNull();
+}
+
+test("Delete offers Undo, which puts the Item back", async () => {
   await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
   await row("A").click();
   await focusTree();
   await userEvent.keyboard("{Delete}");
   await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
-  expect(document.querySelector(".toast")).toBeNull();
+  await expectUndoPutsBack();
+});
+
+test("the context menu's Move to Trash offers Undo, which puts the Item back", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Move to Trash/ }).click();
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
+  await expectUndoPutsBack();
+});
+
+test("the menu bar's Move to Trash offers Undo, which puts the Item back", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await vi.waitFor(() => expect(fake.listenerCount("menu-chosen")).toBeGreaterThan(0));
+  await fake.emit("menu-chosen", { action: "move_to_trash" });
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalledWith("a"));
+  await expectUndoPutsBack();
+});
+
+test("a Delete that fails shows no Undo toast", async () => {
+  fake.commands.itemTrash.mockRejectedValue({ kind: "Io" });
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  await row("A").click();
+  await focusTree();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalled());
+  await expect.element(page.getByRole("button", { name: "Undo" })).not.toBeInTheDocument();
 });
