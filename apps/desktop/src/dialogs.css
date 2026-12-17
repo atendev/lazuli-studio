@@ -134,3 +134,37 @@
   min-height: 18px;
   overflow-wrap: anywhere;
 }
+.btns {
+  flex-wrap: wrap;
+}
+.dialog .btn.small {
+  height: auto;
+  padding: 2px 8px;
+  font-size: var(--lz-text-sm);
+}
+.dialog .copy-link {
+  margin-top: var(--lz-space-3);
+  margin-left: -8px;
+}
+.dialog .details {
+  margin-top: var(--lz-space-3);
+  color: var(--lz-danger);
+}
+.dialog .details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 500 var(--lz-text-sm) var(--lz-font-ui);
+}
+.dialog .details-text {
+  margin-top: 2px;
+  max-height: 96px;
+  overflow: auto;
+  font: 400 var(--lz-text-xs) / 1.45 var(--lz-font-mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.dialog .mono {
+  font-family: var(--lz-font-mono);
+  user-select: text;
+}

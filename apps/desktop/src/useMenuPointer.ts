@@ -61,13 +61,13 @@ export function useMenuPointer({
     return () => window.removeEventListener("resize", fit);
   }, [fit]);
 
-  const hoverRow = (i: number, entry: Entry) => {
+  const hoverRow = (i: number, entry: Entry, takingOver = false) => {
     cancelGrace();
     const cur = live.current.nav;
-    if (!cur || cur.kbd) return;
+    if (!cur || (cur.kbd && !takingOver)) return;
     const apply = () =>
       setNav((n) => (n && !n.kbd ? { ...n, item: i, sub: entry.sub ? -1 : null } : n));
-    if (cur.sub !== null && cur.item !== i)
+    if (!takingOver && cur.sub !== null && cur.item !== i)
       timer.current = window.setTimeout(apply, SUBMENU_GRACE_MS);
     else apply();
   };

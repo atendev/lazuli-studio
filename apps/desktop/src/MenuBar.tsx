@@ -127,7 +127,19 @@ export function MenuBar({ project }: { project: string }) {
     root.current?.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
   }, [focusKey, loaded]);
 
+  const hoverAt = (target: Element) => {
+    const k = target.closest<HTMLElement>("[data-k]")?.dataset.k ?? "";
+    const rowAt = /^i\d+\.(\d+)$/.exec(k);
+    const subAt = /^s\d+\.\d+\.(\d+)$/.exec(k);
+    if (rowAt) {
+      const i = Number(rowAt[1]);
+      const entry = entries[i];
+      if (entry) pointer.hoverRow(i, entry, true);
+    } else if (subAt) pointer.hoverSubRow(Number(subAt[1]));
+  };
+
   useMenuShortcuts({
+    hoverAt,
     live,
     root,
     setNav,

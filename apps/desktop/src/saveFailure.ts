@@ -1,4 +1,13 @@
 import type { SnapshotReasonDto } from "./bindings";
+import { coreErrorOf } from "./coreError";
+
+/** The raw reason a call failed, for the Details block. */
+export function detailOf(error: unknown): string | null {
+  const core = coreErrorOf(error);
+  if (core) return core.kind === "Io" ? core.message : core.kind;
+  if (error instanceof Error) return error.message;
+  return typeof error === "string" ? error : null;
+}
 
 /** The window calls the Save failed dialog needs besides the Document calls. */
 export type FailureApi = {
@@ -18,6 +27,8 @@ export type FailureView = {
   working: boolean;
   /** What the last Retry, Save a copy or Close anyway got wrong. */
   error: string | null;
+  /** The raw reason behind the last failure, shown under Details with a Copy details button. */
+  detail: string | null;
   /** Where Save a copy last wrote. */
   copiedTo: string | null;
 };
@@ -37,6 +48,7 @@ const SHUT: Omit<FailureView, "closing"> = {
   noRescue: false,
   working: false,
   error: null,
+  detail: null,
   copiedTo: null,
 };
 
@@ -55,6 +67,7 @@ export class SaveFailure {
   private alerted = false;
   private shown: FailureView | null = null;
   private epoch = 0;
+  private leaving = false;
 
   constructor(
     private readonly host: Host,
@@ -67,10 +80,10 @@ export class SaveFailure {
   }
 
   /** A save failed. The dialog opens unless it already showed for this streak. */
-  failed() {
+  failed(error?: unknown) {
     if (this.alerted) return;
     this.alerted = true;
-    this.show({ ...SHUT, closing: false });
+    this.show({ ...SHUT, closing: false, detail: detailOf(error) });
   }
 
   /** A save worked, so the next failure is a new one. */
@@ -98,13 +111,15 @@ export class SaveFailure {
       noRescue: false,
       working: this.shown?.working ?? false,
       error: null,
+      detail: this.shown?.detail ?? null,
       copiedTo: this.shown?.copiedTo ?? null,
     });
   }
 
   /** Escape or Keep editing: the dialog shuts and the status bar still says Not saved. */
   dismiss() {
-    if (this.shown?.working) return;
+    if (this.leaving) return;
+    this.epoch++;
     this.show(null);
   }
 
@@ -112,8 +127,13 @@ export class SaveFailure {
     const epoch = this.begin();
     try {
       await this.host.retry();
-    } catch {
-      if (epoch === this.epoch) this.patch({ error: "Still can’t save. Lazuli will keep trying." });
+    } catch (error) {
+      if (epoch === this.epoch) {
+        this.patch({
+          error: "Still can’t save. Lazuli will keep trying.",
+          detail: detailOf(error),
+        });
+      }
     }
     this.end(epoch);
   }
@@ -126,9 +146,12 @@ export class SaveFailure {
         await this.api.saveCopy(this.host.text(), dest);
         if (epoch === this.epoch) this.patch({ copiedTo: dest });
       }
-    } catch {
+    } catch (error) {
       if (epoch === this.epoch) {
-        this.patch({ error: "Lazuli couldn’t write the copy. Pick another place." });
+        this.patch({
+          error: "Lazuli couldn’t write the copy. Pick another place.",
+          detail: detailOf(error),
+        });
       }
     }
     this.end(epoch);
@@ -140,18 +163,22 @@ export class SaveFailure {
     if (!id || !this.shown?.closing || this.shown.noRescue) return;
     const text = this.host.text();
     const epoch = this.begin();
+    this.leaving = true;
     try {
       await this.host.snapshot(id, text, "CloseAnyway");
-    } catch {
-      if (epoch === this.epoch) this.patch({ noRescue: true });
+    } catch (error) {
+      if (epoch === this.epoch) this.patch({ noRescue: true, detail: detailOf(error) });
       this.end(epoch);
       return;
     }
     try {
       await this.api.closeWindow();
-    } catch {
+    } catch (error) {
       if (epoch === this.epoch) {
-        this.patch({ error: "Lazuli couldn’t close the window. Your text is kept." });
+        this.patch({
+          error: "Lazuli couldn’t close the window. Your text is kept.",
+          detail: detailOf(error),
+        });
       }
     }
     this.end(epoch);
@@ -164,10 +191,12 @@ export class SaveFailure {
 
   private end(epoch: number) {
     if (epoch !== this.epoch) return;
+    this.leaving = false;
     this.patch({ working: false });
   }
 
   private clear() {
+    this.leaving = false;
     this.alerted = false;
     this.show(null);
   }
