@@ -20,26 +20,11 @@ Can the menu bar keep one highlight, handle submenu hover and edges, preload sta
 
 ## Done when
 
-- [ ] Findings F30-F38 are fixed in the app (or each skipped one is named with the reason).
-- [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+- [x] Findings F30-F38 are fixed in the app (or each skipped one is named with the reason).
+- [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
 
-## Handoff
+## Resolution
 
-Branch `t3/menu-bar-behaviour`. Audit rounds used: 0 (no council dispatched yet). Context hit 154k.
+Done on branch `t3/menu-bar-behaviour-091`. F30-F38 are fixed: one `data-active` highlight, a 150ms submenu grace, disabled rows with no hover, an armed fill, a popup that paints only after `menuState` loads (refreshed on mount, focus, project change and after each command), first-letter type-ahead, a 28px row token with SVG chevron and tabular kbd, popup and submenu fitting through `useMenuPointer` and `placeSubmenu`, and a dim fade. Council: two seats, round 2, claude 8, gemini 8. Report: [091-menu-bar-behaviour-report.md](../assets/091-menu-bar-behaviour-report.md).
 
-Done (all F30-F38 implemented, uncommitted work committed as `wip:`):
-- tokens.css: group 4 values (`--lz-menu-row-height` 28px literal, `--lz-menubar-item-height`, `--lz-menu-item-active`, `--lz-opacity-dim`) moved into one commented `:root` block, removed from the 078 block.
-- menuModel.ts: `typeAheadIndex`, `placeSubmenu`, sub=-1 (mouse-open) handling, type-ahead in `navReduce`.
-- useMenuPointer.ts (new): hover highlight, 150ms submenu grace, leave, popup/submenu fit (fixed-position submenu, flip, max-height).
-- MenuBar.tsx: `data-active` single highlight, `data-armed`, preloaded menu state (`loaded`), SVG chevron.
-- menu.css / menuBar.css: no bare hover on `.menu.app`, disabled style, tabular kbd, dim transition, armed fill.
-- Tests: MenuBar.behaviour.test.tsx (new), menuModel.test.ts additions. Chromium vitest: 646 pass, 1 flaky perf test passed on rerun. tsc clean, biome 7 warnings (specificity). Light/dark screenshots checked by eye, fine.
-- deslop done.
-
-Left, in order:
-1. Run council audit (two seats: claude haiku + gemini; gpt out of quota). Diff saved at scratchpad 091.diff (regenerate with `git diff wayfinder/alpha-build-master`).
-2. Fix problems, up to five rounds total.
-3. Full local gates: cargo fmt/clippy/test, `bun test scripts`, `bun run scripts/contrast.ts`, tsc, biome ci, vitest.
-4. Decision report `.plan/maps/alpha-build/assets/091-menu-bar-behaviour-report.md`; wf-time close; resolution in ticket (delete this section); commit; push (no force).
-
-Known notes: F37 flip is unit-tested only (View popup sits at x≈86, so a left flip never fits in a browser test; the submenu is clamped inside the window). Context menu (F14/F76) not touched. `bun install --frozen-lockfile` was needed in this worktree. Files to read first: useMenuPointer.ts, MenuBar.tsx, menuBar.css.
+Timing: wall 13m, active 13m, user 0s, wait 26s, blocked 0s | implement 6m, audit 5m (1 round), fix 1m | tools 80 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $2.99 sonnet-5-5 + $0.02 haiku-5-5
