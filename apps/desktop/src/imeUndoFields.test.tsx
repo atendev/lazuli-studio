@@ -9,7 +9,9 @@ vi.mock("./bindings", async () => {
   const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
-vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ close: vi.fn(), setTitle: vi.fn(() => Promise.resolve()) }),
+}));
 vi.mock("./native", () => ({
   chooseFolder: (title: string) => fake.chooseFolder(title),
   homeFolder: () => fake.homeFolder(),
