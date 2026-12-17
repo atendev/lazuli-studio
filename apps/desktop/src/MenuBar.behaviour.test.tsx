@@ -283,3 +283,63 @@ test("the bar fades to the dim opacity when a dialog opens instead of jumping", 
   await settle(300);
   expect(getComputedStyle(bar).opacity).toBe("0.45");
 });
+
+function moveOver(el: Element, x: number, y: number) {
+  el.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
+}
+
+test("in keyboard mode the first popup row the pointer enters from outside lights at once", async () => {
+  await setup();
+  key("f", { altKey: true });
+  await settle();
+  const popup = menuOf("File").element();
+  expect(lit(popup)[0]).toBe(row(/^New Project/).element());
+  moveOver(document.body, 700, 500);
+  const save = row(/^Save/).element();
+  const r = save.getBoundingClientRect();
+  pointerTo(save);
+  moveOver(save, r.left + 5, r.top + 5);
+  await settle();
+  expect(lit(popup)).toEqual([save]);
+  const quit = row(/^Quit/).element();
+  pointerTo(quit, save);
+  await settle();
+  expect(lit(popup)).toEqual([quit]);
+});
+
+test("the first pointer move ever, landing on a popup row, lights it", async () => {
+  await setup();
+  key("f", { altKey: true });
+  await settle();
+  const quit = row(/^Quit/).element();
+  moveOver(quit, 20, 20);
+  await settle();
+  expect(lit(menuOf("File").element())).toEqual([quit]);
+});
+
+test("a pointer that has not moved leaves the keyboard row lit", async () => {
+  await setup();
+  key("f", { altKey: true });
+  await settle();
+  moveOver(document.body, 700, 500);
+  await settle();
+  const save = row(/^Save/).element();
+  moveOver(save, 700, 500);
+  await settle();
+  expect(lit(menuOf("File").element())).toEqual([row(/^New Project/).element()]);
+});
+
+test("with a submenu open by key, the first row the pointer enters lights without the grace wait", async () => {
+  await setup();
+  key("v", { altKey: true });
+  await settle();
+  await tap("ArrowDown");
+  await tap("ArrowDown");
+  await tap("ArrowRight");
+  await expect.element(page.getByRole("menuitemradio", { name: "Light" })).toBeVisible();
+  moveOver(document.body, 700, 500);
+  const zoom = row(/^Zoom in/).element();
+  moveOver(zoom, 20, 20);
+  await settle(40);
+  expect(lit(menuOf("View").element())).toEqual([zoom]);
+});
