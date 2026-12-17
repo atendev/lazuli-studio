@@ -252,7 +252,7 @@ test("a submenu stays inside a narrow, short window (the flip itself is in place
 test("rows share one height token, kbd uses tabular numbers and the chevron is an svg", async () => {
   await setup();
   await top("View").click();
-  const token = getComputedStyle(document.documentElement).getPropertyValue("--lz-menu-row-height");
+  const token = getComputedStyle(document.documentElement).getPropertyValue("--lz-row-height");
   expect(token.trim()).toBe("28px");
   for (const name of [/^Focus mode/, "Theme"])
     expect(row(name).element().getBoundingClientRect().height).toBe(28);
