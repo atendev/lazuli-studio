@@ -130,6 +130,7 @@ export const commands = {
   documentRecreate: vi.fn(),
   snapshotWrite: vi.fn(),
   saveCopy: vi.fn(),
+  revealSavedCopy: vi.fn(),
   projectClose: vi.fn(),
 };
 
@@ -212,6 +213,7 @@ export function resetFakes() {
   commands.documentRecreate.mockReset();
   commands.snapshotWrite.mockReset().mockResolvedValue(null);
   commands.saveCopy.mockReset().mockResolvedValue(null);
+  commands.revealSavedCopy.mockReset().mockResolvedValue(null);
   commands.projectClose.mockReset().mockResolvedValue(null);
   chooseFolder.mockReset().mockResolvedValue(null);
   homeFolder.mockReset().mockResolvedValue("/home/a");

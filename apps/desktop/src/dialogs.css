@@ -47,6 +47,10 @@
   color: var(--lz-text-secondary);
   overflow-wrap: anywhere;
 }
+.dialog .pth .btn {
+  display: block;
+  margin-top: var(--lz-space-2);
+}
 .btns {
   display: flex;
   justify-content: flex-end;

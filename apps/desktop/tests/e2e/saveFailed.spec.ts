@@ -44,6 +44,7 @@ async function mockCore(page: Page, snapshotWorks = true) {
         "project_close",
         "flush_done",
         "save_copy",
+        "reveal_saved_copy",
       ]);
       w.__lazuliMockIPC(
         (cmd, args) => {
@@ -61,7 +62,10 @@ async function mockCore(page: Page, snapshotWorks = true) {
             case "project_close":
             case "flush_done":
             case "save_copy":
+            case "reveal_saved_copy":
               return null;
+            case "plugin:dialog|save":
+              return "/tmp/copies/Chapter 3 copy.md";
             default:
               return fixed[cmd];
           }
@@ -170,4 +174,15 @@ test("the dialog fits a 340px window, shows the raw reason under Details and Esc
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(box).toContainText("The lantern swung. Mine.");
+});
+
+test("Show in folder appears after Save a copy and reveals that copy", async ({ page }) => {
+  await mockCore(page);
+  const { dialog } = await failing(page);
+  await expect(dialog.getByRole("button", { name: "Show in folder" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save a copy…" }).click();
+  await expect(dialog.getByText("/tmp/copies/Chapter 3 copy.md")).toBeVisible();
+  await dialog.getByRole("button", { name: "Show in folder" }).click();
+  await expect.poll(async () => (await calls(page, "reveal_saved_copy")).length).toBe(1);
+  expect((await calls(page, "reveal_saved_copy"))[0]?.args).toBeUndefined();
 });

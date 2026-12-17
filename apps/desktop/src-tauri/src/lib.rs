@@ -73,6 +73,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::document_recreate,
             commands::document_close,
             commands::save_copy,
+            commands::reveal_saved_copy,
             commands::flush_done,
         ])
         .events(collect_events![
@@ -204,6 +205,7 @@ pub fn run() {
                 )),
             );
             app.manage(shell.clone());
+            app.manage(commands::SavedCopies::default());
             #[cfg(unix)]
             if let Err(err) = signals::install(shell.clone()) {
                 eprintln!("could not watch SIGTERM: {err}");
