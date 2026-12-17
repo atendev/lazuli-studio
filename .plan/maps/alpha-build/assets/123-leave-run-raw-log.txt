@@ -1,0 +1,77 @@
+UA Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15 hash=#plain
+MARK R-start
+pointerdown 172,48 b=1 draggable=true
+mousedown 172,48 b=1 draggable=true
+mousemove 174,50 b=1
+dragstart Alpha
++dragging opacity=0.5
+dragenter 0,0 b=0 draggable=undefined
+dragenter 176,68 b=0 draggable=true
+dragleave target=DIV rt=bt xy=176,68
+dragover 176,76 b=0 draggable=true
++dropline
+dragleave target=bt rt=brow xy=175,84
+dragenter 175,84 b=0 draggable=true
+dragenter 174,92 b=0 draggable=true
+dragleave target=brow rt=brow xy=174,92
+dragleave target=brow rt=bt xy=174,100
+dragenter 174,100 b=0 draggable=true
++dropline
+-dropline
+dragenter 172,116 b=0 draggable=true
+dragleave target=bt rt=brow xy=172,116
+MARK R-out-to-right-pane
+dragenter 205,135 b=0 draggable=true
+dragleave target=brow rt=bt xy=205,135
+dragenter 238,154 b=0 draggable=undefined
+dragleave target=bt rt=PRE xy=238,154
+-dropline
+dragover 538,326 b=0 draggable=undefined
+dragend
+-dragging opacity=1
+dragleave target=PRE rt=null xy=572,346
+MARK R-back-into-tree
+MARK R-release
+MARK L-start
+mousedown 172,48 b=1 draggable=true
+mousemove 174,50 b=1
+dragstart Alpha
++dragging opacity=0.5
+dragenter 0,0 b=0 draggable=undefined
+dragleave target=DIV rt=bt xy=176,68
+dragenter 176,68 b=0 draggable=true
++dropline
+dragenter 175,84 b=0 draggable=true
+dragleave target=bt rt=brow xy=175,84
+dragenter 174,92 b=0 draggable=true
+dragleave target=brow rt=brow xy=174,92
+dragenter 174,100 b=0 draggable=true
+dragleave target=brow rt=bt xy=174,100
+-dropline
++dropline
+dragenter 172,116 b=0 draggable=true
+dragleave target=bt rt=brow xy=172,116
+MARK L-out-of-window
+dragenter 152,135 b=0 draggable=true
+dragleave target=brow rt=bt xy=152,135
+dragenter 132,154 b=0 draggable=true
+dragleave target=bt rt=bt xy=132,154
+dragleave target=bt rt=brow xy=112,173
+dragenter 112,173 b=0 draggable=true
+dragenter 92,192 b=0 draggable=undefined
+dragleave target=brow rt=bt xy=92,192
+dragenter 72,211 b=0 draggable=true
+dragleave target=bt rt=brow xy=72,211
++dropline
+-dropline
+dragenter 32,250 b=0 draggable=undefined
+dragleave target=brow rt=bt xy=32,250
+dragleave target=bt rt=brow sec xy=12,269
+dragenter 12,269 b=0 draggable=undefined
+dragleave target=brow sec rt=null xy=12,269
+dragend
+-dragging opacity=1
+-dropline
+MARK L-back-into-tree
+MARK L-release
+MARK END
