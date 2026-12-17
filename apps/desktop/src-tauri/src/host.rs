@@ -176,16 +176,25 @@ fn edit_page(window: &tauri::WebviewWindow, kind: Native) {
 #[cfg(not(target_os = "linux"))]
 fn edit_page(_window: &tauri::WebviewWindow, _kind: Native) {}
 
+/// A builder for a page of the app with Tauri's drop handler off. While it is on, Tauri replaces
+/// WebView2's drop target on Windows and in-page HTML5 drag, which the Binder uses, never reaches the page.
+fn page_window<'a>(
+    app: &'a AppHandle,
+    label: &str,
+    page: &str,
+) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into())).disable_drag_drop_handler()
+}
+
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
         let chrome = chrome(Kind::Main, OWN_CHROME);
         let (w, h) = size.unwrap_or(chrome.size);
-        let mut builder =
-            WebviewWindowBuilder::new(&self.app, label, WebviewUrl::App("index.html".into()))
-                .title(title)
-                .decorations(chrome.decorations)
-                .transparent(!chrome.decorations)
-                .inner_size(f64::from(w), f64::from(h));
+        let mut builder = page_window(&self.app, label, "index.html")
+            .title(title)
+            .decorations(chrome.decorations)
+            .transparent(!chrome.decorations)
+            .inner_size(f64::from(w), f64::from(h));
         if let Some((min_w, min_h)) = chrome.min_size {
             builder = builder.min_inner_size(f64::from(min_w), f64::from(min_h));
         }
@@ -286,7 +295,7 @@ impl WindowHost for TauriHost {
             return;
         }
         let chrome = chrome(Kind::About, OWN_CHROME);
-        let built = WebviewWindowBuilder::new(&self.app, ABOUT, WebviewUrl::App("about".into()))
+        let built = page_window(&self.app, ABOUT, "about")
             .title("About Lazuli")
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
@@ -308,16 +317,15 @@ impl WindowHost for TauriHost {
         }
         let chrome = chrome(Kind::Shortcuts, OWN_CHROME);
         let (min_w, min_h) = chrome.min_size.unwrap_or(chrome.size);
-        let built =
-            WebviewWindowBuilder::new(&self.app, SHORTCUTS, WebviewUrl::App("shortcuts".into()))
-                .title("Keyboard Shortcuts")
-                .decorations(chrome.decorations)
-                .transparent(!chrome.decorations)
-                .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
-                .min_inner_size(f64::from(min_w), f64::from(min_h))
-                .maximizable(false)
-                .minimizable(false)
-                .build();
+        let built = page_window(&self.app, SHORTCUTS, "shortcuts")
+            .title("Keyboard Shortcuts")
+            .decorations(chrome.decorations)
+            .transparent(!chrome.decorations)
+            .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
+            .min_inner_size(f64::from(min_w), f64::from(min_h))
+            .maximizable(false)
+            .minimizable(false)
+            .build();
         if let Err(err) = built {
             eprintln!("could not open the Keyboard Shortcuts window: {err}");
         }

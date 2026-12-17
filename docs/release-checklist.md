@@ -90,6 +90,15 @@ Open the scratch Project as an Obsidian vault and edit it in both apps. Use a co
 | 25 | Every untouched Document is byte-identical: `diff -q` prints nothing for it. | ☐ |
 | 26 | Reopening `/tmp/rt-work` in Lazuli shows all three Documents correctly, with no error and no missing item. | ☐ |
 
+### Windows drag and drop (ticket 125, unverified)
+
+Every window turns Tauri's drop handler off so the Binder's in-page drag works on Windows. This was read from the Tauri and wry source and never run on Windows. Run these on a Windows build; on Arch, run row 28 only.
+
+| # | Step | Expected | Pass |
+|---|---|---|---|
+| 27 | On Windows, open a Project and drag a Binder row to another place. | The drop line follows the pointer and the row moves on drop, as it does on Arch. | ☐ |
+| 28 | Drag a file from the file manager onto a Project window, the start window, About and Keyboard Shortcuts. | The page does not change or navigate to the file, and nothing opens. | ☐ |
+
 ## Recording a result
 
 Paste the row numbers that passed and the ones that failed into ticket 030. For a failed row, write what happened and open a new ticket on the alpha-build map, blocked by nothing. The release ticket waits for it. A row you could not run (no GNOME machine) is recorded as skipped with the reason, not as passed.
