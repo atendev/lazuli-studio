@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["112-delete-and-put-back-keys-on-binder-trash-rows-report.md"]
+claimed_by: wfm-alpha-build-master-1797504995
+claimed_at: 2026-12-17T11:10:00Z
 ---
 
 ## Question
