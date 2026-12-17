@@ -52,7 +52,7 @@ test("the start screen lists recent Projects and offers New project and Open pro
 
 test("the start screen says so when there are no recent Projects", async () => {
   render(<App />);
-  await expect.element(page.getByText("Projects you open or create appear here.")).toBeVisible();
+  await expect.element(page.getByText("No projects yet. Start with New project…")).toBeVisible();
 });
 
 test("on load the window asks for its Project and the launch report", async () => {

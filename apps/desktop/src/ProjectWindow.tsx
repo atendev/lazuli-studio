@@ -36,7 +36,7 @@ type Props = {
   binderHidden: boolean;
   /** Called before every rename, move and trash. It rejects when the open Document could not be saved. */
   beforeBinderAction?: () => Promise<void>;
-  onFailure?: (error: unknown) => void;
+  onFailure?: (error: unknown, action?: string) => void;
   /** Called with the open Document's title and unsaved state, and with null when none is open. */
   onOpenDoc?: (doc: OpenDocTitle | null) => void;
 };
@@ -238,7 +238,8 @@ export function ProjectWindow({
     [controller],
   );
   /** One Binder action from the menu: the flush hook first, and nothing happens when it rejects. */
-  const binderAction = (run: () => Promise<unknown>) => guarded(guard, run);
+  const binderAction = (run: () => Promise<unknown>, action?: string) =>
+    guarded({ ...guard, onFailure: (error) => hold.current.onFailure?.(error, action) }, run);
 
   const api = useMemo<BinderApi>(
     () => ({
@@ -256,17 +257,19 @@ export function ProjectWindow({
 
   const createItem = (kind: "document" | "folder") => {
     const { parent, index } = newItemTarget(treeNow.current, selectedNow.current);
-    void binderAction(() =>
-      createAndReveal(
-        api.create,
-        {
-          expand: (folder) => setExpanded((current) => new Set(current).add(folder)),
-          select: (id) => void requestSelect(id),
-        },
-        parent,
-        kind,
-        index,
-      ),
+    void binderAction(
+      () =>
+        createAndReveal(
+          api.create,
+          {
+            expand: (folder) => setExpanded((current) => new Set(current).add(folder)),
+            select: (id) => void requestSelect(id),
+          },
+          parent,
+          kind,
+          index,
+        ),
+      kind === "folder" ? "Couldn’t create the Folder" : "Couldn’t create the Document",
     );
   };
 
@@ -284,9 +287,11 @@ export function ProjectWindow({
       const id = selectedNow.current;
       const node = id ? findNode(treeNow.current, id) : null;
       if (id && node && sectionOf(treeNow.current, id) !== "trash")
-        void binderAction(() => commands.itemTrash(id));
+        void binderAction(() => commands.itemTrash(id), "Couldn’t move to the Trash");
     },
-    empty_trash: () => void binderAction(async () => setTrashAsk("ask")),
+    empty_trash: () => {
+      if (treeNow.current.trash.length > 0) void binderAction(async () => setTrashAsk("ask"));
+    },
   };
   useEvent(events.menuChosen, ({ action }) => {
     if (action in actions) actions[action as ProjectAction]();
@@ -297,7 +302,7 @@ export function ProjectWindow({
     try {
       await commands.trashEmpty();
     } catch (error) {
-      hold.current.onFailure?.(error);
+      hold.current.onFailure?.(error, "Couldn’t empty the Trash");
     }
     setTrashAsk(null);
     controller.focus();

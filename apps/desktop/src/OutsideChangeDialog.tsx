@@ -78,10 +78,10 @@ export function MissingDocument({
   return (
     <div className="empty-state" data-empty="missing">
       <Icon name="file-question" size={28} />
-      <p className="empty-title">{name} is missing</p>
+      <p className="empty-title">“{name}” is missing</p>
       <p className="empty-hint">
         The file was moved or deleted outside Lazuli. Recreate it to keep writing. Your text is
-        kept.
+        still in this window.
       </p>
       {state.outsideError ? (
         <p className="err" role="alert">

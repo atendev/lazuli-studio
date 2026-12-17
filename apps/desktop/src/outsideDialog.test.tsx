@@ -162,7 +162,7 @@ test("a dirty editor on document_missing sends a Deleted snapshot, keeps its tex
   controller.outside.markMissing();
   controller.outside.markMissing();
   await expect.element(page.getByRole("button", { name: "Recreate file" })).toBeVisible();
-  await expect.element(page.getByText("Chapter 3 is missing")).toBeVisible();
+  await expect.element(page.getByText("“Chapter 3” is missing")).toBeVisible();
   expect(api.snapshot).toHaveBeenCalledTimes(1);
   expect(api.snapshot).toHaveBeenCalledWith("a", "alpha!", "Deleted");
 

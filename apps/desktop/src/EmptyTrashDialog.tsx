@@ -1,6 +1,6 @@
 import { Modal } from "./Modal";
 
-/** Empty Trash, asked in the window: names the Project and how many Items go. Focus starts on Cancel. */
+/** Empty Trash, asked in the window: one sentence that names the Project and the count. Focus starts on Cancel. */
 export function EmptyTrashDialog({
   project,
   count,
@@ -14,26 +14,21 @@ export function EmptyTrashDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const items = count === 1 ? "1 item" : `${count} items`;
   return (
     <Modal title="Empty the Trash?" narrow onCancel={onCancel}>
       <div className="body">
         <p>
-          {count === 1 ? "1 item" : `${count} items`} in the Trash of “{project}” will move to your
-          system trash, so you can still restore them there.
+          Move {items} from “{project}” to your system trash? You can restore{" "}
+          {count === 1 ? "it" : "them"} from there.
         </p>
-        <p className="fine">Lazuli can’t undo this.</p>
       </div>
       <div className="btns">
         <button type="button" className="btn secondary" data-autofocus onClick={onCancel}>
           Cancel
         </button>
-        <button
-          type="button"
-          className="btn danger"
-          disabled={working || count === 0}
-          onClick={onConfirm}
-        >
-          Empty Trash
+        <button type="button" className="btn danger" disabled={working} onClick={onConfirm}>
+          Move {items} to system trash
         </button>
       </div>
     </Modal>
