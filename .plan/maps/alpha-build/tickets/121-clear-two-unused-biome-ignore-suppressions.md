@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["106-fix-the-nodescendingspecificity-warnings-in-styles-css-report.md"]
+claimed_by: wfm-alpha-build-master-1797496533
+claimed_at: 2026-12-17T09:07Z
 ---
 
 ## Question

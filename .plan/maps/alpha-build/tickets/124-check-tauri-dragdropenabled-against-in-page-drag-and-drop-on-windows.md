@@ -2,6 +2,8 @@
 type: research
 blocked_by: []
 assets: ["118-check-the-binder-drag-ghost-and-dragleave-on-the-tauri-webview-report.md"]
+claimed_by: wfm-alpha-build-master-1797496533
+claimed_at: 2026-12-17T09:07Z
 ---
 
 ## Question
