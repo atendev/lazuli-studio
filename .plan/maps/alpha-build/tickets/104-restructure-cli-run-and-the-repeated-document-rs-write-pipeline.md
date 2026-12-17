@@ -22,3 +22,11 @@ Can the 220-line CLI `run()` become one function per command, and `document.rs` 
 
 - [ ] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [ ] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
+
+Timing: wall 6m, active 4m, user 0s, wait 1m, blocked 0s | implement 3m, audit 2m (1 round) | tools 22 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 107k | cost $0.82 sonnet-5-5 + $0.01 haiku-5-5
+
+## Resolution
+
+`run()` is one function per command with `with_item`, `open_item` and `read_stdin` helpers; `SaveLoop` is debug-only; the three `unwrap_or_default` calls that printed `null` now propagate through `to_value`. `document.rs` shares `read_disk`, `write_text` and `open_for` across open, save and resolve. No behaviour change. Council round 1: claude 9, gemini 8. Report: assets/104-restructure-cli-run-and-the-repeated-document-rs-write-pipeline-report.md.
+
+Decisions line: CLI `run()` split per command, SaveLoop debug-only, serialise errors propagate; document.rs write pipeline shared via `read_disk`/`write_text`/`open_for`.
