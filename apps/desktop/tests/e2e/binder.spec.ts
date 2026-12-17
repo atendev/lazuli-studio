@@ -187,3 +187,21 @@ test("a Document that finishes opening after a rename started leaves the rename 
   await field.press("Enter");
   await expect(row(page, "Chapter 1")).toBeVisible();
 });
+
+test("a new Project shows a quiet row in each empty section, and the keyboard walks the rows", async ({
+  page,
+}) => {
+  await mockBinder(page, view);
+  await page.goto("/");
+  await expect(page.getByText("Nothing here yet")).toHaveCount(2);
+  await expect(page.getByText("Trash is empty")).toBeVisible();
+
+  await addDocument(page, "Manuscript");
+  await expect(page.getByText("Nothing here yet")).toHaveCount(1);
+  await page.getByRole("tree", { name: "Binder" }).focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("End");
+  await expect(row(page, "Untitled")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveCount(0);
+});

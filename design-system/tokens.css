@@ -130,6 +130,7 @@
   --lz-bg-active: rgba(27, 29, 34, 0.09);
   --lz-bg-selected: var(--lz-blue-100);
   --lz-bg-selected-strong: var(--lz-blue-600);
+  --lz-bg-selected-inactive: var(--lz-bg-active);
 
   --lz-text-primary: #1b1d22;
   --lz-text-secondary: var(--lz-gray-600);
@@ -332,7 +333,6 @@
 
   --lz-scrim: rgba(10, 12, 16, 0.42);
   --lz-danger-hover: #912018;
-  --lz-bg-selected-inactive: var(--lz-bg-active);
   --lz-scrollbar-thumb: #80868f;
   --lz-scrollbar-thumb-hover: var(--lz-text-tertiary);
 }
