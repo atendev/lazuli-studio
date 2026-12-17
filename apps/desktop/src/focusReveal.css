@@ -1,0 +1,49 @@
+.focus-reveal-zone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--lz-focus-reveal-zone);
+  z-index: var(--lz-z-popover);
+}
+.focus-reveal-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--lz-titlebar-height);
+  z-index: calc(var(--lz-z-popover) + 1);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lz-space-4);
+  padding: 0 var(--lz-space-4);
+  background: var(--lz-bg-canvas);
+  border-bottom: 1px solid var(--lz-border-subtle);
+  box-shadow: var(--lz-shadow-sm);
+  font: 400 var(--lz-text-sm) var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--lz-duration-base) var(--lz-ease-out),
+    visibility 0s linear var(--lz-duration-base);
+}
+.focus-reveal[data-shown] .focus-reveal-bar {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.focus-reveal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-reveal-bar .btn {
+  flex: none;
+  height: var(--lz-control-md);
+}

@@ -90,6 +90,10 @@
   --lz-control-lg: 32px;
   --lz-titlebar-height: 38px;
   --lz-statusbar-height: 24px;
+  --lz-focus-footer-height: 32px;
+  --lz-focus-reveal-zone: 8px;
+  --lz-focus-reveal-delay: 120ms;
+  --lz-focus-hide-delay: 600ms;
   --lz-input-height: var(--lz-control-lg);
   --lz-input-pad-x: 10px;
   --lz-field-label-gap: 6px;
@@ -109,6 +113,7 @@
   --lz-duration-fast: 100ms;
   --lz-duration-base: 160ms;
   --lz-duration-slow: 240ms;
+  --lz-duration-hint: var(--lz-duration-slow);
   --lz-scale-press: 0.97;
 
   /* Z order */
@@ -350,12 +355,6 @@
   --lz-dialog-width-large: 640px;
   --lz-dialog-margin: var(--lz-space-5);
 
-  --lz-focus-footer-height: 32px;
-  --lz-focus-reveal-zone: 8px;
-  --lz-focus-reveal-delay: 120ms;
-  --lz-focus-hide-delay: 600ms;
-
-  --lz-duration-hint: var(--lz-duration-slow);
   --lz-scale-enter: 0.96;
 
   --lz-scrim: rgba(10, 12, 16, 0.42);
@@ -373,7 +372,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-proposal="078"] {
-    --lz-duration-hint: 0ms;
     --lz-scale-enter: 1;
   }
 }

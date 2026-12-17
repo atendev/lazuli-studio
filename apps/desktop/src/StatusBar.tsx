@@ -15,16 +15,23 @@ type Props = {
   linkNote: string | null;
 };
 
-/** The footer: the word count and save state, or in focus mode the Esc hint and the word count. */
+/** The footer: the word count and save state, or in focus mode the Esc hint, a cue for a failed save or a link note, and the word count. */
 export function StatusBar({ focused, hint, editing, editor, linkNote }: Props) {
   const words = <span>{editing && !editor.missing ? `${editor.words} words` : null}</span>;
   if (focused) {
+    const state = editing && SAVE_PROBLEMS.has(editor.saveState) ? editor.saveState : null;
+    const cue = state ? SAVE_LABEL[state] : linkNote;
     return (
       <footer className="focus-footer">
         <span className="focus-hint" data-faded={hint ? undefined : "true"}>
           Esc to leave focus mode
         </span>
-        {words}
+        <span className="focus-end">
+          <span role="status" className="focus-cue" data-save-state={state ?? undefined}>
+            {cue}
+          </span>
+          {words}
+        </span>
       </footer>
     );
   }

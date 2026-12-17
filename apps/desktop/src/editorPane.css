@@ -47,6 +47,11 @@
   padding: var(--lz-space-7) var(--lz-space-6);
   caret-color: var(--lz-accent);
 }
+.window[data-pin] .cm-host .cm-content {
+  flex: none;
+  width: var(--lz-column-pin);
+  max-width: 100%;
+}
 .cm-host .cm-line {
   padding: 0;
 }
