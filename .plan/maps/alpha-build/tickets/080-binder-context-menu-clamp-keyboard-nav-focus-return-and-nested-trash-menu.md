@@ -19,17 +19,11 @@ Can the Binder context menu stay on screen, work from the keyboard, return focus
 
 ## Done when
 
-- [ ] Findings F12-F15 are fixed in the app (or each skipped one is named with the reason).
-- [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+- [x] Findings F12-F15 are fixed in the app (or each skipped one is named with the reason).
+- [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
 
-## Handoff
+## Resolution
 
-Branch `t3/binder-context-menu-clamp-keyboard`. Context hit 153k. Tag `wfm-alpha-build-080-1797467793`.
+F12 (clamp via `contextMenuModel.fitContextMenu`, "+" menu fixed under its button), F13 (focus into menu, arrows/Home/End/type-ahead, Enter/Space, Escape/Tab return focus, Shift+F10 and ContextMenu key), F14 (opacity fade only, one `data-active` highlight, `:active`, closers for resize, blur, scroll, outside right-click) and F15 (nested Trash shows a disabled "Put Back (inside a trashed folder)"; Empty Trash disabled when empty) are all fixed in `ContextMenu.tsx`, `Binder.tsx`, `menu.css`. Council round 3: claude 8, gemini 9 (gpt skipped, no quota). Report: `assets/080-binder-context-menu-clamp-keyboard-nav-focus-return-and-nested-trash-menu-report.md`.
 
-**Done (wip commit, audit round 1 used):** `ContextMenu.tsx` (clamp via `contextMenuModel.ts`, focus into menu, arrows/Home/End/type-ahead, Enter/Space, Escape/Tab, `data-active` single highlight, closers: resize, blur, tree scroll, contextmenu elsewhere, disabled items), Binder wiring (Shift+F10/ContextMenu key, focus return to tree or "+" button, "+" menu now fixed under the button via `alignEnd`, nested Trash disabled "Put Back (inside a trashed folder)", Empty Trash disabled when empty), `menu.css` (opacity fade via `@starting-style`, data-active rule; old `.menu:not(.app):hover` removed, no other user), tests in `Binder.test.tsx` and `contextMenuModel.test.ts`. 38 Binder tests plus model tests pass on Chromium, tsc passes. Light/dark screenshots checked (in session scratchpad, not kept).
-
-**Council r1 (two seats, Claude + Gemini):** claude haiku DISAPPROVE 7: blocking "+" menu may be clipped by scrolling `.tree` (rebutted: no transform/filter/contain in binder css; test added that elementFromPoint hits the item); minor Ctrl+key leaking to tree (fixed: `onKey` ignores events from inside `role=menu`, test added); minors declined: removed global hover rule (no other `.menu:not(.app)` user), role=menu inside role=tree, no exit fade (design says none). Gemini seat was cancelled before replying; its r1 verdict is missing.
-
-**Left, in order:** 1) uncommitted-after-this: run `deslop` skim; 2) council round 2 (continues counting at round 2): send claude seat the ledger rows above + changed hunks, and a fresh gemini seat the full diff (`git diff wayfinder/alpha-build-master`); 3) fix any findings; 4) write decision report to `.plan/maps/alpha-build/assets/080-...-report.md`, commit; 5) run all local gates (cargo fmt/clippy/test, bun test scripts, contrast.ts, tsc, biome ci (8 known warnings), vitest: 654 + new); 6) Timing close (`wf-time.py close`), delete this Handoff section, push, return DONE.
-
-**Read first:** `apps/desktop/src/ContextMenu.tsx`, `Binder.tsx`, `contextMenuModel.ts`, `Binder.test.tsx` (new tests after "the context menu shows the right entries").
+Timing: wall 25m, active 25m, user 0s, wait 0s, blocked 0s | implement 14m, audit 9m (2 rounds), fix 1m | tools 88 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $2.96 sonnet-5-5 + $0.03 haiku-5-5

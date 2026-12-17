@@ -354,7 +354,10 @@ test("a pointer leaving the menu puts the focus back on the menu, not a hidden c
   await expect.element(page.getByRole("menu")).toBeVisible();
   await userEvent.hover(page.getByRole("menuitem", { name: /^Move to Trash/ }));
   await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).not.toHaveFocus();
-  page.getByRole("menu").element().dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+  page
+    .getByRole("menu")
+    .element()
+    .dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
   await expect.element(page.getByRole("menu")).toHaveFocus();
 });
 
