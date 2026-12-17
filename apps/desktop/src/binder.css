@@ -2,9 +2,17 @@
   width: var(--binder-w, var(--lz-binder-width));
   flex: none;
   position: relative;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   background: var(--lz-bg-sidebar);
   border-right: 1px solid var(--lz-border-subtle);
+}
+.binder-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding: var(--lz-space-3) 0;
 }
 .grip {

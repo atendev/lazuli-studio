@@ -28,6 +28,7 @@ import { restoredDocument, useRestoreState, ViewportTracker } from "./restoreSta
 import { SaveFailedLayer, useCloseFlush, useFailureEvents } from "./SaveFailedDialog";
 import { StatusBar } from "./StatusBar";
 import type { OpenDocTitle } from "./TitleBar";
+import { ToastLayer, useToast } from "./Toast";
 import "./projectWindow.css";
 import "./binder.css";
 
@@ -224,6 +225,7 @@ export function ProjectWindow({
   );
 
   const binderRef = useRef<BinderHandle>(null);
+  const { toast, show: showToast } = useToast();
   /** The Empty Trash dialog: closed, asking, or emptying. */
   const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
 
@@ -290,7 +292,8 @@ export function ProjectWindow({
         void binderAction(() => commands.itemTrash(id), "Couldn’t move to the Trash");
     },
     empty_trash: () => {
-      if (treeNow.current.trash.length > 0) void binderAction(async () => setTrashAsk("ask"));
+      if (treeNow.current.trash.length === 0) showToast("The Trash is already empty.");
+      else void binderAction(async () => setTrashAsk("ask"));
     },
   };
   useEvent(events.menuChosen, ({ action }) => {
@@ -327,18 +330,20 @@ export function ProjectWindow({
             aria-label="Binder"
             style={{ ["--binder-w" as string]: `${width}px` }}
           >
-            <Binder
-              tree={tree}
-              selectedId={selectedId}
-              onSelect={(id) => void requestSelect(id)}
-              expanded={expanded}
-              onExpanded={(next) => {
-                setExpanded(next);
-                saveState({ expanded: [...next] });
-              }}
-              api={api}
-              handle={binderRef}
-            />
+            <div className="binder-scroll">
+              <Binder
+                tree={tree}
+                selectedId={selectedId}
+                onSelect={(id) => void requestSelect(id)}
+                expanded={expanded}
+                onExpanded={(next) => {
+                  setExpanded(next);
+                  saveState({ expanded: [...next] });
+                }}
+                api={api}
+                handle={binderRef}
+              />
+            </div>
             <BinderGrip
               width={width}
               onResize={setWidth}
@@ -382,6 +387,7 @@ export function ProjectWindow({
           onConfirm={() => void confirmEmptyTrash()}
         />
       ) : null}
+      <ToastLayer text={toast?.text ?? null} />
       <StatusBar
         focused={focus.focused}
         hint={focus.hint}

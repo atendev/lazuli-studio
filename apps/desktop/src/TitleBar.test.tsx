@@ -253,3 +253,14 @@ test("at 480px the Document name and its edited dot keep room beside a long Proj
   expect(doc.clientWidth).toBeGreaterThan(0);
   expect(dot.getBoundingClientRect().width).toBe(6);
 });
+
+test("the name is centred in the bar without a line-height", async () => {
+  await shell("My Novel", "all");
+  const name = document.querySelector(".tb-name") as HTMLElement;
+  expect(getComputedStyle(name).lineHeight).not.toBe("37px");
+  const bar = document.querySelector(".titlebar") as HTMLElement;
+  const b = bar.getBoundingClientRect();
+  const inner = b.height - 1;
+  const n = name.getBoundingClientRect();
+  expect(Math.abs(n.top - b.top + n.height / 2 - inner / 2)).toBeLessThanOrEqual(0.5);
+});
