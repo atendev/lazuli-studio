@@ -25,20 +25,24 @@
   font: 400 var(--lz-text-md) var(--lz-font-ui);
   user-select: none;
 }
-.tree:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--lz-focus-ring);
+.tree:focus-visible:not(:has(.brow.sel)) {
+  box-shadow: inset 0 0 0 var(--lz-focus-ring-width) var(--lz-focus-ring);
+}
+.tree:focus-visible .brow.sel {
+  outline: var(--lz-focus-ring-width) solid var(--lz-focus-ring);
+  outline-offset: -2px;
 }
 .brow {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: var(--lz-row-height);
   padding: 0 var(--lz-space-3) 0 8px;
   color: var(--lz-text-primary);
   cursor: default;
 }
-.brow:hover {
+.brow:not(.sec):not(.sel):hover {
   background: var(--lz-bg-hover);
 }
 .brow .ic {
@@ -62,10 +66,18 @@
   color: var(--lz-text-secondary);
 }
 .brow.sel {
+  background: var(--lz-bg-selected-inactive);
+}
+.tree:focus-within .brow.sel {
   background: var(--lz-bg-selected);
 }
 .brow.sel .ic {
   color: var(--lz-accent);
+}
+.brow.empty {
+  padding-left: 46px;
+  font-size: var(--lz-text-sm);
+  color: var(--lz-text-tertiary);
 }
 .brow.dim {
   color: var(--lz-text-tertiary);
