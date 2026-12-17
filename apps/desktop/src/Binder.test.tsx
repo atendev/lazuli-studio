@@ -517,7 +517,7 @@ test("the plus menu on a section header makes a Document or a Folder at the top"
   expect(page.getByRole("button", { name: "New in Trash" }).elements()).toHaveLength(0);
 });
 
-test("keyboard: arrows move, Enter renames and Delete moves to Trash", async () => {
+test("keyboard: arrows move, F2 renames and Delete moves to Trash", async () => {
   const api = fakeApi();
   await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
   const treeEl = page.getByRole("tree", { name: "Binder" });
@@ -528,7 +528,7 @@ test("keyboard: arrows move, Enter renames and Delete moves to Trash", async () 
   await expect.element(row("B")).toHaveAttribute("aria-selected", "true");
   await userEvent.keyboard("{ArrowUp}");
   await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
-  await userEvent.keyboard("{Enter}");
+  await userEvent.keyboard("{F2}");
   await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveValue("A");
   await userEvent.keyboard("{Escape}");
   (treeEl.element() as HTMLElement).focus();
@@ -633,7 +633,7 @@ test("Empty Trash from the Trash header opens the in-app dialog, and Cancel chan
   await expect.element(dialog).toBeVisible();
   await expect
     .poll(() => dialog.element().textContent)
-    .toContain("1 item in the Trash of “My Novel”");
+    .toContain("Move 1 item from “My Novel” to your system trash");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect.element(dialog).not.toBeInTheDocument();
@@ -654,7 +654,7 @@ test("Escape closes the Empty Trash dialog without emptying, and Empty Trash con
 
   await row("Trash").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await page.getByRole("button", { name: "Empty Trash" }).click();
+  await page.getByRole("button", { name: "Move 1 item to system trash" }).click();
   await vi.waitFor(() => expect(fake.commands.trashEmpty).toHaveBeenCalledTimes(1));
   await expect.element(dialog).not.toBeInTheDocument();
 });
@@ -740,7 +740,7 @@ test("the menu's Empty Trash opens the same dialog, with the Project name and Ca
   const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
   await expect
     .poll(() => dialog.element().textContent)
-    .toContain("2 items in the Trash of “My Novel”");
+    .toContain("Move 2 items from “My Novel” to your system trash");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   await expect.element(dialog).not.toBeInTheDocument();
@@ -788,4 +788,127 @@ test("hiding the Binder removes the column and showing it brings it back", async
   expect(page.getByRole("tree", { name: "Binder" }).elements()).toHaveLength(0);
   await rerender(<ProjectWindow view={view} binderHidden={false} />);
   await expect.element(row("A")).toBeVisible();
+});
+
+const treeBox = () => page.getByRole("tree", { name: "Binder" });
+const focusTree = () => (treeBox().element() as HTMLElement).focus();
+const bg = (name: string) => getComputedStyle(row(name).element()).backgroundColor;
+
+test("Home and End jump to the first and last row, and Enter does not rename", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B"), doc("c", "C")])} api={api} />);
+  focusTree();
+  await userEvent.keyboard("{End}");
+  await expect.element(row("C")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Home}");
+  await expect.element(row("A")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Enter}");
+  expect(page.getByRole("textbox", { name: "Name" }).elements()).toHaveLength(0);
+  expect(api.rename).not.toHaveBeenCalled();
+});
+
+test("Left on a child jumps to its parent; Right on an open folder enters it; Enter toggles a folder", async () => {
+  const api = fakeApi();
+  const t = tree([folder("f", "Part", [doc("a", "Inside")]), doc("b", "After")]);
+  await render(<Harness tree={t} api={api} open={["f"]} />);
+  await row("Inside").click();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.element(row("Part")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(row("Inside")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{ArrowLeft}{Enter}");
+  await expect.element(row("Part")).toHaveAttribute("aria-expanded", "false");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(row("Part")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("typing letters jumps to the next row that starts with them", async () => {
+  const api = fakeApi();
+  const t = tree([doc("a", "Alpha"), doc("b", "Beta"), doc("c", "Bravo"), doc("d", "Cobalt")]);
+  await render(<Harness tree={t} api={api} />);
+  focusTree();
+  await userEvent.keyboard("b");
+  await expect.element(row("Beta")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("b");
+  await expect.element(row("Bravo")).toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Escape}");
+  await new Promise((r) => setTimeout(r, 800));
+  await userEvent.keyboard("co");
+  await expect.element(row("Cobalt")).toHaveAttribute("aria-selected", "true");
+});
+
+test("the tree names the selected row as its active descendant", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  focusTree();
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+  const id = (row("B").element() as HTMLElement).id;
+  expect(id).not.toBe("");
+  await expect.element(treeBox()).toHaveAttribute("aria-activedescendant", id);
+});
+
+test("the keyboard row has an inset ring and the selected fill follows tree focus", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  focusTree();
+  await userEvent.keyboard("{ArrowDown}");
+  const el = row("A").element();
+  expect(getComputedStyle(el).outlineStyle).toBe("solid");
+  expect(getComputedStyle(el).outlineOffset).toBe("-2px");
+  expect(getComputedStyle(treeBox().element()).boxShadow).toBe("none");
+  const focused = bg("A");
+  (document.activeElement as HTMLElement).blur();
+  expect(bg("A")).not.toBe(focused);
+});
+
+test("a section header takes no hover fill", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A")])} api={api} />);
+  await page.getByRole("treeitem", { name: "Manuscript", exact: true }).hover();
+  const header = page.getByRole("treeitem", { name: "Manuscript", exact: true }).element();
+  expect(getComputedStyle(header).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("a row shows its full name as a tooltip only when the name is cut off", async () => {
+  const api = fakeApi();
+  const long = "Chapter 12 The long walk home (draft 3) and then some more words";
+  await render(<Harness tree={tree([doc("a", long), doc("b", "Short")])} api={api} />);
+  const title = (name: string) =>
+    row(name).element().querySelector<HTMLElement>(".bt") as HTMLElement;
+  await row(long).hover();
+  title(long).dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  await vi.waitFor(() => expect(title(long).title).toBe(long));
+  await row("Short").hover();
+  expect(title("Short").title).toBe("");
+});
+
+test("an empty section shows one quiet row that is not selectable and accepts a drop", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A")], [], [])} api={api} />);
+  const empty = page.getByText("Nothing here yet", { exact: true });
+  await expect.element(empty).toBeVisible();
+  expect(page.getByText("Trash is empty", { exact: true }).elements()).toHaveLength(1);
+  expect(page.getByText("Nothing here yet", { exact: true }).elements()).toHaveLength(1);
+  const quiet = empty.element() as HTMLElement;
+  expect(quiet.getAttribute("role")).toBe("none");
+  expect(quiet.hasAttribute("tabindex")).toBe(false);
+  await drag(el("A"), quiet, 0.5);
+  await vi.waitFor(() => expect(api.move).toHaveBeenCalledWith("a", { section: "research" }, 0));
+});
+
+test("an empty Trash row accepts a drop and trashes the Item", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A")])} api={api} />);
+  const empty = page.getByText("Trash is empty", { exact: true }).element() as HTMLElement;
+  await drag(el("A"), empty, 0.5);
+  await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("a"));
+});
+
+test("a section with rows shows no empty row, and the rows keep their name as the accessible label", async () => {
+  const api = fakeApi();
+  await render(
+    <Harness tree={tree([doc("a", "A")], [doc("r", "Note")], [doc("t", "Gone")])} api={api} />,
+  );
+  expect(page.getByText("Nothing here yet").elements()).toHaveLength(0);
+  expect(page.getByText("Trash is empty").elements()).toHaveLength(0);
 });

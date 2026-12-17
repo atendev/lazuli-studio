@@ -1,5 +1,6 @@
 .start {
   flex: 1;
+  min-width: 0;
   display: flex;
   min-height: 0;
   height: 100%;
@@ -53,6 +54,7 @@
 }
 .rrow {
   width: 100%;
+  min-width: 0;
   height: 44px;
   display: flex;
   flex-direction: column;
@@ -70,9 +72,16 @@
 .rlist li:first-child .rrow {
   background: var(--lz-bg-hover);
 }
+.rlist li {
+  min-width: 0;
+}
 .rname {
   font: 500 var(--lz-text-md) var(--lz-font-ui);
   color: var(--lz-text-primary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rpath {
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
@@ -84,5 +93,43 @@
 }
 .empty-recent {
   font: 400 var(--lz-text-md) var(--lz-font-ui);
-  color: var(--lz-text-tertiary);
+  color: var(--lz-text-secondary);
+}
+@media (max-width: 640px) {
+  .start {
+    flex-direction: column;
+  }
+  .s-left {
+    width: auto;
+    padding: 16px 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--lz-border-subtle);
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lz-space-3) var(--lz-space-4);
+  }
+  .s-left .logo {
+    width: 32px;
+    height: 32px;
+  }
+  .s-left h1 {
+    margin: 0;
+  }
+  .s-left .tag {
+    display: none;
+  }
+  .s-actions {
+    flex-direction: row;
+    margin: 0 0 0 auto;
+    align-self: auto;
+  }
+  .s-actions .btn {
+    width: auto;
+  }
+  .s-right {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 24px;
+  }
 }

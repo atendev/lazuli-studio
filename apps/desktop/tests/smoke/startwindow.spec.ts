@@ -113,7 +113,7 @@ describe("the start window, the About page and a new Project in the built app", 
     assert.equal(facts.tagline, "Long-form writing in plain Markdown files.");
     assert.deepEqual(facts.actions, ["New project…", "Open project…"]);
     assert.equal(facts.recentHeading, "Recent projects");
-    assert.equal(facts.recentEmpty, "Projects you open or create appear here.");
+    assert.equal(facts.recentEmpty, "No projects yet. Start with New project…");
     assert.deepEqual(facts.recentRows, []);
     assert.ok(facts.logoShown, "the logo has no size");
     assert.equal(await browser.getTitle(), "Lazuli");
