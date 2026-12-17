@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { planOf } from "./testing";
+import { planOf } from "../test-support/livePreview";
 
 // The cursor sits at the end of the text unless a test says otherwise, so the last line is the touched one.
 

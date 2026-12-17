@@ -12,6 +12,8 @@ import {
   visibleRows,
 } from "./binderModel";
 import type { BinderDto, ParentDto, SectionDto } from "./bindings";
+import "./binder.css";
+import "./menu.css";
 
 /** What the Binder asks of the window around it. Each call throws when the action fails. */
 export type BinderApi = {

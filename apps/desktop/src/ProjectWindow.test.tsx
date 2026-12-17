@@ -4,11 +4,11 @@ import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
 import type { BinderDto, NodeDto } from "./bindings";
-import * as fake from "./fakeBindings";
-import { chapter } from "./wordCountTesting";
+import * as fake from "./test-support/fakeBindings";
+import { chapter } from "./test-support/wordCount";
 
 vi.mock("./bindings", async () => {
-  const m = await import("./fakeBindings");
+  const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
 

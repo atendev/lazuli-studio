@@ -1,0 +1,57 @@
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lz-space-2);
+  padding: var(--lz-space-6);
+  text-align: center;
+  color: var(--lz-text-tertiary);
+}
+.empty-title {
+  margin: var(--lz-space-2) 0 0;
+  font: 600 var(--lz-text-lg) var(--lz-font-ui);
+  color: var(--lz-text-secondary);
+}
+.empty-hint {
+  margin: 0;
+  max-width: 34ch;
+  font: 400 var(--lz-text-md) var(--lz-font-ui);
+}
+.cm-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.cm-host .cm-editor {
+  flex: 1;
+  min-width: 0;
+  color: var(--lz-text-primary);
+  background: var(--lz-bg-page);
+}
+.cm-host .cm-editor.cm-focused {
+  outline: none;
+}
+.cm-host .cm-scroller {
+  font-family: var(--lz-font-manuscript);
+  font-size: var(--lz-ms-size);
+  line-height: var(--lz-ms-leading);
+  overflow: auto;
+}
+.cm-host .cm-content {
+  max-width: var(--lz-ms-measure);
+  margin: 0 auto;
+  padding: var(--lz-space-7) var(--lz-space-6);
+  caret-color: var(--lz-accent);
+}
+.cm-host .cm-line {
+  padding: 0;
+}
+.cm-host .cm-cursor {
+  border-left-color: var(--lz-accent);
+}
+.cm-host .cm-selectionBackground,
+.cm-host .cm-focused .cm-selectionBackground {
+  background: var(--lz-accent-subtle);
+}
