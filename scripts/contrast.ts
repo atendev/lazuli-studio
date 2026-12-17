@@ -6,11 +6,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export type Rgb = [number, number, number];
-export type Pair = { fg: string; bg: string; min: number; use: string };
+export type Pair = { fg: string; bg: string; min: number; use: string; over?: string };
 export type Result = Pair & { theme: string; ratio: number; pass: boolean };
 
 const TEXT = 4.5;
 const NON_TEXT = 3;
+// WCAG 1.4.3 exempts inactive controls, so a disabled label has no 4.5:1 duty. This floor keeps
+// it readable on every surface a button sits on.
+const DISABLED_FLOOR = 4.3;
 const SURFACES = ["bg-canvas", "bg-sidebar", "bg-page", "bg-raised"];
 
 export const PAIRS: Pair[] = [
@@ -24,6 +27,15 @@ export const PAIRS: Pair[] = [
   { fg: "text-on-accent", bg: "accent-hover", min: TEXT, use: "text" },
   { fg: "text-on-accent", bg: "bg-selected-strong", min: TEXT, use: "text" },
   { fg: "text-on-danger", bg: "danger", min: TEXT, use: "text" },
+  { fg: "danger-hover", bg: "bg-page", min: TEXT, use: "text" },
+  { fg: "danger-hover", bg: "bg-raised", min: TEXT, use: "text" },
+  ...["bg-raised", "bg-canvas", "bg-sidebar"].map((over) => ({
+    fg: "text-disabled",
+    bg: "bg-hover", // --lz-bg-disabled is bg-hover
+    over,
+    min: DISABLED_FLOOR,
+    use: "disabled label",
+  })),
   ...["danger", "warning", "success"].flatMap((name) => [
     { fg: name, bg: "bg-page", min: TEXT, use: "text" },
     { fg: name, bg: `${name}-subtle`, min: TEXT, use: "text" },
@@ -85,6 +97,14 @@ function resolveValue(tokens: Map<string, string>, name: string, seen = new Set<
   return ref ? resolveValue(tokens, ref[1] as string, new Set(seen).add(name)) : value;
 }
 
+/** A `rgba(r, g, b, a)` colour laid over an opaque backdrop, as RGB. */
+function overBackdrop(value: string, backdrop: Rgb): Rgb | null {
+  const m = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/.exec(value);
+  if (!m) return null;
+  const a = Number(m[4]);
+  return [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + backdrop[k] * (1 - a))) as Rgb;
+}
+
 /** A hex colour as RGB, or null when it is translucent or not a hex colour. */
 export function parseOpaque(value: string): Rgb | null {
   const m = /^#([0-9a-f]{6})$/i.exec(value);
@@ -114,7 +134,9 @@ export function checkTokens(css: string, pairs: Pair[] = PAIRS): Result[] {
   for (const [theme, tokens] of Object.entries(themes)) {
     for (const pair of pairs) {
       const fg = parseOpaque(resolveValue(tokens, pair.fg));
-      const bg = parseOpaque(resolveValue(tokens, pair.bg));
+      const backdrop = pair.over ? parseOpaque(resolveValue(tokens, pair.over)) : null;
+      const bgValue = resolveValue(tokens, pair.bg);
+      const bg = backdrop ? overBackdrop(bgValue, backdrop) : parseOpaque(bgValue);
       if (!fg || !bg)
         throw new Error(`${theme}: ${pair.fg} on ${pair.bg} is not an opaque hex colour`);
       const ratio = contrastRatio(fg, bg);
