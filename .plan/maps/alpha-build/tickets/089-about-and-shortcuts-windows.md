@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["075-ui-audit-findings.md"]
+claimed_by: wfm-alpha-build-master-1797467793
+claimed_at: 2026-12-17T00:37:08Z
 ---
 
 ## Question
