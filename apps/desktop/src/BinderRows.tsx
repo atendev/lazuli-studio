@@ -8,7 +8,13 @@ import "./binder.css";
 /** One choice of a Binder menu. */
 export type MenuChoice = { label: string; hint?: string; disabled?: boolean; run: () => void };
 
-export type SectionInfo = { id: SectionDto; title: string; icon: "book" | "library" | "trash" };
+export type SectionInfo = {
+  id: SectionDto;
+  title: string;
+  icon: "book" | "library" | "trash";
+  /** The quiet row shown while the section holds nothing. */
+  empty: string;
+};
 
 type SectionRowProps = {
   section: SectionInfo;
@@ -60,6 +66,35 @@ export function SectionRow({
           <Icon name="plus" />
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Rows indent 16px a level, up to this many levels, so a deep row keeps room for its title. */
+const MAX_INDENT_LEVELS = 6;
+const indentOf = (depth: number) => Math.min(depth, MAX_INDENT_LEVELS) * 16;
+
+/** The DOM id of an Item row, which the tree names in `aria-activedescendant`. */
+export const rowDomId = (id: string) => `binder-row-${id}`;
+
+/** Gives a title the full name as a tooltip only while the row cuts it short. */
+function titleIfTruncated(e: MouseEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  if (el.scrollWidth > el.clientWidth) el.title = el.textContent ?? "";
+  else el.removeAttribute("title");
+}
+
+type EmptyRowProps = {
+  text: string;
+  onDragOver: (e: DragEvent) => void;
+  onDrop: () => void;
+};
+
+/** The quiet row of an empty section. It cannot be focused or selected, but accepts a drop. */
+export function EmptyRow({ text, onDragOver, onDrop }: EmptyRowProps) {
+  return (
+    <div className="brow empty" role="none" onDragOver={onDragOver} onDrop={onDrop}>
+      {text}
     </div>
   );
 }
@@ -141,13 +176,15 @@ export function TreeRow(p: TreeRowProps) {
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the tree element handles every key */}
       <div
         tabIndex={-1}
+        id={rowDomId(row.node.id)}
         className={cls.filter(Boolean).join(" ")}
         role="treeitem"
+        aria-label={titleOf(row.node)}
         aria-selected={p.selected}
         aria-level={row.depth + 2}
         aria-expanded={row.kind === "folder" ? row.open : undefined}
         data-kind={row.kind}
-        style={{ paddingLeft: 8 + row.depth * 16 }}
+        style={{ paddingLeft: 8 + indentOf(row.depth) }}
         draggable={(!p.editing && row.section !== "trash") || undefined}
         onClick={p.onSelect}
         onDoubleClick={p.onStartRename}
@@ -180,17 +217,20 @@ export function TreeRow(p: TreeRowProps) {
             onCancel={p.onCancelRename}
           />
         ) : (
-          <span className="bt">{titleOf(row.node)}</span>
+          // biome-ignore lint/a11y/noStaticElementInteractions: the tooltip is a pointer-only extra; the row's aria-label carries the name
+          <span className="bt" onMouseEnter={titleIfTruncated}>
+            {titleOf(row.node)}
+          </span>
         )}
       </div>
       {p.editing && p.problem ? (
-        <div className="hint" role="alert" style={{ left: 36 + row.depth * 16 }}>
+        <div className="hint" role="alert" style={{ left: 36 + indentOf(row.depth) }}>
           <Icon name="alert" size={12} />
           {p.problem}
         </div>
       ) : null}
       {p.dropBefore ? (
-        <div className="dropline" style={{ marginLeft: 36 + row.depth * 16 }} />
+        <div className="dropline" style={{ marginLeft: 36 + indentOf(row.depth) }} />
       ) : null}
     </div>
   );
