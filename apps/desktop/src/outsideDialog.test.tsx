@@ -165,7 +165,7 @@ test("a dirty editor on document_missing sends a Deleted snapshot, keeps its tex
   // Nothing is saved while the file is gone.
   await tick(SAVE_DELAY_MS * 12);
   expect(api.save).not.toHaveBeenCalled();
-  await controller.flush();
+  await controller.saveNow();
 
   await page.getByRole("button", { name: "Recreate file" }).click();
   await vi.waitFor(() => expect(api.recreate).toHaveBeenCalledWith("a"));

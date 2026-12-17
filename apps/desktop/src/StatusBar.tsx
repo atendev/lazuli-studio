@@ -1,5 +1,6 @@
 import { SAVE_LABEL } from "./EditorPane";
 import type { Snapshot } from "./editorController";
+import "./status.css";
 
 /** Save states the link message never hides. */
 const SAVE_PROBLEMS: ReadonlySet<string> = new Set(["failed", "conflict"]);

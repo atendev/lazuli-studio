@@ -1,8 +1,8 @@
 import { undo } from "@codemirror/commands";
 import { describe, expect, test } from "vitest";
-import { parseText } from "../livePreview/testing";
+import { run, session } from "../test-support/formatting";
+import { parseText } from "../test-support/livePreview";
 import { toggleDocumentLink, toggleLink } from "./links";
-import { run, session } from "./testing";
 
 test("the grammar parses an empty link as a Link with four marks", () => {
   const { tree } = parseText("[]()");

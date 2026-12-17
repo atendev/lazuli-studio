@@ -1,8 +1,8 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { expect, test } from "vitest";
+import { randomMarkdown, rng } from "../test-support/livePreview";
 import { livePreview } from "./index";
-import { randomMarkdown, rng } from "./testing";
 
 /** The core hands the editor text with `\n` line endings only (the encoding envelope keeps the rest). */
 function asEditorText(text: string): string {

@@ -5,11 +5,11 @@ import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
 import type { BinderDto, NodeDto } from "./bindings";
-import * as fake from "./fakeBindings";
 import { HINT_MS } from "./focusMode";
+import * as fake from "./test-support/fakeBindings";
 
 vi.mock("./bindings", async () => {
-  const m = await import("./fakeBindings");
+  const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
 

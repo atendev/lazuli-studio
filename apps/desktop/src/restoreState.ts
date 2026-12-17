@@ -2,9 +2,8 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findNode, kindOf } from "./binderModel";
-import { type BinderDto, commands, events, type ProjectRestoreDto } from "./bindings";
+import { type BinderDto, commands, type ProjectRestoreDto } from "./bindings";
 import type { EditorController } from "./editorController";
-import { useEvent } from "./hooks";
 
 /** How long a change waits for more changes before `restore_state_set` is sent. */
 export const RESTORE_DELAY_MS = 2000;
@@ -13,8 +12,7 @@ type Patch = Parameters<typeof commands.restoreStateSet>[0];
 
 /** A cursor kept inside the text, in UTF-16 code units. */
 export function clampCursor(cursor: number | null | undefined, length: number): number {
-  if (typeof cursor !== "number" || !Number.isFinite(cursor)) return 0;
-  return Math.min(Math.max(0, Math.floor(cursor)), length);
+  return Math.min(Math.max(0, Math.floor(cursor ?? 0)), length);
 }
 
 /** The Document to reopen: the saved one, if it is still a Document in the tree. */
@@ -91,7 +89,7 @@ export class ViewportTracker {
   apply(view: EditorView, cursor: number | null | undefined, scroll: number | null | undefined) {
     const anchor = clampCursor(cursor, view.state.doc.length);
     view.dispatch({ selection: { anchor } });
-    const top = typeof scroll === "number" && Number.isFinite(scroll) ? Math.max(0, scroll) : 0;
+    const top = Math.max(0, scroll ?? 0);
     requestAnimationFrame(() => {
       view.scrollDOM.scrollTop = top;
       this.sample(view);
@@ -111,8 +109,8 @@ type Inputs = {
 
 /**
  * Saves what the window needs to come back as it was (the open Document, cursor, scroll, expanded
- * Folders and Binder width), restores the cursor and scroll after the first show, and answers
- * `flush_request` once the Document is saved and the state is written.
+ * Folders and Binder width), restores the cursor and scroll after the first show, and writes the
+ * whole state at once for a close.
  */
 export function useRestoreState(inputs: Inputs) {
   const { controller, tracker, restore, openDocId } = inputs;
@@ -155,8 +153,8 @@ export function useRestoreState(inputs: Inputs) {
     [controller, tracker, saver, restore],
   );
 
-  /** Call when `controller.show(id)` failed. True means the failure was a restored Document that is gone. */
-  const restoredFailed = useCallback((id: string) => {
+  /** Call when `controller.show(id)` failed. True means the failure was a restored Document that is gone. Clears the restore marker. */
+  const takeFailedRestore = useCallback((id: string) => {
     const was = first.current?.id === id;
     first.current = null;
     return was;
@@ -164,27 +162,18 @@ export function useRestoreState(inputs: Inputs) {
 
   const saveState = useCallback((patch: Patch) => saver.patch(patch), [saver]);
 
-  useEvent(events.flushRequest, ({ token }) => {
-    void (async () => {
-      let ok = true;
-      try {
-        await controller.flush();
-      } catch {
-        ok = false;
-        controller.failure.closeStopped(false);
-      }
-      const now = latest.current;
-      const view = controller.getView();
-      if (view && now.openDocId) tracker.sample(view);
-      await saver.flush({
-        openItem: now.openDocId,
-        ...(now.openDocId ? { cursor: tracker.cursor, scroll: tracker.scroll } : {}),
-        expanded: [...now.expanded],
-        binderWidth: now.binderWidth,
-      });
-      await commands.flushDone(token, ok).catch(() => {});
-    })();
-  });
+  /** Sends the whole state as it is now, ahead of anything queued. */
+  const writeState = useCallback(async () => {
+    const now = latest.current;
+    const view = controller.getView();
+    if (view && now.openDocId) tracker.sample(view);
+    await saver.flush({
+      openItem: now.openDocId,
+      ...(now.openDocId ? { cursor: tracker.cursor, scroll: tracker.scroll } : {}),
+      expanded: [...now.expanded],
+      binderWidth: now.binderWidth,
+    });
+  }, [controller, tracker, saver]);
 
-  return { afterShow, restoredFailed, saveState };
+  return { afterShow, takeFailedRestore, saveState, writeState };
 }

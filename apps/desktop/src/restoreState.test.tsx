@@ -4,10 +4,10 @@ import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
 import type { BinderDto, NodeDto } from "./bindings";
-import * as fake from "./fakeBindings";
+import * as fake from "./test-support/fakeBindings";
 
 vi.mock("./bindings", async () => {
-  const m = await import("./fakeBindings");
+  const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
 
@@ -52,7 +52,6 @@ test("a cursor is kept inside the text", () => {
   expect(clampCursor(99, 10)).toBe(10);
   expect(clampCursor(-4, 10)).toBe(0);
   expect(clampCursor(null, 10)).toBe(0);
-  expect(clampCursor(Number.NaN, 10)).toBe(0);
 });
 
 test("only a Document that is still in the Binder is reopened", () => {

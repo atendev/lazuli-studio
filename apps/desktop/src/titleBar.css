@@ -1,0 +1,116 @@
+.frame {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--lz-bg-page);
+  --lz-bar-offset: var(--lz-titlebar-height);
+}
+.frame[data-edge="line"] {
+  border-radius: var(--lz-radius-window);
+}
+.frame[data-edge="line"] > .titlebar {
+  border-radius: var(--lz-radius-window) var(--lz-radius-window) 0 0;
+}
+.frame[data-edge="line"] > .frame-body {
+  border-radius: 0 0 var(--lz-radius-window) var(--lz-radius-window);
+  overflow: hidden;
+}
+.frame[data-edge="line"] .scrim {
+  border-radius: 0 0 var(--lz-radius-window) var(--lz-radius-window);
+}
+.frame[data-edge="line"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--lz-z-modal) + 1);
+  border-radius: inherit;
+  box-shadow: var(--lz-window-edge);
+  pointer-events: none;
+}
+.frame-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.frame-body > * {
+  flex: 1;
+  min-height: 0;
+}
+.titlebar {
+  height: var(--lz-titlebar-height);
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  background: var(--lz-bg-canvas);
+  border-bottom: 1px solid var(--lz-border-subtle);
+  color: var(--lz-text-primary);
+  user-select: none;
+}
+.titlebar[data-controls="close"] {
+  grid-template-columns: minmax(42px, 1fr) minmax(0, auto) minmax(42px, 1fr);
+  background: var(--lz-bg-raised);
+}
+/* The in-app menus take this place. */
+.titlebar[data-controls="all"] .tb-menus {
+  min-width: 184px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--lz-space-1);
+}
+.tb-name {
+  padding: 0 var(--lz-space-4);
+  line-height: 37px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-controls {
+  display: flex;
+  justify-content: flex-end;
+}
+.titlebar .tb-controls button {
+  width: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--lz-text-secondary);
+}
+.tb-controls button:hover {
+  background: var(--lz-bg-hover);
+}
+.tb-controls button.tb-close:hover {
+  background: var(--lz-danger);
+  color: var(--lz-text-on-danger);
+}
+.frame[data-edge="line"] .tb-controls button.tb-close {
+  border-top-right-radius: var(--lz-radius-window);
+}
+.titlebar[data-unfocused] .tb-name,
+.titlebar[data-unfocused] button {
+  color: var(--lz-text-tertiary);
+}
+.frame:has([data-focus="on"]) {
+  border-radius: 0;
+  --lz-bar-offset: 0px;
+}
+.frame:has([data-focus="on"]) > .frame-body {
+  border-radius: 0;
+}
+.frame:has([data-focus="on"]) .scrim {
+  border-radius: 0;
+}
+.frame:has([data-focus="on"])::after {
+  display: none;
+}
+.frame:has([data-focus="on"]) > .titlebar {
+  display: none;
+}
+.frame .scrim {
+  top: var(--lz-bar-offset);
+}

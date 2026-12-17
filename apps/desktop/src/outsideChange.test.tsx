@@ -8,7 +8,7 @@ import "./styles.css";
 import type { SaveOutcomeDto } from "./bindings";
 import { EditorPane } from "./EditorPane";
 import { type DocumentApi, EditorController, SAVE_DELAY_MS } from "./editorController";
-import { rebaseMerged } from "./outsideChange";
+import { rebaseMerged } from "./textDiff";
 
 const MOD = /Mac/i.test(navigator.platform) ? "Meta" : "Control";
 const saved = (hash: string): SaveOutcomeDto => ({ result: "Saved", hash });

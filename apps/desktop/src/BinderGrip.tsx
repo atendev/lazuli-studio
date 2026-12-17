@@ -1,4 +1,5 @@
 import { BINDER_MAX, BINDER_MIN, clampBinderWidth } from "./binderModel";
+import "./binder.css";
 
 type Props = {
   width: number;
