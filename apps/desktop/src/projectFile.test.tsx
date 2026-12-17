@@ -9,6 +9,9 @@ vi.mock("./bindings", async () => {
   const m = await import("./test-support/fakeBindings");
   return { commands: m.commands, events: m.events };
 });
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ setTitle: () => Promise.resolve() }),
+}));
 vi.mock("./native", () => ({ chooseFolder: (title: string) => fake.chooseFolder(title) }));
 
 import { useState } from "react";

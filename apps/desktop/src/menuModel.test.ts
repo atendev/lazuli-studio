@@ -12,6 +12,8 @@ import {
   type Nav,
   navReduce,
   parseAccelerator,
+  placeSubmenu,
+  typeAheadIndex,
 } from "./menuModel";
 import { FAKE_MENU } from "./test-support/fakeBindings";
 
@@ -196,4 +198,54 @@ test("navReduce closes on Escape from the bar and on Tab, and passes other keys 
   expect(press(nav(), "x")).toEqual({ kind: "swallow" });
   expect(press(nav(), "x", { ctrlKey: true })).toEqual({ kind: "pass" });
   expect(press(nav(), "F5")).toEqual({ kind: "pass" });
+});
+
+test("a letter jumps to the next row that starts with it, wraps, and skips nothing else", () => {
+  const rows = ["Save", "New Document", "Save a copy", "Quit"].map((label) =>
+    entry("x", { label }),
+  );
+  expect(typeAheadIndex(rows, 0, "s")).toBe(2);
+  expect(typeAheadIndex(rows, 2, "S")).toBe(0);
+  expect(typeAheadIndex(rows, -1, "n")).toBe(1);
+  expect(typeAheadIndex(rows, 1, "n")).toBe(1);
+  expect(typeAheadIndex(rows, 0, "z")).toBe(-1);
+  expect(typeAheadIndex([], 0, "s")).toBe(-1);
+});
+
+test("navReduce type-ahead moves the row in the menu or its submenu, and swallows a miss", () => {
+  const withNames = [
+    entry("a", { label: "Alpha" }),
+    entry("b", { label: "Beta" }),
+    entries[2] as Entry,
+  ];
+  const c = { entries: withNames, topCount: 4 };
+  expect(navReduce(nav({ item: 0 }), keyEvent("b"), c)).toMatchObject({ nav: { item: 1 } });
+  expect(navReduce(nav({ item: 0 }), keyEvent("t"), c)).toMatchObject({ nav: { item: 2 } });
+  expect(navReduce(nav({ item: 2, sub: 0 }), keyEvent("d"), c)).toMatchObject({ nav: { sub: 1 } });
+  expect(navReduce(nav({ item: 0 }), keyEvent("q"), c)).toEqual({ kind: "swallow" });
+  expect(navReduce(nav({ open: false }), keyEvent("b"), c)).toEqual({ kind: "swallow" });
+});
+
+test("ArrowUp from a submenu the mouse opened goes to its last row", () => {
+  expect(press(nav({ item: 2, sub: -1 }), "ArrowUp")).toMatchObject({ nav: { sub: 1 } });
+  expect(press(nav({ item: 2, sub: -1 }), "ArrowDown")).toMatchObject({ nav: { sub: 0 } });
+});
+
+test("placeSubmenu opens right, flips left at the edge and rises off the bottom edge", () => {
+  const o = { margin: 8, gap: 4, pad: 6 };
+  const row = { left: 100, right: 300, top: 50 };
+  const size = { width: 160, height: 90 };
+  expect(placeSubmenu(row, size, { width: 800, height: 600 }, o)).toEqual({
+    left: 304,
+    top: 44,
+    maxHeight: 584,
+  });
+  expect(
+    placeSubmenu({ ...row, left: 300, right: 500 }, size, { width: 600, height: 600 }, o).left,
+  ).toBe(136);
+  expect(placeSubmenu({ ...row, top: 560 }, size, { width: 800, height: 600 }, o).top).toBe(502);
+  expect(placeSubmenu(row, size, { width: 200, height: 100 }, o)).toMatchObject({
+    left: 8,
+    maxHeight: 84,
+  });
 });

@@ -11,7 +11,7 @@ use lazuli_core::watch::{watch, WatchMode, WatchOptions};
 use lazuli_core::CoreError;
 use lazuli_core::{Event, EventSink};
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
@@ -103,6 +103,7 @@ enum Command {
         rescue_dir: Option<PathBuf>,
     },
     /// Save two 1 MiB texts alternately, forever, printing `saved` after each save (the kill-mid-save test kills it).
+    #[cfg(debug_assertions)]
     #[command(hide = true)]
     SaveLoop { project: PathBuf, item: String },
     /// Three-way merge of MINE and THEIRS over BASE (three files); exits 10 on a conflict.
@@ -115,6 +116,7 @@ enum Command {
 }
 
 /// One of the two 1 MiB texts `save-loop` alternates: `tag`, a line number and a line break per line.
+#[cfg(debug_assertions)]
 fn loop_text(tag: char) -> String {
     let mut text = String::new();
     let mut line = 0u32;
@@ -158,221 +160,307 @@ fn main() -> ExitCode {
 fn run(cli: &Cli) -> Result<u8, CoreError> {
     let registry = Registry::default();
     match &cli.command {
-        Command::New { dir, name } => {
-            lazuli_core::names::check_name(name)?;
-            std::fs::create_dir_all(dir)?;
-            let project = registry.create(dir, name)?;
-            let view = project.view(None);
-            if cli.json {
-                print_json(&view)?;
-            } else {
-                println!("Created {}", view.path);
-            }
-        }
-        Command::Tree { project } => {
-            let project = open(&registry, project)?;
-            let tree = project.binder_get();
-            if cli.json {
-                print_json(&tree)?;
-            } else {
-                print!("{}", tree_text(&tree));
-            }
-        }
+        Command::New { dir, name } => new_project(cli, &registry, dir, name),
+        Command::Tree { project } => tree(cli, &registry, project),
         Command::Watch { project, document } => {
-            watch_project(&registry, project, document.as_deref())?
+            watch_project(&registry, project, document.as_deref())
         }
-        Command::Reconcile { project } => {
-            let project = open(&registry, project)?;
-            let changes = project.open_report();
-            let links = project.link_report();
-            if links.recovered {
-                eprintln!(
-                    "finished an interrupted rename: rewrote links in {} Documents",
-                    links.rewritten
-                );
-                for failure in &links.failed {
-                    eprintln!("could not rewrite {}: {}", failure.path, failure.error);
-                }
-            }
-            if cli.json {
-                print_json(changes)?;
-            } else {
-                print!("{}", reconcile_text(changes));
-            }
-        }
+        Command::Reconcile { project } => reconcile(cli, &registry, project),
         Command::Add {
             project,
             parent,
             name,
             folder,
             index,
-        } => {
-            let mut project = open(&registry, project)?;
-            let parent = project.resolve_parent(parent)?;
-            let kind = if *folder {
-                ItemKind::Folder
-            } else {
-                ItemKind::Document
-            };
-            let node = project.item_create(&parent, *index, kind, name.as_deref())?;
-            let path = project.item_path(&node.id)?;
-            report(
-                cli,
-                &serde_json::json!({ "id": node.id, "name": node.name, "path": path }),
-                &path,
-            )?;
-        }
+        } => add(
+            cli,
+            &registry,
+            project,
+            parent,
+            name.as_deref(),
+            *folder,
+            *index,
+        ),
         Command::Rename {
             project,
             item,
             name,
-        } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            project.item_rename(&id, name)?;
-            report_item(cli, &project, &id)?;
-        }
+        } => with_item(cli, &registry, project, item, |project, id| {
+            project.item_rename(id, name)
+        }),
         Command::Move {
             project,
             item,
             parent,
             index,
-        } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
+        } => with_item(cli, &registry, project, item, |project, id| {
             let parent = project.resolve_parent(parent)?;
-            project.item_move(&id, &parent, *index)?;
-            report_item(cli, &project, &id)?;
-        }
+            project.item_move(id, &parent, *index)
+        }),
         Command::Trash { project, item } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            project.item_trash(&id)?;
-            report_item(cli, &project, &id)?;
+            with_item(cli, &registry, project, item, |project, id| {
+                project.item_trash(id)
+            })
         }
         Command::PutBack { project, item } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            project.item_put_back(&id)?;
-            report_item(cli, &project, &id)?;
+            with_item(cli, &registry, project, item, |project, id| {
+                project.item_put_back(id)
+            })
         }
         Command::EmptyTrash { project, trash_dir } => {
-            let mut project = open(&registry, project)?;
-            let trasher: Box<dyn Trasher> = match trash_dir {
-                Some(dir) => Box::new(DirTrash::new(dir)),
-                None => Box::new(SystemTrash),
-            };
-            let emptied = project.trash_empty(trasher.as_ref())?;
-            report(
-                cli,
-                &serde_json::json!({ "emptied": emptied }),
-                &format!("Emptied {emptied}"),
-            )?;
+            empty_trash(cli, &registry, project, trash_dir.as_deref())
         }
-        Command::Cat { project, item } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            let opened = project.document_open(&id)?;
-            if cli.json {
-                print_json(&opened)?;
-            } else {
-                print_text(&opened.text)?;
-                eprintln!("hash {}", opened.hash);
-            }
-        }
+        Command::Cat { project, item } => cat(cli, &registry, project, item),
         Command::Save {
             project,
             item,
             base,
             base_file,
-        } => {
-            let mut text = String::new();
-            std::io::stdin()
-                .read_to_string(&mut text)
-                .map_err(|_| CoreError::NotText)?;
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            let hash = match (base_file, base) {
-                (Some(file), _) => {
-                    let base_text = std::fs::read_to_string(file)?;
-                    project.document_open_with_base(&id, &base_text)?
-                }
-                (None, Some(base)) => {
-                    project.document_open(&id)?;
-                    base.clone()
-                }
-                (None, None) => project.document_open(&id)?.hash,
-            };
-            let outcome = project.document_save(&id, &hash, &text)?;
-            report(cli, &outcome_json(&outcome), &outcome_text(&outcome))?;
-        }
-        Command::SaveLoop { project, item } => {
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            let mut hash = project.document_open(&id)?.hash;
-            let texts = [loop_text('B'), loop_text('A')];
-            for text in texts.iter().cycle() {
-                match project.document_save(&id, &hash, text)? {
-                    SaveOutcome::Saved { hash: new } | SaveOutcome::Unchanged { hash: new } => {
-                        hash = new;
-                        println!("saved");
-                    }
-                    other => {
-                        return Err(CoreError::Io {
-                            message: format!("save-loop: {other:?}"),
-                        })
-                    }
-                }
-            }
-        }
+        } => save(
+            cli,
+            &registry,
+            project,
+            item,
+            base.as_deref(),
+            base_file.as_deref(),
+        ),
+        #[cfg(debug_assertions)]
+        Command::SaveLoop { project, item } => save_loop(&registry, project, item),
         Command::Snapshot {
             project,
             item,
             reason,
             rescue_dir,
-        } => {
-            let mut text = String::new();
-            std::io::stdin()
-                .read_to_string(&mut text)
-                .map_err(|_| CoreError::NotText)?;
-            let mut project = open(&registry, project)?;
-            let id = project.resolve_item(item)?;
-            project.set_rescue_dir(rescue_dir.clone());
-            let stored = project.snapshot_write(&id, &text, *reason)?;
-            let line = match &stored {
-                Stored::Project { file } => format!("Snapshot {file}"),
-                Stored::Rescue { path } => format!("Rescue {}", path.display()),
-            };
-            report(
-                cli,
-                &serde_json::to_value(&stored).unwrap_or_default(),
-                &line,
-            )?;
+        } => snapshot(cli, &registry, project, item, *reason, rescue_dir.as_ref()),
+        Command::Merge { base, mine, theirs } => merge(cli, base, mine, theirs),
+    }
+}
+
+fn new_project(cli: &Cli, registry: &Registry, dir: &Path, name: &str) -> Result<u8, CoreError> {
+    lazuli_core::names::check_name(name)?;
+    std::fs::create_dir_all(dir)?;
+    let project = registry.create(dir, name)?;
+    let view = project.view(None);
+    if cli.json {
+        print_json(&view)?;
+    } else {
+        println!("Created {}", view.path);
+    }
+    Ok(0)
+}
+
+fn tree(cli: &Cli, registry: &Registry, path: &Path) -> Result<u8, CoreError> {
+    let project = open(registry, path)?;
+    let tree = project.binder_get();
+    if cli.json {
+        print_json(&tree)?;
+    } else {
+        print!("{}", tree_text(&tree));
+    }
+    Ok(0)
+}
+
+fn reconcile(cli: &Cli, registry: &Registry, path: &Path) -> Result<u8, CoreError> {
+    let project = open(registry, path)?;
+    let changes = project.open_report();
+    let links = project.link_report();
+    if links.recovered {
+        eprintln!(
+            "finished an interrupted rename: rewrote links in {} Documents",
+            links.rewritten
+        );
+        for failure in &links.failed {
+            eprintln!("could not rewrite {}: {}", failure.path, failure.error);
         }
-        Command::Merge { base, mine, theirs } => {
-            let read = |p: &PathBuf| std::fs::read_to_string(p).map_err(CoreError::from);
-            let merged = merge3(&read(base)?, &read(mine)?, &read(theirs)?);
-            return match merged {
-                Merge::Clean(text) => {
-                    if cli.json {
-                        print_json(&serde_json::json!({ "result": "merged", "text": text }))?;
-                    } else {
-                        print_text(&text)?;
-                    }
-                    Ok(0)
-                }
-                Merge::Conflict => {
-                    if cli.json {
-                        print_json(&serde_json::json!({ "result": "conflict" }))?;
-                    } else {
-                        eprintln!("lazuli: conflict");
-                    }
-                    Ok(EXIT_CONFLICT)
-                }
-            };
+    }
+    if cli.json {
+        print_json(changes)?;
+    } else {
+        print!("{}", reconcile_text(changes));
+    }
+    Ok(0)
+}
+
+fn add(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    parent: &str,
+    name: Option<&str>,
+    folder: bool,
+    index: Option<usize>,
+) -> Result<u8, CoreError> {
+    let mut project = open(registry, path)?;
+    let parent = project.resolve_parent(parent)?;
+    let kind = if folder {
+        ItemKind::Folder
+    } else {
+        ItemKind::Document
+    };
+    let node = project.item_create(&parent, index, kind, name)?;
+    let path = project.item_path(&node.id)?;
+    report(
+        cli,
+        &serde_json::json!({ "id": node.id, "name": node.name, "path": path }),
+        &path,
+    )?;
+    Ok(0)
+}
+
+/// Opens the Project, resolves `item`, applies `change` to it and reports the Item's new path.
+fn with_item(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    item: &str,
+    change: impl FnOnce(&mut Project, &str) -> Result<(), CoreError>,
+) -> Result<u8, CoreError> {
+    let (mut project, id) = open_item(registry, path, item)?;
+    change(&mut project, &id)?;
+    report_item(cli, &project, &id)?;
+    Ok(0)
+}
+
+fn empty_trash(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    trash_dir: Option<&Path>,
+) -> Result<u8, CoreError> {
+    let mut project = open(registry, path)?;
+    let trasher: Box<dyn Trasher> = match trash_dir {
+        Some(dir) => Box::new(DirTrash::new(dir)),
+        None => Box::new(SystemTrash),
+    };
+    let emptied = project.trash_empty(trasher.as_ref())?;
+    report(
+        cli,
+        &serde_json::json!({ "emptied": emptied }),
+        &format!("Emptied {emptied}"),
+    )?;
+    Ok(0)
+}
+
+fn cat(cli: &Cli, registry: &Registry, path: &Path, item: &str) -> Result<u8, CoreError> {
+    let (mut project, id) = open_item(registry, path, item)?;
+    let opened = project.document_open(&id)?;
+    if cli.json {
+        print_json(&opened)?;
+    } else {
+        print_text(&opened.text)?;
+        eprintln!("hash {}", opened.hash);
+    }
+    Ok(0)
+}
+
+fn save(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    item: &str,
+    base: Option<&str>,
+    base_file: Option<&Path>,
+) -> Result<u8, CoreError> {
+    let text = read_stdin()?;
+    let (mut project, id) = open_item(registry, path, item)?;
+    let hash = match (base_file, base) {
+        (Some(file), _) => {
+            let base_text = std::fs::read_to_string(file)?;
+            project.document_open_with_base(&id, &base_text)?
+        }
+        (None, Some(base)) => {
+            project.document_open(&id)?;
+            base.to_string()
+        }
+        (None, None) => project.document_open(&id)?.hash,
+    };
+    let outcome = project.document_save(&id, &hash, &text)?;
+    report(cli, &to_value(&outcome)?, &outcome_text(&outcome))?;
+    Ok(0)
+}
+
+/// Debug builds only: the kill-mid-save test starts it and kills it between saves.
+#[cfg(debug_assertions)]
+fn save_loop(registry: &Registry, path: &Path, item: &str) -> Result<u8, CoreError> {
+    let (mut project, id) = open_item(registry, path, item)?;
+    let mut hash = project.document_open(&id)?.hash;
+    let texts = [loop_text('B'), loop_text('A')];
+    for text in texts.iter().cycle() {
+        match project.document_save(&id, &hash, text)? {
+            SaveOutcome::Saved { hash: new } | SaveOutcome::Unchanged { hash: new } => {
+                hash = new;
+                println!("saved");
+            }
+            other => {
+                return Err(CoreError::Io {
+                    message: format!("save-loop: {other:?}"),
+                })
+            }
         }
     }
     Ok(0)
+}
+
+fn snapshot(
+    cli: &Cli,
+    registry: &Registry,
+    path: &Path,
+    item: &str,
+    reason: SnapshotReason,
+    rescue_dir: Option<&PathBuf>,
+) -> Result<u8, CoreError> {
+    let text = read_stdin()?;
+    let (mut project, id) = open_item(registry, path, item)?;
+    project.set_rescue_dir(rescue_dir.cloned());
+    let stored = project.snapshot_write(&id, &text, reason)?;
+    let line = match &stored {
+        Stored::Project { file } => format!("Snapshot {file}"),
+        Stored::Rescue { path } => format!("Rescue {}", path.display()),
+    };
+    report(cli, &to_value(&stored)?, &line)?;
+    Ok(0)
+}
+
+fn merge(cli: &Cli, base: &Path, mine: &Path, theirs: &Path) -> Result<u8, CoreError> {
+    let read = |p: &Path| std::fs::read_to_string(p).map_err(CoreError::from);
+    match merge3(&read(base)?, &read(mine)?, &read(theirs)?) {
+        Merge::Clean(text) => {
+            if cli.json {
+                print_json(&serde_json::json!({ "result": "merged", "text": text }))?;
+            } else {
+                print_text(&text)?;
+            }
+            Ok(0)
+        }
+        Merge::Conflict => {
+            if cli.json {
+                print_json(&serde_json::json!({ "result": "conflict" }))?;
+            } else {
+                eprintln!("lazuli: conflict");
+            }
+            Ok(EXIT_CONFLICT)
+        }
+    }
+}
+
+fn read_stdin() -> Result<String, CoreError> {
+    let mut text = String::new();
+    std::io::stdin()
+        .read_to_string(&mut text)
+        .map_err(|_| CoreError::NotText)?;
+    Ok(text)
+}
+
+fn to_value<T: serde::Serialize>(value: &T) -> Result<serde_json::Value, CoreError> {
+    serde_json::to_value(value).map_err(|e| CoreError::Io {
+        message: e.to_string(),
+    })
+}
+
+fn open_item(registry: &Registry, path: &Path, item: &str) -> Result<(Project, String), CoreError> {
+    let project = open(registry, path)?;
+    let id = project.resolve_item(item)?;
+    Ok((project, id))
 }
 
 fn print_text(text: &str) -> Result<(), CoreError> {
@@ -380,10 +468,6 @@ fn print_text(text: &str) -> Result<(), CoreError> {
     out.write_all(text.as_bytes())?;
     out.flush()?;
     Ok(())
-}
-
-fn outcome_json(outcome: &SaveOutcome) -> serde_json::Value {
-    serde_json::to_value(outcome).unwrap_or_default()
 }
 
 fn outcome_text(outcome: &SaveOutcome) -> String {
@@ -408,9 +492,9 @@ fn print_json<T: serde::Serialize>(value: &T) -> Result<(), CoreError> {
 /// from edits by the hash cache on disk, so `lazuli save` from a second shell prints nothing.
 fn watch_project(
     registry: &Registry,
-    path: &std::path::Path,
+    path: &Path,
     document: Option<&str>,
-) -> Result<(), CoreError> {
+) -> Result<u8, CoreError> {
     let mut project = open(registry, path)?;
     if let Some(spec) = document {
         let id = project.resolve_item(spec)?;
@@ -462,7 +546,7 @@ fn print_line(line: &serde_json::Value) {
     let _ = out.flush();
 }
 
-fn open(registry: &Registry, path: &std::path::Path) -> Result<Project, CoreError> {
+fn open(registry: &Registry, path: &Path) -> Result<Project, CoreError> {
     match registry.open(path)? {
         OpenOutcome::Opened(project) => {
             let mut project = *project;
@@ -506,7 +590,7 @@ fn report_item(cli: &Cli, project: &Project, id: &str) -> Result<(), CoreError> 
     let mut json = serde_json::json!({ "id": id, "path": path });
     let mut text = path;
     if links.rewritten > 0 || !links.failed.is_empty() {
-        json["links"] = serde_json::to_value(links).unwrap_or_default();
+        json["links"] = to_value(links)?;
         text.push_str(&format!("\nrewrote links in {} Documents", links.rewritten));
         for failure in &links.failed {
             text.push_str(&format!(
