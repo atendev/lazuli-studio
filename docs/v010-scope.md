@@ -106,6 +106,8 @@ The core architecture ticket picked auto-save (`docs/core-architecture.md`). Fil
 | Scrivenings | later | Needs a multi-Document view and per-file saves. |
 | Corkboard | later | Needs storage for synopsis, label and status. |
 | Outline | later | Same reason as the corkboard. |
+| Task list checkboxes | later | A task item renders as a list item, with `[ ]` or `[x]` shown as text after the marker. There is no checkbox to click. See [Kept forms](markdown-dialect.md#kept-forms-in-v010). |
+| Table rendering | later | A GFM pipe table shows as a source block. Rendering one needs a design that keeps its place and height when the cursor enters it, because the cursor never moves other lines. See [Live preview](markdown-dialect.md#live-preview-in-v010). |
 
 ## Inspector
 
