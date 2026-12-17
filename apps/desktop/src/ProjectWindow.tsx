@@ -252,7 +252,7 @@ export function ProjectWindow({
       move: (id, parent, index) => commands.itemMove(id, parent, index),
       trash: (id) => commands.itemTrash(id),
       putBack: (id) => commands.itemPutBack(id),
-      trashedByDrop: (id, title) =>
+      trashed: (id, title) =>
         showToast(`Moved “${title}” to the Trash.`, {
           label: "Undo",
           run: () =>
@@ -302,7 +302,10 @@ export function ProjectWindow({
       const id = selectedNow.current;
       const node = id ? findNode(treeNow.current, id) : null;
       if (id && node && sectionOf(treeNow.current, id) !== "trash")
-        void binderAction(() => commands.itemTrash(id), "Couldn’t move to the Trash");
+        void binderAction(async () => {
+          await api.trash(id);
+          api.trashed?.(id, titleOf(node));
+        }, "Couldn’t move to the Trash");
     },
     empty_trash: () => {
       if (treeNow.current.trash.length === 0) showToast("The Trash is already empty.");
