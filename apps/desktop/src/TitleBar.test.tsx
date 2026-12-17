@@ -198,3 +198,58 @@ test("focus mode hides the bar and edge, and Escape brings both back", async () 
   expect(getComputedStyle(frame()).borderTopLeftRadius).toBe("12px");
   expect(win.close).not.toHaveBeenCalled();
 });
+
+test("a Document name leads the Project name, and a dot marks unsaved changes", async () => {
+  const view = await render(
+    <WindowFrame title="My Novel" doc={{ name: "Chapter 1", edited: false }} controls="all">
+      <div />
+    </WindowFrame>,
+  );
+  const name = document.querySelector(".tb-name") as HTMLElement;
+  expect(name.textContent).toBe("Chapter 1 \u2013 My Novel");
+  expect(name.title).toBe("Chapter 1 \u2013 My Novel");
+  expect(name.querySelector(".tb-edited")).toBeNull();
+  await view.rerender(
+    <WindowFrame title="My Novel" doc={{ name: "Chapter 1", edited: true }} controls="all">
+      <div />
+    </WindowFrame>,
+  );
+  expect(name.querySelector(".tb-edited")).not.toBeNull();
+});
+
+test("a long Document name shrinks before the Project name does", async () => {
+  await page.viewport(640, 320);
+  await render(
+    <WindowFrame
+      title="My Novel"
+      doc={{
+        name: "The Extraordinarily Long Chapter Title of the Lapis Cartographers",
+        edited: false,
+      }}
+      controls="all"
+    >
+      <div />
+    </WindowFrame>,
+  );
+  const doc = document.querySelector(".tb-doc") as HTMLElement;
+  const proj = document.querySelector(".tb-proj") as HTMLElement;
+  expect(doc.scrollWidth).toBeGreaterThan(doc.clientWidth);
+  expect(proj.clientWidth).toBeGreaterThanOrEqual(proj.scrollWidth * 0.8);
+});
+
+test("at 480px the Document name and its edited dot keep room beside a long Project name", async () => {
+  await page.viewport(480, 320);
+  await render(
+    <WindowFrame
+      title="The Extraordinarily Long Project Name of the Cartographers"
+      doc={{ name: "Chapter One", edited: true }}
+      controls="all"
+    >
+      <div />
+    </WindowFrame>,
+  );
+  const doc = document.querySelector(".tb-doc") as HTMLElement;
+  const dot = document.querySelector(".tb-edited") as HTMLElement;
+  expect(doc.clientWidth).toBeGreaterThan(0);
+  expect(dot.getBoundingClientRect().width).toBe(6);
+});

@@ -88,7 +88,6 @@
   --lz-find-count-width: 14ch;
   --lz-find-lift: 0px;
   --lz-control-lg: 32px;
-  --lz-row-height: 26px;
   --lz-titlebar-height: 38px;
   --lz-statusbar-height: 24px;
   --lz-input-height: var(--lz-control-lg);
@@ -98,6 +97,11 @@
   --lz-focus-halo-width: 3px;
   --lz-binder-width: 260px;
   --lz-inspector-width: 300px;
+
+  /* Row and control sizes (proposal 078 group 8, ticket 089) */
+  --lz-row-height: 28px;
+  --lz-kbd-height: 20px;
+  /* end row and control sizes */
 
   /* Motion */
   --lz-ease-out: cubic-bezier(0.2, 0, 0, 1);
@@ -291,11 +295,10 @@
 }
 
 /*
- * Menus and the armed menu bar label (proposal 078 group 4, moved by ticket 091). The row height is a
- * literal until the row-height token (group 8) moves too; it then becomes var(--lz-row-height).
+ * Menus and the armed menu bar label (proposal 078 group 4, moved by ticket 091).
  */
 :root {
-  --lz-menu-row-height: 28px;
+  --lz-menu-row-height: var(--lz-row-height);
   --lz-menubar-item-height: var(--lz-control-md);
   --lz-menu-item-active: var(--lz-bg-active);
   --lz-opacity-dim: 0.45;
@@ -308,8 +311,6 @@
  * values into the blocks above and delete this one. Rules are in components.md "Proposal 078".
  */
 [data-proposal="078"] {
-  --lz-row-height: 28px;
-  --lz-kbd-height: 20px;
   --lz-dropline-height: 2px;
 
   --lz-dialog-width: 440px;

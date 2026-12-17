@@ -11,11 +11,16 @@ function onWindow(run: (win: Window) => Promise<unknown>) {
   void (async () => run(getCurrentWindow()))().catch(() => {});
 }
 
+/** Closes this window. It does nothing where there is no Tauri window. */
+export function closeWindow() {
+  onWindow((win) => win.close());
+}
+
 /** Escape closes this window (About and Keyboard Shortcuts). */
 export function useCloseOnEscape() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onWindow((win) => win.close());
+      if (e.key === "Escape") closeWindow();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -63,8 +68,12 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+/** The Document open in a project window, and whether it holds changes not yet saved. */
+export type OpenDocTitle = { name: string; edited: boolean };
+
 type Props = {
   title: string;
+  doc?: OpenDocTitle | null;
   /** "close" is for About and Keyboard Shortcuts, which have no menus. */
   controls: "all" | "close";
   children: ReactNode;
@@ -74,7 +83,7 @@ type Props = {
  * The window's own title bar and 1px border around the page. macOS keeps the OS title bar, so the
  * page is returned as it is there.
  */
-export function WindowFrame({ title, controls, children }: Props) {
+export function WindowFrame({ title, doc, controls, children }: Props) {
   const { maximized, fullscreen, focused } = useWindowState();
   if (MAC) return <>{children}</>;
   const all = controls === "all";
@@ -94,9 +103,28 @@ export function WindowFrame({ title, controls, children }: Props) {
         <div className="tb-menus" data-tauri-drag-region>
           {all ? <MenuBar project={title} /> : null}
         </div>
-        <div className="tb-name" title={title} data-tauri-drag-region>
-          {title}
-        </div>
+        {doc ? (
+          <div
+            className="tb-name tb-pair"
+            title={`${doc.name} \u2013 ${title}`}
+            data-tauri-drag-region
+          >
+            {doc.edited ? <span className="tb-edited" role="img" aria-label="Edited" /> : null}
+            <span className="tb-doc" data-tauri-drag-region>
+              {doc.name}
+            </span>
+            <span className="tb-sep" aria-hidden data-tauri-drag-region>
+              {" \u2013 "}
+            </span>
+            <span className="tb-proj" data-tauri-drag-region>
+              {title}
+            </span>
+          </div>
+        ) : (
+          <div className="tb-name" title={title} data-tauri-drag-region>
+            {title}
+          </div>
+        )}
         <div className="tb-controls">
           {all ? (
             <>

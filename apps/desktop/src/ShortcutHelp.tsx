@@ -28,11 +28,7 @@ export function ShortcutHelp() {
 
   return (
     <main className="shortcuts">
-      <h1>Formatting</h1>
-      <p className="note">
-        Select text first. Press a key again to take the mark off. Every command is one step of
-        Undo.
-      </p>
+      <h1>Keyboard shortcuts</h1>
       {shortcutGroups().map((group) => (
         <section key={group.id} aria-labelledby={`sc-${group.id}`}>
           <h2 id={`sc-${group.id}`}>{group.title}</h2>
