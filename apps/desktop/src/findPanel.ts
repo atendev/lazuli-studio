@@ -12,12 +12,27 @@ import {
   setSearchQuery,
 } from "@codemirror/search";
 import type { EditorState, Extension } from "@codemirror/state";
-import { type EditorView, keymap, type Panel, type ViewUpdate } from "@codemirror/view";
+import { EditorView, keymap, type Panel, type ViewUpdate } from "@codemirror/view";
 import { findTheme } from "./findTheme";
 
 const COUNT_CAP = 1000;
-const CLEARANCE = 8;
+const ANNOUNCE_DELAY_MS = 300;
+const NOTICE_MS = 3000;
 const LIFT_VAR = "--lz-find-lift";
+
+function clearance(view: EditorView): number {
+  const raw = getComputedStyle(view.dom).getPropertyValue("--lz-find-clearance");
+  return Number.parseFloat(raw) || 0;
+}
+
+/** How many matches Replace all would change, with no cap. */
+function matchTotal(state: EditorState): number {
+  const query = getSearchQuery(state);
+  if (!query.valid) return 0;
+  let total = 0;
+  for (const cursor = query.getCursor(state); !cursor.next().done; ) total += 1;
+  return total;
+}
 
 type Tally = { total: number; index: number | null; capped: boolean };
 
@@ -90,6 +105,12 @@ class FindPanel implements Panel {
   private readonly findInput: HTMLInputElement;
   private readonly replaceInput: HTMLInputElement;
   private readonly count: HTMLElement;
+  private readonly status: HTMLElement;
+  private readonly stepButtons: HTMLButtonElement[];
+  private readonly replaceButtons: HTMLButtonElement[];
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  private notice: string | null = null;
   private readonly findField: HTMLElement;
   private readonly caseButton: HTMLButtonElement;
   private readonly chevron: HTMLButtonElement;
@@ -109,7 +130,8 @@ class FindPanel implements Panel {
       spellcheck: "false",
       autocomplete: "off",
     });
-    this.count = el("span", "lz-find-count", { "aria-live": "polite" });
+    this.count = el("span", "lz-find-count", { "aria-hidden": "true" });
+    this.status = el("span", "lz-find-status", { role: "status", "aria-live": "polite" });
     this.findField = el("div", "lz-find-field");
     this.findField.append(this.findInput, this.count);
     this.caseButton = button("lz-find-btn lz-find-case", "Match case", "Aa", true);
@@ -132,13 +154,16 @@ class FindPanel implements Panel {
     const replaceEvery = button("lz-find-text-btn lz-find-primary", "Replace all", "All", true);
     this.replaceRow = el("div", "lz-find-row lz-find-replace-row");
     this.replaceRow.append(replaceField, replaceOne, replaceEvery);
-    this.dom.append(findRow, this.replaceRow);
+    this.dom.append(findRow, this.replaceRow, this.status);
+    this.stepButtons = [previous, next];
+    this.replaceButtons = [replaceOne, replaceEvery];
 
     this.chevron.addEventListener("click", () => {
       this.setReplaceShown(!this.isReplaceShown());
       this.findInput.focus();
     });
     this.caseButton.addEventListener("click", () => {
+      this.clearNotice();
       this.commit({ caseSensitive: !this.query.caseSensitive });
       this.reselect();
     });
@@ -146,11 +171,14 @@ class FindPanel implements Panel {
     next.addEventListener("click", () => step(view, "next"));
     close.addEventListener("click", () => closeFind(view));
     replaceOne.addEventListener("click", () => {
+      this.clearNotice();
       replaceNext(view);
       clearOfCard(view);
+      this.announce(true);
     });
-    replaceEvery.addEventListener("click", () => replaceAll(view));
+    replaceEvery.addEventListener("click", () => this.replaceEverything());
     this.findInput.addEventListener("input", () => {
+      this.clearNotice();
       this.commit({});
       this.reselect();
     });
@@ -167,6 +195,8 @@ class FindPanel implements Panel {
   }
 
   destroy() {
+    clearTimeout(this.announceTimer);
+    clearTimeout(this.noticeTimer);
     this.view.dom.style.removeProperty(LIFT_VAR);
     panels.delete(this.view);
   }
@@ -177,7 +207,22 @@ class FindPanel implements Panel {
       this.query = next;
       this.syncFields();
     }
+    if (update.docChanged && this.notice !== null) this.clearNotice();
     if (update.docChanged || update.selectionSet || update.transactions.length > 0) this.refresh();
+  }
+
+  /** Announces the count now, for a step the writer asked for, instead of after the typing settles. */
+  settle() {
+    this.clearNotice();
+    this.announce(true);
+  }
+
+  replaceEverything() {
+    const total = matchTotal(this.view.state);
+    if (total === 0) return;
+    replaceAll(this.view);
+    this.showNotice(`Replaced ${total.toLocaleString("en-US")}`);
+    this.findInput.focus();
   }
 
   focusFind() {
@@ -242,11 +287,47 @@ class FindPanel implements Panel {
     this.caseButton.classList.toggle("lz-find-on", this.query.caseSensitive);
   }
 
+  private showNotice(text: string) {
+    this.notice = text;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.clearNotice(), NOTICE_MS);
+    this.refresh();
+    this.announce(true);
+  }
+
+  private clearNotice() {
+    clearTimeout(this.noticeTimer);
+    if (this.notice === null) return;
+    this.notice = null;
+    this.refresh();
+  }
+
   private refresh() {
     const hasQuery = this.query.search.length > 0;
-    const label = countLabel(tally(this.view.state), hasQuery);
-    if (this.count.textContent !== label) this.count.textContent = label;
-    this.findField.classList.toggle("lz-find-bad", label === "No matches");
+    const found = tally(this.view.state);
+    const label = countLabel(found, hasQuery);
+    const shown = this.notice ?? label;
+    if (this.count.textContent !== shown) this.count.textContent = shown;
+    this.count.title = found.capped
+      ? `More than ${COUNT_CAP.toLocaleString("en-US")} matches. Replace all changes every one.`
+      : shown;
+    this.findField.classList.toggle("lz-find-bad", this.notice === null && label === "No matches");
+    const none = found.total === 0;
+    const active = document.activeElement;
+    for (const control of [...this.stepButtons, ...this.replaceButtons]) control.disabled = none;
+    if (none && active instanceof HTMLButtonElement && active.disabled && this.dom.contains(active))
+      this.findInput.focus();
+    this.announce(false);
+  }
+
+  private announce(now: boolean) {
+    clearTimeout(this.announceTimer);
+    const write = () => {
+      const text = this.count.textContent ?? "";
+      if (this.status.textContent !== text) this.status.textContent = text;
+    };
+    if (now) write();
+    else this.announceTimer = setTimeout(write, ANNOUNCE_DELAY_MS);
   }
 
   private onKey(event: KeyboardEvent) {
@@ -265,10 +346,12 @@ class FindPanel implements Panel {
       step(this.view, event.shiftKey ? "previous" : "next");
     } else if (event.key === "Enter" && event.target === this.replaceInput) {
       event.preventDefault();
-      if (event.shiftKey || mod) replaceAll(this.view);
+      if (event.shiftKey || mod) this.replaceEverything();
       else {
+        this.clearNotice();
         replaceNext(this.view);
         clearOfCard(this.view);
+        this.announce(true);
       }
     }
   }
@@ -277,6 +360,7 @@ class FindPanel implements Panel {
 function step(view: EditorView, direction: "next" | "previous") {
   (direction === "next" ? findNext : findPrevious)(view);
   clearOfCard(view);
+  panels.get(view)?.settle();
 }
 
 function stepCommand(direction: "next" | "previous") {
@@ -287,9 +371,9 @@ function stepCommand(direction: "next" | "previous") {
 }
 
 /**
- * Scrolls the selected match out from under the floating card. CodeMirror already scrolls it past the
- * panel's height; this covers a match the card still overlaps, such as in a short Document that cannot
- * scroll, by lifting the text down with a top padding that lasts until the card closes.
+ * Keeps the selected match out from under the floating card. The scroll margin above makes CodeMirror
+ * scroll a match clear of the card; this covers a match the card still overlaps because the Document
+ * cannot scroll further, by lifting the text down with a top padding that lasts until the card closes.
  */
 export function clearOfCard(view: EditorView) {
   view.requestMeasure({
@@ -305,9 +389,10 @@ export function clearOfCard(view: EditorView) {
       const right = Math.max(start.right, end.right);
       const top = Math.min(start.top, end.top);
       const bottom = Math.max(start.bottom, end.bottom);
-      const across = right > card.left - CLEARANCE && left < card.right + CLEARANCE;
-      const under = top < card.bottom + CLEARANCE && bottom > card.top - CLEARANCE;
-      return across && under ? card.bottom + CLEARANCE - top : 0;
+      const gap = clearance(view);
+      const across = right > card.left - gap && left < card.right + gap;
+      const under = top < card.bottom + gap && bottom > card.top - gap;
+      return across && under ? card.bottom + gap - top : 0;
     },
     write: (needed) => {
       if (!needed || needed <= 0) return;
@@ -386,6 +471,12 @@ export function findExtensions(): Extension[] {
         },
       },
     ]),
+    EditorView.scrollMargins.of((view) => {
+      const panel = panels.get(view);
+      if (!panel) return null;
+      const editor = view.dom.getBoundingClientRect();
+      return { top: panel.dom.getBoundingClientRect().bottom - editor.top + clearance(view) };
+    }),
     findTheme,
   ];
 }
