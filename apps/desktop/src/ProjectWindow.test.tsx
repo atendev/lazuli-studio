@@ -273,3 +273,52 @@ test("the status bar count of the 10k-word chapter matches the words its builder
   await row("A").click();
   await expect.element(page.getByText(`${made.words} words`, { exact: true })).toBeVisible();
 });
+
+const scroller = () => document.querySelector(".binder-scroll") as HTMLElement;
+
+test("the grip sits outside the Binder scroller and the scroller has no sideways scroll", async () => {
+  const docs = Array.from({ length: 60 }, (_, i) => doc(`d${i}`, `Chapter ${i}`));
+  await render(<ProjectWindow view={project(tree(docs))} binderHidden={false} />);
+  const grip = document.querySelector(".grip") as HTMLElement;
+  (document.querySelector(".binder") as HTMLElement).style.height = "300px";
+  expect(scroller().contains(grip)).toBe(false);
+  expect(grip.parentElement).toBe(scroller().parentElement);
+  expect(getComputedStyle(scroller()).overflowY).toBe("auto");
+  expect(scroller().scrollHeight).toBeGreaterThan(scroller().clientHeight);
+  expect(scroller().scrollWidth).toBeLessThanOrEqual(scroller().clientWidth);
+  scroller().scrollTop = 200;
+  const box = grip.getBoundingClientRect();
+  expect(box.top).toBe(scroller().parentElement?.getBoundingClientRect().top);
+});
+
+test("the Binder scrollbar is thin and themed, and its width does not change when rows overflow", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  const style = getComputedStyle(scroller());
+  expect(style.scrollbarWidth).toBe("thin");
+  expect(style.scrollbarGutter).toContain("stable");
+  const before = (document.querySelector(".tree") as HTMLElement).getBoundingClientRect().width;
+  const docs = Array.from({ length: 60 }, (_, i) => doc(`d${i}`, `Chapter ${i}`));
+  await render(<ProjectWindow view={project(tree(docs))} binderHidden={false} />);
+  const after = (document.querySelector(".tree") as HTMLElement).getBoundingClientRect().width;
+  expect(after).toBe(before);
+});
+
+test("Binder rows use the row height token", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  const token = getComputedStyle(document.documentElement).getPropertyValue("--lz-row-height");
+  expect(token.trim()).toBe("28px");
+  const row = document.querySelector(".brow") as HTMLElement;
+  expect(row.getBoundingClientRect().height).toBe(28);
+});
+
+test("the scrollbar thumb colour follows the light and dark theme", async () => {
+  await render(<ProjectWindow view={project(tree([doc("a", "A")]))} binderHidden={false} />);
+  const root = document.documentElement;
+  root.dataset.theme = "light";
+  const light = getComputedStyle(scroller()).scrollbarColor;
+  root.dataset.theme = "dark";
+  const dark = getComputedStyle(scroller()).scrollbarColor;
+  delete root.dataset.theme;
+  expect(light).not.toBe(dark);
+  expect(light).toContain("128, 134, 143");
+});
