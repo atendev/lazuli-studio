@@ -31,8 +31,8 @@ export function useCloseFlush(controller: EditorController, writeState: () => Pr
 }
 
 /**
- * Save failed: Retry and Save a copy…, and Close anyway when a close or quit stopped on the failure.
- * Escape and Keep editing shut it. It opens once per failure, so auto-save retrying never reopens it.
+ * Save failed: Retry, a Save a copy… link, and Close anyway when a close or quit stopped on the failure.
+ * Escape and Keep editing shut it, even while a Retry or copy runs. It opens once per failure, so auto-save retrying never reopens it.
  */
 export function SaveFailedLayer({
   controller,
@@ -45,10 +45,10 @@ export function SaveFailedLayer({
 }) {
   const failure = state.failure;
   if (!failure) return null;
-  const { closing, noRescue, working, error, copiedTo } = failure;
+  const { closing, noRescue, working, error, detail, copiedTo } = failure;
   const f = controller.failure;
   return (
-    <Modal title="Save failed" narrow onCancel={() => f.dismiss()}>
+    <Modal title="Save failed" onCancel={() => f.dismiss()}>
       <div className="body">
         {noRescue ? (
           <p>Lazuli couldn’t save “{name}” or keep a snapshot of it, so the window stays open.</p>
@@ -65,12 +65,41 @@ export function SaveFailedLayer({
             Save a copy somewhere else, or try again.
           </p>
         ) : null}
-        {copiedTo ? <p className="pth">A copy is saved at {copiedTo}.</p> : null}
         {error ? (
           <p className="err" role="alert">
             {error}
           </p>
         ) : null}
+        {detail ? (
+          <div className="details">
+            <div className="details-head">
+              <span>Details</span>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => void navigator.clipboard?.writeText(detail).catch(() => {})}
+              >
+                Copy details
+              </button>
+            </div>
+            <p className="details-text">{detail}</p>
+          </div>
+        ) : null}
+        {copiedTo ? (
+          <p className="pth">
+            A copy is saved at
+            <br />
+            <span className="mono">{copiedTo}</span>
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="btn ghost small copy-link"
+          disabled={working}
+          onClick={() => void f.saveCopy(name)}
+        >
+          Save a copy…
+        </button>
       </div>
       <div className="btns">
         {closing && !noRescue ? (
@@ -84,16 +113,8 @@ export function SaveFailedLayer({
           </button>
         ) : null}
         <span className="sp" />
-        <button type="button" className="btn ghost" disabled={working} onClick={() => f.dismiss()}>
+        <button type="button" className="btn ghost" onClick={() => f.dismiss()}>
           Keep editing
-        </button>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={working}
-          onClick={() => void f.saveCopy(name)}
-        >
-          Save a copy…
         </button>
         <button
           type="button"

@@ -1,5 +1,4 @@
 import { events } from "./bindings";
-import { coreErrorOf } from "./coreError";
 import type { EditorController, Snapshot } from "./editorController";
 import { useEvent } from "./hooks";
 import { Icon } from "./Icons";
@@ -16,12 +15,7 @@ export function useOutsideEvents(controller: EditorController) {
   });
 }
 
-function errorText(error: unknown): string {
-  const kind = coreErrorOf(error)?.kind;
-  return kind
-    ? `Lazuli couldn’t finish that (${kind}). Nothing was changed.`
-    : "Lazuli couldn’t finish that. Nothing was changed.";
-}
+const ERROR_TEXT = "Lazuli couldn’t finish that. Nothing was changed.";
 
 /** File changed outside Lazuli, layout A: the question in words and two buttons. It never stacks. */
 export function OutsideChangeLayer({
@@ -38,13 +32,13 @@ export function OutsideChangeLayer({
     <Modal title="File changed outside Lazuli" narrow onCancel={() => {}}>
       <div className="body">
         <p>
-          “{name}” was edited in another program while you were writing, and both edits touch the
-          same lines.
+          Another program changed “{name}” while you were writing. Choose which version to keep. The
+          other one is saved as a snapshot, so nothing is lost.
         </p>
-        <p>Pick the version to keep. The other is saved as a snapshot, so nothing is lost.</p>
+        <p className="fine">Choose one to keep writing. Escape doesn’t close this.</p>
         {state.outsideError ? (
           <p className="err" role="alert">
-            {errorText(state.outsideError)}
+            {ERROR_TEXT}
           </p>
         ) : null}
       </div>
@@ -55,7 +49,7 @@ export function OutsideChangeLayer({
           disabled={state.working}
           onClick={() => void controller.outside.resolve("UseDisk")}
         >
-          Use the outside version
+          Keep the other version
         </button>
         <button
           type="button"
@@ -91,7 +85,7 @@ export function MissingDocument({
       </p>
       {state.outsideError ? (
         <p className="err" role="alert">
-          {errorText(state.outsideError)}
+          {ERROR_TEXT}
         </p>
       ) : null}
       <button
