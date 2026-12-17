@@ -33,6 +33,9 @@ import type { BinderDto, ParentDto, SectionDto } from "./bindings";
 import { ContextMenu } from "./ContextMenu";
 import "./binder.css";
 
+const TRASH_FAILED = "Couldn’t move to the Trash";
+const MOVE_FAILED = "Couldn’t move the Item";
+
 /** What the Binder asks of the window around it. Each call throws when the action fails. */
 export type BinderApi = {
   create: (parent: ParentDto, index: number | null, kind: "document" | "folder") => Promise<string>;
@@ -44,7 +47,7 @@ export type BinderApi = {
   emptyTrash: () => Promise<void>;
   /** The shell's flush hook. It rejects when the open Document could not be saved. */
   before: () => Promise<void>;
-  onFailure: (error: unknown) => void;
+  onFailure: (error: unknown, action?: string) => void;
 };
 
 type Props = {
@@ -166,7 +169,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     };
   }, [dragging]);
 
-  const act = (run: () => Promise<unknown>) => guarded(api, run);
+  const act = (run: () => Promise<unknown>, action: string) => guarded(api, run, action);
 
   const siblingsOf = (row: Row) =>
     row.parent ? (findNode(tree, row.parent)?.children ?? []) : tree[row.section];
@@ -192,18 +195,20 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     const name = draft.trim();
     setRenaming(null);
     if (name === titleOf(row.node) || renameProblem(siblingsOf(row), row.node.id, name)) return;
-    void act(() => api.rename(row.node.id, name));
+    void act(() => api.rename(row.node.id, name), "Couldn’t rename the Item");
   }
 
   async function add(parent: ParentDto, kind: "document" | "folder", index: number | null = null) {
-    await act(() =>
-      createAndReveal(
-        api.create,
-        { expand: (folder) => onExpanded(new Set(expanded).add(folder)), select: onSelect },
-        parent,
-        kind,
-        index,
-      ),
+    await act(
+      () =>
+        createAndReveal(
+          api.create,
+          { expand: (folder) => onExpanded(new Set(expanded).add(folder)), select: onSelect },
+          parent,
+          kind,
+          index,
+        ),
+      kind === "folder" ? "Couldn’t create the Folder" : "Couldn’t create the Document",
     );
   }
 
@@ -230,14 +235,18 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
           {
             label: nested ? "Put Back (inside a trashed folder)" : "Put Back",
             disabled: nested,
-            run: () => void act(() => api.putBack(row.node.id)),
+            run: () => void act(() => api.putBack(row.node.id), "Couldn’t put the Item back"),
           },
         ],
       };
     }
     const items = [
       { label: "Rename", hint: "F2", run: () => startRename(row) },
-      { label: "Move to Trash", hint: "Delete", run: () => void act(() => api.trash(row.node.id)) },
+      {
+        label: "Move to Trash",
+        hint: "Delete",
+        run: () => void act(() => api.trash(row.node.id), TRASH_FAILED),
+      },
     ];
     if (row.kind === "folder")
       return { ...at, keyboard, items: [...newItemMenu({ item: row.node.id }, null), ...items] };
@@ -252,7 +261,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
             {
               label: "Empty Trash…",
               disabled: tree.trash.length === 0,
-              run: () => void act(() => api.emptyTrash()),
+              run: () => void act(() => api.emptyTrash(), "Couldn’t empty the Trash"),
             },
           ]
         : newItemMenu({ section }, null);
@@ -307,7 +316,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       if (row && target) {
         if ("item" in target.parent && target.parent.item)
           onExpanded(new Set(expanded).add(target.parent.item));
-        void act(() => api.move(row.node.id, target.parent, target.index));
+        void act(() => api.move(row.node.id, target.parent, target.index), MOVE_FAILED);
       }
     } else if (e.key === "ArrowDown") go(at < 0 ? 0 : at + 1);
     else if (e.key === "ArrowUp") go(at < 0 ? 0 : at - 1);
@@ -323,7 +332,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
     else if (e.key === "Delete" && row && row.section !== "trash")
-      void act(() => api.trash(row.node.id));
+      void act(() => api.trash(row.node.id), TRASH_FAILED);
     else if (isTypeahead(e)) typeahead(e.key, at);
     else return;
     e.preventDefault();
@@ -398,8 +407,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     if (!id || !target) return;
     // The core has no move into the Trash section: dropping there trashes the Item.
     if ("section" in target.parent && target.parent.section === "trash")
-      void act(() => api.trash(id));
-    else void act(() => api.move(id, target.parent, target.index));
+      void act(() => api.trash(id), TRASH_FAILED);
+    else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
   }
 
   return (

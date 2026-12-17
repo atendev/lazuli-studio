@@ -235,7 +235,7 @@ export function ProjectWindow({
         await controller.saveNow();
         await hold.current.beforeBinderAction();
       },
-      onFailure: (error: unknown) => hold.current.onFailure?.(error),
+      onFailure: (error: unknown, action?: string) => hold.current.onFailure?.(error, action),
     }),
     [controller],
   );
