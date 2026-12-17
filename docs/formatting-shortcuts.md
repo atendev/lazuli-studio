@@ -48,3 +48,16 @@ These keys act inside a list item and do nothing anywhere else.
 | Shift-Tab | Shift-Tab | Takes one indent off |
 
 Numbers are text in the file. Enter writes the next number and nothing after it is renumbered.
+
+## Binder
+
+These keys act on the selected Item while the Binder has focus. A screen reader hears where the Item went, such as "Beta moved up. Position 1 of 4 in Manuscript."
+
+| Command | Shortcut | What it does |
+| --- | --- | --- |
+| Move Item up | Alt-ArrowUp | One place earlier among its siblings |
+| Move Item down | Alt-ArrowDown | One place later among its siblings |
+| Move Item out of its Folder | Alt-ArrowLeft | Lifts it out, right after its parent Folder |
+| Move Item into the Folder above | Alt-ArrowRight | Nests it at the end of the Folder above it |
+
+Nothing happens when the move is not possible (the first Item up, the last down, a top-level Item out, no Folder above) or in the Trash.
