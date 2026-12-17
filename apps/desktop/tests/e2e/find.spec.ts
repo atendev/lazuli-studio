@@ -1,69 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
-
-type Call = { cmd: string; args: Record<string, unknown> };
-
-const view = {
-  path: "/tmp/lazuli-e2e/My Novel",
-  name: "My Novel",
-  format: 1,
-  labels: [],
-  statuses: [],
-  tree: {
-    manuscript: [
-      {
-        id: "part",
-        name: "Part One",
-        children: [{ id: "doc1", name: "Opening.md", children: null }],
-      },
-    ],
-    research: [],
-    trash: [],
-    missing: [],
-  },
-  restore: { expanded: ["part"] },
-};
-
-/** A core stand-in that serves one Document, `Opening`, with a repeated word, and records every document command. */
-async function mockEditor(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript((project: Record<string, unknown>) => {
-    const w = window as unknown as {
-      __lazuliMockIPC: (cb: (cmd: string, args: Record<string, unknown>) => unknown) => void;
-      __calls: Call[];
-    };
-    w.__calls = [];
-    let saves = 0;
-    const fixed: Record<string, unknown> = {
-      window_project: project,
-      launch_report: [],
-      recent_projects: [],
-      prefs_get: { theme: "system", zoom: null },
-      restore_state_set: null,
-    };
-    w.__lazuliMockIPC((cmd, args) => {
-      if (cmd === "document_open") {
-        w.__calls.push({ cmd, args });
-        return { text: "The lantern swung. A lantern glowed.\nAnother lantern.", hash: "h0" };
-      }
-      if (cmd === "document_save") {
-        w.__calls.push({ cmd, args });
-        return { result: "Saved", hash: `h${++saves}` };
-      }
-      if (cmd === "document_close") {
-        w.__calls.push({ cmd, args });
-        return null;
-      }
-      return fixed[cmd];
-    });
-  }, view);
-}
-
-const calls = (page: Page, cmd: string) =>
-  page.evaluate(
-    (name) => (window as unknown as { __calls: Call[] }).__calls.filter((c) => c.cmd === name),
-    cmd,
-  );
+import { expect, test } from "@playwright/test";
+import { calls, mockDocuments } from "./mock";
 
 const ORIGINAL = "The lantern swung. A lantern glowed.\nAnother lantern.";
 const REPLACED = "The beacon swung. A beacon glowed.\nAnother beacon.";
@@ -71,7 +7,7 @@ const REPLACED = "The beacon swung. A beacon glowed.\nAnother beacon.";
 test("find a word, replace all, the save holds the replaced text, and one undo restores the original", async ({
   page,
 }) => {
-  await mockEditor(page);
+  await mockDocuments(page, { doc1: "The lantern swung. A lantern glowed.\nAnother lantern." });
   await page.goto("/");
   await page.getByRole("treeitem", { name: "Opening", exact: true }).click();
   const box = page.getByRole("textbox", { name: "Document text" });
