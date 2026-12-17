@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["091-menu-bar-behaviour-report.md"]
+claimed_by: wfm-alpha-build-master-1797489039
+claimed_at: 2026-12-17T06:31:12Z
 ---
 
 ## Question
