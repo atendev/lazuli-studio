@@ -195,3 +195,12 @@
   font: 400 var(--lz-text-sm) var(--lz-font-ui);
   color: var(--lz-text-tertiary);
 }
+
+.binder-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
