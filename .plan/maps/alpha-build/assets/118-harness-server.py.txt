@@ -1,0 +1,10 @@
+import http.server, sys, urllib.parse
+D, LOG = sys.argv[1], sys.argv[2]
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(s,*a,**k): super().__init__(*a,directory=D,**k)
+    def do_GET(s):
+        if s.path.startswith('/log?'):
+            open(LOG,'a').write(urllib.parse.unquote(s.path[5:])+'\n'); s.send_response(204); s.end_headers(); return
+        super().do_GET()
+    def log_message(s,*a): pass
+http.server.ThreadingHTTPServer(('127.0.0.1',8118),H).serve_forever()
