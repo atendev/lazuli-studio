@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
@@ -542,7 +542,9 @@ test("an action is cancelled when the flush hook rejects, and the failure is rep
   await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
   await row("A").click();
   await userEvent.keyboard("{Delete}");
-  await vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledWith(boom));
+  await vi.waitFor(() =>
+    expect(api.onFailure).toHaveBeenCalledWith(boom, "Couldn’t move to the Trash"),
+  );
   await drag(el("A"), el("B"), 0.9);
   await vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledTimes(2));
   await row("A").dblClick();
@@ -1093,4 +1095,50 @@ test("a Folder does not spring open when the drag leaves before the delay", asyn
   await new Promise((r) => setTimeout(r, 900));
   expect(f.getAttribute("aria-expanded")).toBe("false");
   fire(el("A"), "dragend");
+});
+
+describe("a failing action is named for the Action failed dialog", () => {
+  const boom = new Error("disk full");
+  const failed = (api: ReturnType<typeof fakeApi>, label: string) =>
+    vi.waitFor(() => expect(api.onFailure).toHaveBeenCalledWith(boom, label));
+
+  test("rename", async () => {
+    const api = fakeApi({ rename: vi.fn(async () => Promise.reject(boom)) });
+    await render(<Harness tree={tree([doc("a", "A")])} api={api} />);
+    await row("A").dblClick();
+    await page.getByRole("textbox", { name: "Name" }).fill("Z");
+    await userEvent.keyboard("{Enter}");
+    await failed(api, "Couldn’t rename the Item");
+  });
+
+  test("move", async () => {
+    const api = fakeApi({ move: vi.fn(async () => Promise.reject(boom)) });
+    await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+    await drag(el("A"), el("B"), 0.9);
+    await failed(api, "Couldn’t move the Item");
+  });
+
+  test("put back", async () => {
+    const api = fakeApi({ putBack: vi.fn(async () => Promise.reject(boom)) });
+    await render(<Harness tree={tree([], [], [doc("t", "Gone")])} api={api} />);
+    rightClickAt("Gone", 5, 5);
+    await page.getByRole("menuitem", { name: "Put Back" }).click();
+    await failed(api, "Couldn’t put the Item back");
+  });
+
+  test("move to the Trash", async () => {
+    const api = fakeApi({ trash: vi.fn(async () => Promise.reject(boom)) });
+    await render(<Harness tree={tree([doc("a", "A")])} api={api} />);
+    rightClickAt("A", 5, 5);
+    await page.getByRole("menuitem", { name: /^Move to Trash/ }).click();
+    await failed(api, "Couldn’t move to the Trash");
+  });
+
+  test("create from the plus menu", async () => {
+    const api = fakeApi({ create: vi.fn(async () => Promise.reject(boom)) });
+    await render(<Harness tree={tree([])} api={api} />);
+    await page.getByRole("button", { name: "New in Manuscript" }).click();
+    await page.getByRole("menuitem", { name: "New Folder" }).click();
+    await failed(api, "Couldn’t create the Folder");
+  });
 });

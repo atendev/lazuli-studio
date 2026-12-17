@@ -2,6 +2,8 @@
 type: task
 blocked_by: ["078"]
 assets: ["075-ui-audit-findings.md"]
+claimed_by: wfm-alpha-build-master-1797491809
+claimed_at: 2026-12-17T08:10Z
 ---
 
 ## Question
@@ -20,3 +22,11 @@ Can focus mode be left with the mouse, stay in sync with the menu, reflow the te
 
 - [ ] Findings F46-F49, F72, F80 are fixed in the app (or each skipped one is named with the reason).
 - [ ] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
+
+## Answer
+
+F46, F47, F48, F49 (a to d) and F72 fixed; F80 kept as snap, F49e left as is. Mouse way out: `FocusReveal` overlay (8px top strip, 120ms in, 600ms out, Leave focus mode button, keys never reveal it). State sync: window resize plus `isFullscreen` leaves focus mode when the OS leaves full screen (untested live on Plasma). One reflow: the text column is pinned across the layout and window change. Footer shows failed/conflict and link notes. Group 6 tokens are in `:root`. Report: assets/085-...-report.md.
+
+Decisions: focus mode: reveal overlay, pinned column, resize-based sync, footer cue for problem states only; group 6 tokens moved to :root.
+
+Timing: wall 7m, active 7m, user 0s, wait 0s, blocked 0s | setup 6m, audit 1m (2 rounds) | tools 41 (6 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 139k | cost $1.51 sonnet-5-5 + $0.01 haiku-5-5

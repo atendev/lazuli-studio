@@ -17,6 +17,7 @@ import { coreErrorOf } from "./coreError";
 import { EditorPane, type EmptyKind, EmptyState } from "./EditorPane";
 import { EmptyTrashDialog } from "./EmptyTrashDialog";
 import { EditorController } from "./editorController";
+import { FocusReveal } from "./FocusReveal";
 import { useFocusMode } from "./focusMode";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
@@ -225,7 +226,7 @@ export function ProjectWindow({
   );
 
   const binderRef = useRef<BinderHandle>(null);
-  const { toast, show: showToast } = useToast();
+  const { toast, show: showToast, dismiss: dismissToast } = useToast();
   /** The Empty Trash dialog: closed, asking, or emptying. */
   const [trashAsk, setTrashAsk] = useState<"ask" | "working" | null>(null);
 
@@ -235,7 +236,7 @@ export function ProjectWindow({
         await controller.saveNow();
         await hold.current.beforeBinderAction();
       },
-      onFailure: (error: unknown) => hold.current.onFailure?.(error),
+      onFailure: (error: unknown, action?: string) => hold.current.onFailure?.(error, action),
     }),
     [controller],
   );
@@ -322,7 +323,13 @@ export function ProjectWindow({
           : "cannot-show";
 
   return (
-    <div className="window" data-project={view.name} data-focus={focus.focused ? "on" : undefined}>
+    <div
+      className="window"
+      data-project={view.name}
+      data-focus={focus.focused ? "on" : undefined}
+      data-pin={focus.pin === null ? undefined : "true"}
+      style={focus.pin === null ? undefined : { ["--lz-column-pin" as string]: `${focus.pin}px` }}
+    >
       <div className="shell">
         {binderHidden || focus.focused ? null : (
           <aside
@@ -387,7 +394,13 @@ export function ProjectWindow({
           onConfirm={() => void confirmEmptyTrash()}
         />
       ) : null}
-      <ToastLayer text={toast?.text ?? null} />
+      <ToastLayer toast={toast} onDismiss={dismissToast} />
+      {focus.focused ? (
+        <FocusReveal
+          title={selected ? `${titleOf(selected)} \u2013 ${view.name}` : view.name}
+          onLeave={focus.leave}
+        />
+      ) : null}
       <StatusBar
         focused={focus.focused}
         hint={focus.hint}
