@@ -50,22 +50,23 @@ export function ContextMenu({ x, y, items, keyboard, alignEnd, onClose }: Props)
       if (e.target instanceof Node && box.current?.contains(e.target)) return;
       onClose(false);
     };
-    const scrolled = (e: Event) => {
-      if (e.target instanceof Element) away(e);
-    };
     const quiet = () => onClose(false);
     window.addEventListener("resize", quiet);
     window.addEventListener("blur", quiet);
-    window.addEventListener("scroll", scrolled, true);
+    window.addEventListener("scroll", away, true);
     window.addEventListener("contextmenu", away, true);
     return () => {
       window.removeEventListener("resize", quiet);
       window.removeEventListener("blur", quiet);
-      window.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("scroll", away, true);
       window.removeEventListener("contextmenu", away, true);
     };
   }, [onClose]);
 
+  const rest = () => {
+    setActive(null);
+    box.current?.focus({ preventScroll: true });
+  };
   const current = () => choices().indexOf(document.activeElement as HTMLElement);
   const go = (i: number) => {
     if (i < 0) return;
@@ -96,7 +97,7 @@ export function ContextMenu({ x, y, items, keyboard, alignEnd, onClose }: Props)
       tabIndex={-1}
       style={{ left: x, top: y }}
       onKeyDown={onKeyDown}
-      onPointerLeave={() => setActive(null)}
+      onPointerLeave={rest}
     >
       {items.map((item, i) => (
         <button
@@ -110,7 +111,7 @@ export function ContextMenu({ x, y, items, keyboard, alignEnd, onClose }: Props)
             const at = `${e.clientX},${e.clientY}`;
             if (at === pointerAt.current) return;
             pointerAt.current = at;
-            if (item.disabled) setActive(null);
+            if (item.disabled) rest();
             else if (active !== i) go(i);
           }}
           onClick={(e) => {

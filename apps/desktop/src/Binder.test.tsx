@@ -339,6 +339,43 @@ test("a context menu opened with the pointer puts the focus on its first choice 
   expect(document.querySelectorAll("[data-active]")).toHaveLength(0);
 });
 
+test("Enter on the plus button opens its menu and does not rename the selected row", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  await row("D").click();
+  (document.querySelector('[data-plus="manuscript"]') as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  expect(document.querySelector("input")).toBeNull();
+});
+
+test("a pointer leaving the menu puts the focus back on the menu, not a hidden choice", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  await userEvent.hover(page.getByRole("menuitem", { name: /^Move to Trash/ }));
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).not.toHaveFocus();
+  page.getByRole("menu").element().dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+  await expect.element(page.getByRole("menu")).toHaveFocus();
+});
+
+test("a page scroll closes the menu", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  document.dispatchEvent(new Event("scroll"));
+  await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+});
+
+test("a menu reopened at the same point starts fresh", async () => {
+  await render(<Harness tree={tree([doc("d", "D")])} api={fakeApi()} />);
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(page.getByRole("menuitem", { name: /^Move to Trash/ })).toHaveFocus();
+  rightClickAt("D", 5, 5);
+  await expect.element(page.getByRole("menuitem", { name: /^Rename/ })).toHaveFocus();
+});
+
 test("Shift+F10 opens the menu on the selected row and the arrows keep one highlight", async () => {
   const api = fakeApi();
   await render(<Harness tree={tree([folder("f", "F")])} api={api} />);
