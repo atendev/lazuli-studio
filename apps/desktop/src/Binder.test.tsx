@@ -272,7 +272,9 @@ async function menuLabels(target: string) {
   await row(target).click({ button: "right" });
   const items = page.getByRole("menuitem");
   await expect.element(items.first()).toBeVisible();
-  const labels = items.elements().map((n) => (n.textContent ?? "").replace(/(F2|Delete)$/, ""));
+  const labels = items
+    .elements()
+    .map((n) => (n.textContent ?? "").replace(/(F2|Delete|Backspace)$/, ""));
   await userEvent.keyboard("{Escape}");
   return labels;
 }
@@ -534,6 +536,31 @@ test("keyboard: arrows move, F2 renames and Delete moves to Trash", async () => 
   (treeEl.element() as HTMLElement).focus();
   await userEvent.keyboard("{Delete}");
   await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("a"));
+});
+
+test("Backspace on a Trash row puts it back, and a nested row ignores it", async () => {
+  const api = fakeApi();
+  const t = tree([doc("a", "A")], [], [doc("g", "Gone"), folder("tf", "TF", [doc("tc", "Inner")])]);
+  await render(<Harness tree={t} api={api} open={["tf"]} />);
+  await row("Inner").click();
+  await userEvent.keyboard("{Backspace}");
+  expect(api.putBack).not.toHaveBeenCalled();
+  await row("Gone").click();
+  await userEvent.keyboard("{Backspace}");
+  await vi.waitFor(() => expect(api.putBack).toHaveBeenCalledWith("g"));
+  expect(api.putBack).toHaveBeenCalledTimes(1);
+  await row("A").click();
+  await userEvent.keyboard("{Backspace}");
+  expect(api.putBack).toHaveBeenCalledTimes(1);
+});
+
+test("Delete on a Trash row opens Empty Trash and never trashes the row", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([], [], [doc("g", "Gone")])} api={api} />);
+  await row("Gone").click();
+  await userEvent.keyboard("{Delete}");
+  await vi.waitFor(() => expect(api.emptyTrash).toHaveBeenCalledTimes(1));
+  expect(api.trash).not.toHaveBeenCalled();
 });
 
 test("an action is cancelled when the flush hook rejects, and the failure is reported", async () => {
@@ -1133,7 +1160,7 @@ describe("a failing action is named for the Action failed dialog", () => {
     const api = fakeApi({ putBack: vi.fn(async () => Promise.reject(boom)) });
     await render(<Harness tree={tree([], [], [doc("t", "Gone")])} api={api} />);
     rightClickAt("Gone", 5, 5);
-    await page.getByRole("menuitem", { name: "Put Back" }).click();
+    await page.getByRole("menuitem", { name: /^Put Back/ }).click();
     await failed(api, "Couldn’t put the Item back");
   });
 
