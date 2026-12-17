@@ -45,8 +45,8 @@ export type BinderApi = {
   move: (id: string, parent: ParentDto, index: number) => Promise<unknown>;
   trash: (id: string) => Promise<unknown>;
   putBack: (id: string) => Promise<unknown>;
-  /** Called after a drop on the Trash succeeds, so the window can offer to undo it. */
-  trashedByDrop?: (id: string, title: string) => void;
+  /** Called after an Item is moved to the Trash, so the window can offer to undo it. */
+  trashed?: (id: string, title: string) => void;
   /** Opens the Empty Trash dialog. */
   emptyTrash: () => Promise<void>;
   /** The shell's flush hook. It rejects when the open Document could not be saved. */
@@ -230,6 +230,15 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     onExpanded(next);
   }
 
+  function trash(id: string) {
+    const node = findNode(tree, id);
+    const title = node ? titleOf(node) : "Item";
+    void act(async () => {
+      await api.trash(id);
+      api.trashed?.(id, title);
+    }, TRASH_FAILED);
+  }
+
   function putBack(row: Row) {
     void act(() => api.putBack(row.node.id), PUT_BACK_FAILED);
   }
@@ -255,7 +264,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       {
         label: "Move to Trash",
         hint: "Delete",
-        run: () => void act(() => api.trash(row.node.id), TRASH_FAILED),
+        run: () => trash(row.node.id),
       },
     ];
     if (row.kind === "folder")
@@ -345,8 +354,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     else if (e.key === "F2" && row) startRename(row);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
-    else if (e.key === "Delete" && row && row.section !== "trash")
-      void act(() => api.trash(row.node.id), TRASH_FAILED);
+    else if (e.key === "Delete" && row && row.section !== "trash") trash(row.node.id);
     else if (e.key === "Delete" && row)
       void act(() => api.emptyTrash(), "Couldn’t empty the Trash");
     else if (e.key === "Backspace" && row?.section === "trash" && !row.parent) putBack(row);
@@ -424,12 +432,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     if (!id || !target) return;
     // The core has no move into the Trash section: dropping there trashes the Item.
     if ("section" in target.parent && target.parent.section === "trash") {
-      const node = findNode(tree, id);
-      const title = node ? titleOf(node) : "Item";
-      void act(async () => {
-        await api.trash(id);
-        api.trashedByDrop?.(id, title);
-      }, TRASH_FAILED);
+      trash(id);
     } else void act(() => api.move(id, target.parent, target.index), MOVE_FAILED);
   }
 
