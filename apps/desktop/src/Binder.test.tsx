@@ -633,7 +633,7 @@ test("Empty Trash from the Trash header opens the in-app dialog, and Cancel chan
   await expect.element(dialog).toBeVisible();
   await expect
     .poll(() => dialog.element().textContent)
-    .toContain("1 item in the Trash of “My Novel”");
+    .toContain("Move 1 item from “My Novel” to your system trash");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect.element(dialog).not.toBeInTheDocument();
@@ -654,7 +654,7 @@ test("Escape closes the Empty Trash dialog without emptying, and Empty Trash con
 
   await row("Trash").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Empty Trash…" }).click();
-  await page.getByRole("button", { name: "Empty Trash" }).click();
+  await page.getByRole("button", { name: "Move 1 item to system trash" }).click();
   await vi.waitFor(() => expect(fake.commands.trashEmpty).toHaveBeenCalledTimes(1));
   await expect.element(dialog).not.toBeInTheDocument();
 });
@@ -740,7 +740,7 @@ test("the menu's Empty Trash opens the same dialog, with the Project name and Ca
   const dialog = page.getByRole("dialog", { name: "Empty the Trash?" });
   await expect
     .poll(() => dialog.element().textContent)
-    .toContain("2 items in the Trash of “My Novel”");
+    .toContain("Move 2 items from “My Novel” to your system trash");
   await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   await expect.element(dialog).not.toBeInTheDocument();
