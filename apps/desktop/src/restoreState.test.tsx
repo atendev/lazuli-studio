@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
-import type { BinderDto, NodeDto } from "./bindings";
+import type { NodeDto } from "./bindings";
 import * as fake from "./test-support/fakeBindings";
 
 vi.mock("./bindings", async () => {
@@ -24,17 +24,8 @@ const folder = (id: string, name: string, children: NodeDto[] = []): NodeDto => 
   name,
   children,
 });
-const tree = (manuscript: NodeDto[]): BinderDto => ({
-  manuscript,
-  research: [],
-  trash: [],
-  missing: [],
-});
-const project = (t: BinderDto, restore: Record<string, unknown> | null = null) => ({
-  ...fake.aProject(),
-  tree: t,
-  restore: restore as never,
-});
+const tree = fake.aTree;
+const project = fake.aProjectWith;
 const row = (name: string) => page.getByRole("treeitem", { name, exact: true });
 const editor = () => page.getByRole("textbox", { name: "Document text" });
 
