@@ -429,10 +429,6 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       onKeyDown={onKey}
       onDragOver={onTreeDragOver}
       onDragLeave={onTreeDragLeave}
-      onFocus={(e) => {
-        if (e.target !== e.currentTarget && e.target.getAttribute("role") === "treeitem")
-          e.currentTarget.focus();
-      }}
     >
       {SECTIONS.map((s) => (
         // biome-ignore lint/a11y/useSemanticElements: an ARIA tree groups its rows with role=group
