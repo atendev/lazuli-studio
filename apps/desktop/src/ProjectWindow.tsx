@@ -17,6 +17,7 @@ import { coreErrorOf } from "./coreError";
 import { EditorPane, type EmptyKind, EmptyState } from "./EditorPane";
 import { EmptyTrashDialog } from "./EmptyTrashDialog";
 import { EditorController } from "./editorController";
+import { FocusReveal } from "./FocusReveal";
 import { useFocusMode } from "./focusMode";
 import { useEvent } from "./hooks";
 import { projectLinks } from "./livePreview/projectLinks";
@@ -322,7 +323,13 @@ export function ProjectWindow({
           : "cannot-show";
 
   return (
-    <div className="window" data-project={view.name} data-focus={focus.focused ? "on" : undefined}>
+    <div
+      className="window"
+      data-project={view.name}
+      data-focus={focus.focused ? "on" : undefined}
+      data-pin={focus.pin === null ? undefined : "true"}
+      style={focus.pin === null ? undefined : { ["--lz-column-pin" as string]: `${focus.pin}px` }}
+    >
       <div className="shell">
         {binderHidden || focus.focused ? null : (
           <aside
@@ -388,6 +395,12 @@ export function ProjectWindow({
         />
       ) : null}
       <ToastLayer text={toast?.text ?? null} />
+      {focus.focused ? (
+        <FocusReveal
+          title={selected ? `${titleOf(selected)} \u2013 ${view.name}` : view.name}
+          onLeave={focus.leave}
+        />
+      ) : null}
       <StatusBar
         focused={focus.focused}
         hint={focus.hint}
