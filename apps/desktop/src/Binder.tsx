@@ -58,6 +58,8 @@ type MenuState = {
   y: number;
   items: MenuChoice[];
   keyboard: boolean;
+  /** Counts the menus opened, so a menu reopened at the same point starts fresh. */
+  seq: number;
   /** The "+" button's section: the menu hangs under that button and returns the focus to it. */
   plus?: SectionDto;
 };
@@ -76,6 +78,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const menuSeq = useRef(0);
+  const openMenu = (next: Omit<MenuState, "seq">) => setMenu({ ...next, seq: ++menuSeq.current });
   const [drop, setDrop] = useState<(Drop & { over: string }) | null>(null);
   const dragId = useRef<string | null>(null);
   const selectedRow = useRef<Row | undefined>(undefined);
@@ -154,7 +158,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     onExpanded(next);
   }
 
-  function menuFor(row: Row, at: Point, keyboard: boolean): MenuState {
+  function menuFor(row: Row, at: Point, keyboard: boolean): Omit<MenuState, "seq"> {
     if (row.section === "trash") {
       const nested = Boolean(row.parent);
       return {
@@ -190,13 +194,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
             },
           ]
         : newItemMenu({ section }, null);
-    setMenu({ x: e.clientX, y: e.clientY, items, keyboard: false });
+    openMenu({ x: e.clientX, y: e.clientY, items, keyboard: false });
   }
 
   function plusMenu(section: SectionDto, button: HTMLElement) {
     if (menu?.plus === section) return closeMenu(false);
     const box = button.getBoundingClientRect();
-    setMenu({
+    openMenu({
       x: box.right,
       y: box.bottom + 2,
       items: newItemMenu({ section }, 0),
@@ -210,11 +214,11 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       ?.querySelector<HTMLElement>('[aria-selected="true"]')
       ?.getBoundingClientRect();
     if (!box) return;
-    setMenu(menuFor(row, { x: box.left + 24, y: box.bottom }, true));
+    openMenu(menuFor(row, { x: box.left + 24, y: box.bottom }, true));
   }
 
   function onKey(e: ReactKey<HTMLDivElement>) {
-    if (e.target instanceof Element && e.target.closest('[role="menu"]')) return;
+    if (e.target instanceof Element && e.target.closest('[role="menu"], .plus')) return;
     const at = rows.findIndex((r) => r.node.id === selectedId);
     const row = rows[at];
     if (renaming) return;
@@ -313,7 +317,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
                   onContextMenu={(e) => {
                     e.preventDefault();
                     onSelect(id);
-                    setMenu(menuFor(row, { x: e.clientX, y: e.clientY }, false));
+                    openMenu(menuFor(row, { x: e.clientX, y: e.clientY }, false));
                   }}
                   onToggle={() => toggle(row)}
                   onDragStart={() => {
@@ -338,7 +342,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       ))}
       {menu ? (
         <ContextMenu
-          key={`${menu.x},${menu.y}`}
+          key={menu.seq}
           x={menu.x}
           y={menu.y}
           items={menu.items}
