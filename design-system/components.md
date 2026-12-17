@@ -61,7 +61,7 @@ A native `<select>` with `appearance: none` and the text input anatomy, padding-
 
 The left panel's main component.
 
-- Row height `--lz-row-height` (26px). Indent 16px per level.
+- Row height `--lz-row-height` (28px). Indent 16px per level.
 - Anatomy: disclosure chevron (12px), item icon (14px), title, optional word count on the right in `--lz-text-tertiary` with tabular figures.
 - Hover: `--lz-bg-hover`. Selected: `--lz-bg-selected` with the title in `--lz-text-primary`. Selected while the tree has focus: add a 2px `--lz-accent` bar on the left edge.
 - Multi-select with Shift and Cmd/Ctrl.

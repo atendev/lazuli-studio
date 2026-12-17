@@ -6,6 +6,12 @@
   color: var(--lz-text-primary);
 }
 .shortcuts h1 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: calc(-1 * var(--lz-space-5)) -20px 0;
+  padding: var(--lz-space-5) 20px var(--lz-space-2);
+  background: var(--lz-bg-raised);
   font: 600 var(--lz-text-lg) var(--lz-font-ui);
 }
 .shortcuts h2 {
@@ -29,8 +35,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--lz-space-4);
-  min-height: 26px;
+  flex-wrap: wrap;
+  gap: 0 var(--lz-space-4);
+  min-height: var(--lz-row-height);
   border-bottom: 1px solid var(--lz-border-subtle);
   font: 400 var(--lz-text-md) var(--lz-font-ui);
 }
@@ -53,7 +60,7 @@
   align-items: center;
   justify-content: center;
   min-width: 18px;
-  height: 20px;
+  height: var(--lz-kbd-height);
   padding: 0 5px;
   border: 1px solid var(--lz-border-default);
   border-bottom-width: 2px;
@@ -61,4 +68,9 @@
   background: var(--lz-bg-sidebar);
   color: var(--lz-text-primary);
   font: 500 var(--lz-text-xs) / 1 var(--lz-font-ui);
+}
+@media (max-width: 400px) {
+  .shortcuts li {
+    padding: var(--lz-space-1) 0;
+  }
 }
