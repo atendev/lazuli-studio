@@ -120,6 +120,29 @@ test("a recent Project opens from the start screen, and one already open keeps t
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("Delete on a Trash row asks, then removes only that row", async ({ page }) => {
+  await mockCore(page, {
+    ...base,
+    window_project: view("My Novel", [doc("t", "Old draft.md"), doc("u", "Other.md")]),
+  });
+  await page.goto("/");
+  const old = page.getByRole("treeitem", { name: "Old draft" });
+  await old.click();
+  await page.keyboard.press("Delete");
+  const dialog = page.getByRole("dialog", { name: "Remove this item?" });
+  await expect(dialog).toContainText("Move “Old draft” from “My Novel” to your system trash");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect((await calls(page, "trash_remove")).length).toBe(0);
+  await old.click();
+  await page.keyboard.press("Delete");
+  await dialog.getByRole("button", { name: "Move to system trash" }).click();
+  await expect.poll(async () => (await calls(page, "trash_remove")).length).toBe(1);
+  expect((await calls(page, "trash_empty")).length).toBe(0);
+  await expect(page.getByRole("treeitem", { name: "Old draft" })).toHaveCount(0);
+  await expect(page.getByRole("treeitem", { name: "Other" })).toBeVisible();
+});
+
 test("Empty Trash asks in the in-app dialog and the Trash empties", async ({ page }) => {
   await mockCore(page, { ...base, window_project: view("My Novel", [doc("t", "Old draft.md")]) });
   await page.goto("/");

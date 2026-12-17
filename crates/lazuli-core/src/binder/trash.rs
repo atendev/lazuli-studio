@@ -171,38 +171,13 @@ impl Project {
     /// error is returned, and the next successful write drops the emptied Items.
     pub fn trash_empty(&mut self, trasher: &dyn Trasher) -> Result<usize, CoreError> {
         let trash_dir = self.section_dir(Section::Trash);
-        let lazuli = self.lazuli_dir();
         let nodes = self.binder.trash.clone();
         let mut count = 0;
         let mut failure = None;
 
         for node in &nodes {
-            let result = (|| -> Result<(), CoreError> {
-                let path = trash_dir.join(&node.name);
-                if fs::symlink_metadata(&path).is_ok() {
-                    trasher.trash(&path)?;
-                }
-                for id in node.subtree_ids() {
-                    for side in [
-                        lazuli.join(NOTES_DIR).join(format!("{id}{DOCUMENT_EXT}")),
-                        lazuli.join(SNAPSHOTS_DIR).join(&id),
-                    ] {
-                        if fs::symlink_metadata(&side).is_ok() {
-                            trasher.trash(&side)?;
-                        }
-                    }
-                }
-                Ok(())
-            })();
-            match result {
-                Ok(()) => {
-                    self.bump_rev();
-                    self.binder.trash.retain(|n| n.id != node.id);
-                    for id in node.subtree_ids() {
-                        self.index.remove(&id);
-                    }
-                    count += 1;
-                }
+            match self.discard_trashed(node, trasher) {
+                Ok(()) => count += 1,
                 Err(err) => {
                     failure = Some(err);
                     break;
@@ -233,5 +208,48 @@ impl Project {
             Some(err) => Err(err),
             None => Ok(count),
         }
+    }
+
+    /// Moves one top-level Trash Item, with its notes and snapshot folders, to the system trash and
+    /// drops its ids. A move to the system trash cannot be undone, so the tree stays pruned in memory
+    /// even if `binder.json` cannot be written; the error is returned and the next write drops it.
+    pub fn trash_remove(&mut self, id: &str, trasher: &dyn Trasher) -> Result<(), CoreError> {
+        let loc = self.binder.locate(id).ok_or(CoreError::NotFound)?;
+        if loc.section != Section::Trash || !loc.ancestors.is_empty() {
+            return Err(CoreError::NotFound);
+        }
+        let node = self.binder.node(id).cloned().ok_or(CoreError::NotFound)?;
+        self.discard_trashed(&node, trasher)?;
+        self.write_binder()?;
+        self.write_index();
+        Ok(())
+    }
+
+    fn discard_trashed(
+        &mut self,
+        node: &super::Node,
+        trasher: &dyn Trasher,
+    ) -> Result<(), CoreError> {
+        let path = self.section_dir(Section::Trash).join(&node.name);
+        if fs::symlink_metadata(&path).is_ok() {
+            trasher.trash(&path)?;
+        }
+        let lazuli = self.lazuli_dir();
+        for id in node.subtree_ids() {
+            for side in [
+                lazuli.join(NOTES_DIR).join(format!("{id}{DOCUMENT_EXT}")),
+                lazuli.join(SNAPSHOTS_DIR).join(&id),
+            ] {
+                if fs::symlink_metadata(&side).is_ok() {
+                    trasher.trash(&side)?;
+                }
+            }
+        }
+        self.bump_rev();
+        self.binder.trash.retain(|n| n.id != node.id);
+        for id in node.subtree_ids() {
+            self.index.remove(&id);
+        }
+        Ok(())
     }
 }

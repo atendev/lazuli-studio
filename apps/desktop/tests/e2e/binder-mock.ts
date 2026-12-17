@@ -131,6 +131,11 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
         void push();
         return null;
       },
+      trash_remove: (a) => {
+        take(a.id as string);
+        void push();
+        return null;
+      },
       trash_empty: () => {
         tree.trash.length = 0;
         void push();
