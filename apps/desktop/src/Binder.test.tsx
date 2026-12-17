@@ -40,6 +40,7 @@ function fakeApi(over: Partial<BinderApi> = {}) {
     trash: vi.fn(async () => {}),
     putBack: vi.fn(async () => {}),
     emptyTrash: vi.fn(async () => {}),
+    removeFromTrash: vi.fn(async () => {}),
     before: vi.fn(async () => {}),
     onFailure: vi.fn(),
     ...over,
@@ -554,12 +555,29 @@ test("Backspace on a Trash row puts it back, and a nested row ignores it", async
   expect(api.putBack).toHaveBeenCalledTimes(1);
 });
 
-test("Delete on a Trash row opens Empty Trash and never trashes the row", async () => {
+test("Delete on a top-level Trash row asks to remove that row and never trashes it", async () => {
   const api = fakeApi();
   await render(<Harness tree={tree([], [], [doc("g", "Gone")])} api={api} />);
   await row("Gone").click();
   await userEvent.keyboard("{Delete}");
-  await vi.waitFor(() => expect(api.emptyTrash).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(api.removeFromTrash).toHaveBeenCalledWith("g", "Gone"));
+  expect(api.emptyTrash).not.toHaveBeenCalled();
+  expect(api.trash).not.toHaveBeenCalled();
+});
+
+test("Delete on a row inside a trashed Folder does nothing", async () => {
+  const api = fakeApi();
+  await render(
+    <Harness
+      tree={tree([], [], [folder("f", "Old", [doc("c", "Inside")])])}
+      api={api}
+      open={["f"]}
+    />,
+  );
+  await row("Inside").click();
+  await userEvent.keyboard("{Delete}");
+  expect(api.removeFromTrash).not.toHaveBeenCalled();
+  expect(api.emptyTrash).not.toHaveBeenCalled();
   expect(api.trash).not.toHaveBeenCalled();
 });
 
@@ -667,6 +685,35 @@ test("Empty Trash from the Trash header opens the in-app dialog, and Cancel chan
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect.element(dialog).not.toBeInTheDocument();
   expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+});
+
+test("Delete on a Trash row asks first, then removes only that row", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([], [], [doc("t", "Gone"), doc("u", "Also")]))}
+      binderHidden={false}
+    />,
+  );
+  await row("Gone").click();
+  await userEvent.keyboard("{Delete}");
+  const dialog = page.getByRole("dialog", { name: "Remove this item?" });
+  await expect.element(dialog).toBeVisible();
+  await expect
+    .poll(() => dialog.element().textContent)
+    .toContain("Move “Gone” from “My Novel” to your system trash");
+  await expect.element(page.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  expect(fake.commands.trashRemove).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(fake.commands.trashRemove).not.toHaveBeenCalled();
+
+  await row("Gone").click();
+  await userEvent.keyboard("{Delete}");
+  await page.getByRole("button", { name: "Move to system trash" }).click();
+  await vi.waitFor(() => expect(fake.commands.trashRemove).toHaveBeenCalledWith("t"));
+  expect(fake.commands.trashRemove).toHaveBeenCalledTimes(1);
+  expect(fake.commands.trashEmpty).not.toHaveBeenCalled();
+  await expect.element(dialog).not.toBeInTheDocument();
 });
 
 test("Escape closes the Empty Trash dialog without emptying, and Empty Trash confirms", async () => {
@@ -1191,6 +1238,32 @@ test("a keyboard move says where the Item went in a live region", async () => {
   await vi.waitFor(() => expect(said()).toBe("C moved into F. Position 2 of 2 in F."));
   await altKey("X", "ArrowLeft");
   await vi.waitFor(() => expect(said()).toBe("X moved out of F. Position 4 of 5 in Manuscript."));
+});
+
+test("a drop move says where the Item went in the same live region", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={MOVE_TREE()} api={api} open={["f"]} />);
+  const said = () => document.querySelector(".binder-status")?.textContent;
+  await drag(el("A"), el("C"), 0.9);
+  await vi.waitFor(() => expect(said()).toBe("A moved. Position 4 of 4 in Manuscript."));
+  await drag(el("C"), el("F"), 0.5);
+  await vi.waitFor(() => expect(said()).toBe("C moved into F. Position 2 of 2 in F."));
+  await drag(el("X"), el("A"), 0.1);
+  await vi.waitFor(() =>
+    expect(said()).toBe("X moved into Manuscript. Position 1 of 5 in Manuscript."),
+  );
+});
+
+test("a drop that fails, is refused or trashes the Item says nothing", async () => {
+  const failing = fakeApi({ move: vi.fn(async () => Promise.reject(new Error("no"))) });
+  await render(<Harness tree={MOVE_TREE()} api={failing} />);
+  const said = () => document.querySelector(".binder-status")?.textContent;
+  await drag(el("A"), el("C"), 0.9);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(said()).toBe("");
+  await drag(el("B"), el("Trash"), 0.5);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(said()).toBe("");
 });
 
 test("a move that cannot happen, or fails, says nothing", async () => {

@@ -198,6 +198,17 @@ pub async fn item_put_back(window: WebviewWindow, shell: Shared<'_>, id: String)
     Ok(shell.with_project(window.label(), |p| p.item_put_back(&id), true)?)
 }
 
+/// Removes one top-level Trash Item for good.
+#[tauri::command]
+pub async fn trash_remove(window: WebviewWindow, shell: Shared<'_>, id: String) -> Res<()> {
+    let trasher = shell.trasher();
+    Ok(shell.with_project(
+        window.label(),
+        |p| p.trash_remove(&id, trasher.as_ref()),
+        true,
+    )?)
+}
+
 /// Empties the Trash and returns how many Items went.
 #[tauri::command]
 pub async fn trash_empty(window: WebviewWindow, shell: Shared<'_>) -> Res<u32> {
