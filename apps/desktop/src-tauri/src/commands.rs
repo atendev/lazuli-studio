@@ -8,8 +8,9 @@ use crate::dto::{
     ResolveOutcomeDto, RestorePatchDto, SaveOutcomeDto, SnapshotReasonDto, ThemeDto,
 };
 use crate::shell::Shell;
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tauri::{State, WebviewWindow};
 
 type Shared<'a> = State<'a, Arc<Shell>>;
@@ -295,19 +296,38 @@ pub async fn document_close(window: WebviewWindow, shell: Shared<'_>) -> Res<()>
     )?)
 }
 
+/// Where each window's Save a copy last wrote, so Show in folder can reveal only that file.
+#[derive(Default)]
+pub struct SavedCopies(Mutex<HashMap<String, PathBuf>>);
+
 /// Writes `text` to `dest_path`, for the Save a copy dialog.
 #[tauri::command]
 pub async fn save_copy(
     window: WebviewWindow,
     shell: Shared<'_>,
+    copies: State<'_, SavedCopies>,
     text: String,
     dest_path: String,
 ) -> Res<()> {
-    Ok(shell.with_project(
-        window.label(),
-        |p| p.save_copy(&text, &PathBuf::from(dest_path)),
-        false,
-    )?)
+    let dest = PathBuf::from(dest_path);
+    shell.with_project(window.label(), |p| p.save_copy(&text, &dest), false)?;
+    copies
+        .0
+        .lock()
+        .unwrap()
+        .insert(window.label().to_string(), dest);
+    Ok(())
+}
+
+/// Shows the file this window's Save a copy last wrote in the system file manager. It takes no path,
+/// so the page cannot point it at anything else.
+#[tauri::command]
+pub async fn reveal_saved_copy(window: WebviewWindow, copies: State<'_, SavedCopies>) -> Res<()> {
+    let dest = copies.0.lock().unwrap().get(window.label()).cloned();
+    let dest = dest.ok_or(CoreErrorDto::NotFound)?;
+    tauri_plugin_opener::reveal_item_in_dir(dest).map_err(|e| CoreErrorDto::Io {
+        message: e.to_string(),
+    })
 }
 
 /// The window's answer to `flush_request`: `ok` is false when a save failed.
