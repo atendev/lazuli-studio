@@ -306,14 +306,20 @@
 }
 
 /*
+ * The Binder drop line (proposal 078 group 7, moved by ticket 082).
+ */
+:root {
+  --lz-dropline-height: 2px;
+  --lz-dropline-dot: 6px;
+}
+
+/*
  * Proposal 078: design-system changes from the 075 UI audit, and the bundled fonts.
  * Awaiting the user's approval. The app never sets data-proposal, so nothing changes there yet.
  * .plan/maps/alpha-build/assets/078-preview.html shows it. On approval, the app tickets move these
  * values into the blocks above and delete this one. Rules are in components.md "Proposal 078".
  */
 [data-proposal="078"] {
-  --lz-dropline-height: 2px;
-
   --lz-dialog-width: 440px;
   --lz-dialog-width-narrow: 360px;
   --lz-dialog-width-large: 640px;

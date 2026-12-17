@@ -5,8 +5,10 @@ import {
   BINDER_MIN,
   clampBinderWidth,
   dropTarget,
+  edgeScrollSpeed,
   folderIds,
   isWithin,
+  keyboardMove,
   kindOf,
   renameProblem,
   titleOf,
@@ -122,4 +124,33 @@ test("clampBinderWidth keeps the width inside its limits", () => {
   expect(clampBinderWidth(10)).toBe(BINDER_MIN);
   expect(clampBinderWidth(9000)).toBe(BINDER_MAX);
   expect(clampBinderWidth(300.4)).toBe(300);
+});
+
+test("keyboardMove gives the final slot for up, down, in and out, and null when it cannot move", () => {
+  const t = tree(
+    [folder("f", "F", [doc("x", "X.md"), doc("y", "Y.md")]), doc("b", "B.md"), doc("c", "C.md")],
+    [],
+    [doc("t", "T.md")],
+  );
+  const rows = visibleRows(t, new Set(["f"]));
+  const m = (id: string, key: "up" | "down" | "in" | "out") => keyboardMove(t, rows, id, key);
+  expect(m("b", "up")).toEqual({ parent: { section: "manuscript" }, index: 0 });
+  expect(m("b", "down")).toEqual({ parent: { section: "manuscript" }, index: 2 });
+  expect(m("f", "up")).toBeNull();
+  expect(m("c", "down")).toBeNull();
+  expect(m("y", "up")).toEqual({ parent: { item: "f" }, index: 0 });
+  expect(m("b", "in")).toEqual({ parent: { item: "f" }, index: 2 });
+  expect(m("c", "in")).toBeNull();
+  expect(m("x", "in")).toBeNull();
+  expect(m("x", "out")).toEqual({ parent: { section: "manuscript" }, index: 1 });
+  expect(m("b", "out")).toBeNull();
+  expect(m("t", "up")).toBeNull();
+});
+
+test("edgeScrollSpeed is zero in the middle and ramps toward the edges", () => {
+  expect(edgeScrollSpeed(200, 0, 400)).toBe(0);
+  expect(edgeScrollSpeed(0, 0, 400)).toBe(-16);
+  expect(edgeScrollSpeed(31, 0, 400)).toBe(-1);
+  expect(edgeScrollSpeed(400, 0, 400)).toBe(16);
+  expect(edgeScrollSpeed(384, 0, 400)).toBe(8);
 });

@@ -161,6 +161,65 @@ export function dropTarget(
   };
 }
 
+export type MoveKey = "up" | "down" | "out" | "in";
+
+/**
+ * Where Alt+Arrow puts the Item: up or down one place among its siblings, out to just after its
+ * parent Folder, or in at the end of the Folder above it. `index` is the final position, as
+ * `item_move` takes it. Null when the Item cannot go that way, or lives in the Trash.
+ */
+export function keyboardMove(
+  tree: BinderDto,
+  rows: Row[],
+  id: string,
+  key: MoveKey,
+): { parent: ParentDto; index: number } | null {
+  const row = rows.find((r) => r.node.id === id);
+  if (!row || row.section === "trash") return null;
+  const siblings = row.parent ? (findNode(tree, row.parent)?.children ?? []) : tree[row.section];
+  if (key === "up") {
+    if (row.index === 0) return null;
+    return {
+      parent: row.parent ? { item: row.parent } : { section: row.section },
+      index: row.index - 1,
+    };
+  }
+  if (key === "down") {
+    if (row.index >= siblings.length - 1) return null;
+    return {
+      parent: row.parent ? { item: row.parent } : { section: row.section },
+      index: row.index + 1,
+    };
+  }
+  if (key === "out") {
+    const parent = rows.find((r) => r.node.id === row.parent);
+    if (!parent) return null;
+    return {
+      parent: parent.parent ? { item: parent.parent } : { section: parent.section },
+      index: parent.index + 1,
+    };
+  }
+  const above = siblings[row.index - 1];
+  if (!above || kindOf(above) !== "folder") return null;
+  return { parent: { item: above.id }, index: above.children?.length ?? 0 };
+}
+
+/**
+ * How fast to scroll while a drag hovers `edge` pixels from the top or bottom of a scroller:
+ * negative scrolls up, positive down, 0 away from the edges. It ramps up toward the edge.
+ */
+export function edgeScrollSpeed(
+  y: number,
+  top: number,
+  bottom: number,
+  edge = 32,
+  max = 16,
+): number {
+  if (y < top + edge) return -Math.ceil(max * Math.min(1, (top + edge - y) / edge));
+  if (y > bottom - edge) return Math.ceil(max * Math.min(1, (y - (bottom - edge)) / edge));
+  return 0;
+}
+
 export const BINDER_MIN = 180;
 export const BINDER_MAX = 480;
 export const BINDER_DEFAULT = 260;
