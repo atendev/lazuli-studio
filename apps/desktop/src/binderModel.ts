@@ -204,6 +204,43 @@ export function keyboardMove(
   return { parent: { item: above.id }, index: above.children?.length ?? 0 };
 }
 
+const SECTION_NAMES = { manuscript: "Manuscript", research: "Research", trash: "Trash" };
+
+const nameOfParent = (tree: BinderDto, parent: ParentDto): string => {
+  if ("item" in parent) {
+    const node = parent.item ? findNode(tree, parent.item) : null;
+    return node ? titleOf(node) : "the Folder";
+  }
+  return SECTION_NAMES[parent.section];
+};
+
+/**
+ * What a screen reader hears after a keyboard move: where the Item went, as a place in the list
+ * (`Beta moved up. Position 1 of 4 in Manuscript.`). `tree` and `rows` are from before the move.
+ */
+export function moveAnnouncement(
+  tree: BinderDto,
+  rows: Row[],
+  id: string,
+  key: MoveKey,
+  target: { parent: ParentDto; index: number },
+): string {
+  const row = rows.find((r) => r.node.id === id);
+  const title = row ? titleOf(row.node) : "Item";
+  const into = nameOfParent(tree, target.parent);
+  const kids =
+    "item" in target.parent
+      ? (findNode(tree, target.parent.item ?? "")?.children ?? [])
+      : tree[target.parent.section];
+  const place = (count: number) => `Position ${target.index + 1} of ${count} in ${into}.`;
+  if (key === "up" || key === "down") return `${title} moved ${key}. ${place(kids.length)}`;
+  if (key === "in") return `${title} moved into ${into}. ${place(kids.length + 1)}`;
+  const from = row
+    ? nameOfParent(tree, row.parent ? { item: row.parent } : { section: row.section })
+    : "its Folder";
+  return `${title} moved out of ${from}. ${place(kids.length + 1)}`;
+}
+
 /**
  * How fast to scroll while a drag hovers `edge` pixels from the top or bottom of a scroller:
  * negative scrolls up, positive down, 0 away from the edges. It ramps up toward the edge.

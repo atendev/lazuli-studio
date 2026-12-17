@@ -24,6 +24,7 @@ import {
   findNode,
   keyboardMove,
   type MoveKey,
+  moveAnnouncement,
   type Row,
   renameProblem,
   titleOf,
@@ -119,6 +120,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   const [menu, setMenu] = useState<MenuState | null>(null);
   const menuSeq = useRef(0);
   const openMenu = (next: Omit<MenuState, "seq">) => setMenu({ ...next, seq: ++menuSeq.current });
+  const [announcement, setAnnouncement] = useState("");
   const [drop, setDrop] = useState<(Drop & { over: string }) | null>(null);
   const dragId = useRef<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -324,7 +326,11 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
       if (row && target) {
         if ("item" in target.parent && target.parent.item)
           onExpanded(new Set(expanded).add(target.parent.item));
-        void act(() => api.move(row.node.id, target.parent, target.index), MOVE_FAILED);
+        const said = moveAnnouncement(tree, rows, row.node.id, moveKey, target);
+        void act(async () => {
+          await api.move(row.node.id, target.parent, target.index);
+          setAnnouncement(said);
+        }, MOVE_FAILED);
       }
     } else if (e.key === "ArrowDown") go(at < 0 ? 0 : at + 1);
     else if (e.key === "ArrowUp") go(at < 0 ? 0 : at - 1);
@@ -428,90 +434,95 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   }
 
   return (
-    <div
-      ref={treeEl}
-      className="tree"
-      role="tree"
-      aria-label="Binder"
-      tabIndex={0}
-      aria-activedescendant={selectedId && selectedRow.current ? rowDomId(selectedId) : undefined}
-      onKeyDown={onKey}
-      onDragOver={onTreeDragOver}
-      onDragLeave={onTreeDragLeave}
-    >
-      {SECTIONS.map((s) => (
-        // biome-ignore lint/a11y/useSemanticElements: an ARIA tree groups its rows with role=group
-        <div key={s.id} role="group" aria-label={s.title}>
-          <SectionRow
-            section={s}
-            dropping={drop?.over === s.id}
-            onContextMenu={(e) => sectionMenu(s.id, e)}
-            onPlus={(button) => plusMenu(s.id, button)}
-            onDragOver={(e) => onSectionDragOver(e, s.id)}
-            onDrop={onDrop}
-          />
-          {tree[s.id].length === 0 ? (
-            <EmptyRow
-              text={s.empty}
+    <>
+      <div
+        ref={treeEl}
+        className="tree"
+        role="tree"
+        aria-label="Binder"
+        tabIndex={0}
+        aria-activedescendant={selectedId && selectedRow.current ? rowDomId(selectedId) : undefined}
+        onKeyDown={onKey}
+        onDragOver={onTreeDragOver}
+        onDragLeave={onTreeDragLeave}
+      >
+        {SECTIONS.map((s) => (
+          // biome-ignore lint/a11y/useSemanticElements: an ARIA tree groups its rows with role=group
+          <div key={s.id} role="group" aria-label={s.title}>
+            <SectionRow
+              section={s}
+              dropping={drop?.over === s.id}
+              onContextMenu={(e) => sectionMenu(s.id, e)}
+              onPlus={(button) => plusMenu(s.id, button)}
               onDragOver={(e) => onSectionDragOver(e, s.id)}
               onDrop={onDrop}
             />
-          ) : null}
-          {rows
-            .filter((r) => r.section === s.id)
-            .map((row) => {
-              const id = row.node.id;
-              return (
-                <TreeRow
-                  key={id}
-                  row={row}
-                  selected={selectedId === id}
-                  dropInto={drop?.into === id}
-                  dropBefore={drop?.before === id}
-                  dropAfter={drop?.over === id && !drop.into && !drop.before}
-                  dragging={dragging === id}
-                  editing={renaming === id}
-                  draft={draft}
-                  problem={hint}
-                  onSelect={() => onSelect(id)}
-                  onStartRename={() => startRename(row)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    onSelect(id);
-                    openMenu(menuFor(row, { x: e.clientX, y: e.clientY }, false));
-                  }}
-                  onToggle={() => toggle(row)}
-                  onDragStart={(e) => {
-                    dragId.current = id;
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", titleOf(row.node));
-                    setTimeout(() => dragId.current === id && setDragging(id));
-                  }}
-                  onDragOver={(e) => onDragOver(e, row)}
-                  onDragEnd={endDrag}
-                  onDrop={onDrop}
-                  onDraft={setDraft}
-                  onCommitRename={() => commitRename(row)}
-                  onCancelRename={() => {
-                    setDraft(titleOf(row.node));
-                    setRenaming(null);
-                  }}
-                />
-              );
-            })}
-        </div>
-      ))}
-      {menu ? (
-        <ContextMenu
-          key={menu.seq}
-          x={menu.x}
-          y={menu.y}
-          items={menu.items}
-          keyboard={menu.keyboard}
-          alignEnd={menu.plus !== undefined}
-          onClose={closeMenu}
-        />
-      ) : null}
-    </div>
+            {tree[s.id].length === 0 ? (
+              <EmptyRow
+                text={s.empty}
+                onDragOver={(e) => onSectionDragOver(e, s.id)}
+                onDrop={onDrop}
+              />
+            ) : null}
+            {rows
+              .filter((r) => r.section === s.id)
+              .map((row) => {
+                const id = row.node.id;
+                return (
+                  <TreeRow
+                    key={id}
+                    row={row}
+                    selected={selectedId === id}
+                    dropInto={drop?.into === id}
+                    dropBefore={drop?.before === id}
+                    dropAfter={drop?.over === id && !drop.into && !drop.before}
+                    dragging={dragging === id}
+                    editing={renaming === id}
+                    draft={draft}
+                    problem={hint}
+                    onSelect={() => onSelect(id)}
+                    onStartRename={() => startRename(row)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onSelect(id);
+                      openMenu(menuFor(row, { x: e.clientX, y: e.clientY }, false));
+                    }}
+                    onToggle={() => toggle(row)}
+                    onDragStart={(e) => {
+                      dragId.current = id;
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", titleOf(row.node));
+                      setTimeout(() => dragId.current === id && setDragging(id));
+                    }}
+                    onDragOver={(e) => onDragOver(e, row)}
+                    onDragEnd={endDrag}
+                    onDrop={onDrop}
+                    onDraft={setDraft}
+                    onCommitRename={() => commitRename(row)}
+                    onCancelRename={() => {
+                      setDraft(titleOf(row.node));
+                      setRenaming(null);
+                    }}
+                  />
+                );
+              })}
+          </div>
+        ))}
+        {menu ? (
+          <ContextMenu
+            key={menu.seq}
+            x={menu.x}
+            y={menu.y}
+            items={menu.items}
+            keyboard={menu.keyboard}
+            alignEnd={menu.plus !== undefined}
+            onClose={closeMenu}
+          />
+        ) : null}
+      </div>
+      <div className="binder-status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+    </>
   );
 }

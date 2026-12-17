@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import docs from "../../../../docs/formatting-shortcuts.md?raw";
 import scope from "../../../../docs/v010-scope.md?raw";
 import menu from "../../src-tauri/src/menu.rs?raw";
+import { BINDER_KEYS } from "../shortcutHelp";
 import { FORMAT_COMMANDS, formattingKeymap, LIST_KEYS } from "./index";
 
 /** `CmdOrCtrl+Shift+Z` and `Mod-Shift-z` both become `Mod+Shift+Z`, parts sorted, key upper-cased. */
@@ -18,6 +19,7 @@ function normal(combo: string): string {
 }
 
 const formatKeys = [...FORMAT_COMMANDS.map((c) => c.key), ...LIST_KEYS.map((c) => c.key)];
+const binderKeys = BINDER_KEYS.flatMap((r) => r.keys);
 
 /** Every accelerator string in menu.rs: the `Some("…")` arguments, whatever modifier they start with. */
 const menuKeys = [...menu.matchAll(/Some\("([^"]+)"\)/g)].map((m) => m[1] as string);
@@ -64,9 +66,14 @@ function documented(): Set<string> {
 
 test("docs/formatting-shortcuts.md lists every key, and only those", () => {
   const shown = documented();
-  for (const key of formatKeys) expect(shown.has(key), key).toBe(true);
+  for (const key of [...formatKeys, ...binderKeys]) expect(shown.has(key), key).toBe(true);
   for (const key of shown) {
     if (key === "Shortcut" || key.startsWith("---")) continue;
-    expect(formatKeys, key).toContain(key);
+    expect([...formatKeys, ...binderKeys], key).toContain(key);
   }
+});
+
+test("no Binder key equals a menu accelerator", () => {
+  const taken = new Set([...menuKeys, ...scopeKeys].map(normal));
+  expect(binderKeys.filter((k) => taken.has(normal(k)))).toEqual([]);
 });
