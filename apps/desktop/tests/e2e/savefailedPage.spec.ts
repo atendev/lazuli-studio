@@ -140,7 +140,7 @@ test("the helpers read the Save failed dialog, and the stub answers only the sav
   await expect.poll(() => page.evaluate(dialogView).then((v) => v?.title)).toBe("Save failed");
   const shown = await page.evaluate(dialogView);
   expect(shown?.text).toContain("Chapter 3.md");
-  expect(shown?.buttons).toEqual(["Keep editing", "Save a copy…", "Retry"]);
+  expect(shown?.buttons).toEqual(["Save a copy…", "Keep editing", "Retry"]);
   expect(await page.evaluate(saveStatus)).toBe("Not saved");
 
   await page.getByRole("button", { name: "Retry" }).click();
