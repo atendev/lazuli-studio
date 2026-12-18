@@ -1,9 +1,7 @@
 ---
 type: task
 blocked_by: []
-assets: ["126-remove-one-trash-item-for-good-report.md"]
-claimed_by: wfm-alpha-build-master-1797504995
-claimed_at: 2026-12-17T15:20:00Z
+assets: ["126-remove-one-trash-item-for-good-report.md", "132-fix-three-failing-chromium-e2e-specs-report.md"]
 ---
 
 ## Question
@@ -20,5 +18,13 @@ Why do three mocked Playwright specs fail on Chromium, and can they pass again w
 
 ## Done when
 
-- [ ] The cause of each failure is named, and each is fixed in the app or the spec (with the reason).
-- [ ] The full Chromium e2e suite passes; the other local gates still pass.
+- [x] The cause of each failure is named, and each is fixed in the app or the spec (with the reason).
+- [x] The full Chromium e2e suite passes; the other local gates still pass.
+
+Timing: wall 4m, active 4m, user 0s, wait 0s, blocked 0s | implement 4m | tools 23 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 86k | cost $0.67 sonnet-5-5 + $0.28 opus-5-5
+
+## Answer
+
+All three were spec/mock faults; the app is right. Failures 2 and 3 predate 094, 126 and 127 (they fail on `b0cf8d8`). (1) Delete on a Trash row: clicking opens the document and focus moves to the editor, so Delete never reaches the Binder; the spec now presses Delete on the tree, and the e2e mock gained a `trash_remove` handler that emits `binder-changed`. (2) `reveal_saved_copy` records `{}` args, not undefined. (3) The "Save a copy…" link sits above Keep editing and Retry by design. Chromium Playwright: 62 pass; all other local gates pass. Report: assets/132-fix-three-failing-chromium-e2e-specs-report.md
+
+Decision: three failing Chromium e2e specs were spec/mock faults, fixed in the specs (Delete is pressed on the tree, mock handles `trash_remove`); no app change.
