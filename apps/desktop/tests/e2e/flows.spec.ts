@@ -49,6 +49,16 @@ async function mockCore(page: Page, answers: Answers, texts: Record<string, stri
             void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash: [] } });
             return 1;
           }
+          if (cmd === "trash_remove") {
+            const tree = (
+              fixed.window_project as {
+                tree: { trash: { id: string }[] } & Record<string, unknown>;
+              }
+            ).tree;
+            const trash = tree.trash.filter((item) => item.id !== args.id);
+            void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash } });
+            return null;
+          }
           const answer = fixed[cmd];
           if (answer && typeof answer === "object" && "__reject" in answer) {
             throw (answer as { __reject: unknown }).__reject;
@@ -126,16 +136,17 @@ test("Delete on a Trash row asks, then removes only that row", async ({ page }) 
     window_project: view("My Novel", [doc("t", "Old draft.md"), doc("u", "Other.md")]),
   });
   await page.goto("/");
+  const tree = page.getByRole("tree", { name: "Binder" });
   const old = page.getByRole("treeitem", { name: "Old draft" });
   await old.click();
-  await page.keyboard.press("Delete");
+  await tree.press("Delete");
   const dialog = page.getByRole("dialog", { name: "Remove this item?" });
   await expect(dialog).toContainText("Move “Old draft” from “My Novel” to your system trash");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect((await calls(page, "trash_remove")).length).toBe(0);
   await old.click();
-  await page.keyboard.press("Delete");
+  await tree.press("Delete");
   await dialog.getByRole("button", { name: "Move to system trash" }).click();
   await expect.poll(async () => (await calls(page, "trash_remove")).length).toBe(1);
   expect((await calls(page, "trash_empty")).length).toBe(0);
