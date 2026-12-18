@@ -184,5 +184,5 @@ test("Show in folder appears after Save a copy and reveals that copy", async ({ 
   await expect(dialog.getByText("/tmp/copies/Chapter 3 copy.md")).toBeVisible();
   await dialog.getByRole("button", { name: "Show in folder" }).click();
   await expect.poll(async () => (await calls(page, "reveal_saved_copy")).length).toBe(1);
-  expect((await calls(page, "reveal_saved_copy"))[0]?.args).toBeUndefined();
+  expect((await calls(page, "reveal_saved_copy"))[0]?.args).toEqual({});
 });
