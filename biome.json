@@ -21,7 +21,9 @@
         "noRestrictedImports": {
           "level": "error",
           "options": {
-            "patterns": [{ "group": ["**/test-support/**"], "message": "Test support is for tests only." }]
+            "patterns": [
+              { "group": ["**/test-support/**"], "message": "Test support is for tests only." }
+            ]
           }
         }
       }
