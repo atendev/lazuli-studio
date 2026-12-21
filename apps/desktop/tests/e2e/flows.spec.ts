@@ -39,6 +39,7 @@ async function mockCore(page: Page, answers: Answers, texts: Record<string, stri
         });
       };
       window.__handlers = {
+        ...window.__handlers,
         document_open: (args) => ({ text: bodies[String(args.id)] ?? "", hash: "h0" }),
         document_save: () => ({ result: "Saved", hash: `h${++saves}` }),
         trash_empty: () => {

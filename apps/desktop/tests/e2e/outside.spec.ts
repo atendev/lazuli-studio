@@ -32,6 +32,7 @@ async function mockCore(page: Page) {
   await page.addInitScript(() => {
     let saves = 0;
     window.__handlers = {
+      ...window.__handlers,
       document_save: () =>
         ++saves === 1
           ? { result: "Conflict", diskText: "The lantern fell.", diskHash: "h-disk" }
