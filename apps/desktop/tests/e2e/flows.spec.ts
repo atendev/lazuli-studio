@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
+import { calls, emit, mockTauri } from "./mock";
 
-type Call = { cmd: string; args: Record<string, unknown> };
 type Answers = Record<string, unknown>;
+type Tree = ReturnType<typeof view>["tree"];
 
 const doc = (id: string, name: string) => ({ id, name, children: null });
 
-const view = (name: string, trash: unknown[] = []) => ({
+const view = (name: string, trash: ReturnType<typeof doc>[] = []) => ({
   path: `/tmp/lazuli-e2e/${name}`,
   name,
   format: 1,
@@ -21,86 +21,45 @@ const view = (name: string, trash: unknown[] = []) => ({
   restore: null,
 });
 
-/**
- * A core stand-in with events switched on. `answers` is the fixed reply per command; Documents come
- * from `texts` by id, and every command the page sends is recorded in `window.__calls`.
- */
+/** `answers` is the fixed reply per command, and Documents come from `texts` by id. */
 async function mockCore(page: Page, answers: Answers, texts: Record<string, string> = {}) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
+  await mockTauri(page, {
+    window_project: null,
+    restore_state_set: null,
+    document_close: null,
+    ...answers,
+  });
   await page.addInitScript(
-    ([fixed, bodies]: [Answers, Record<string, string>]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (
-          cb: (cmd: string, args: Record<string, unknown>) => unknown,
-          o: object,
-        ) => void;
-        __lazuliEmit: (event: string, payload: unknown) => Promise<void>;
-        __calls: Call[];
-      };
-      w.__calls = [];
+    ([project, bodies]: [{ tree: Tree } | undefined, Record<string, string>]) => {
       let saves = 0;
-      w.__lazuliMockIPC(
-        (cmd, args) => {
-          w.__calls.push({ cmd, args });
-          if (cmd === "document_open") return { text: bodies[args.id as string] ?? "", hash: "h0" };
-          if (cmd === "document_save") return { result: "Saved", hash: `h${++saves}` };
-          if (cmd === "trash_empty") {
-            const tree = (fixed.window_project as { tree: Record<string, unknown> }).tree;
-            void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash: [] } });
-            return 1;
-          }
-          if (cmd === "trash_remove") {
-            const tree = (
-              fixed.window_project as {
-                tree: { trash: { id: string }[] } & Record<string, unknown>;
-              }
-            ).tree;
-            const trash = tree.trash.filter((item) => item.id !== args.id);
-            void w.__lazuliEmit("binder-changed", { tree: { ...tree, trash } });
-            return null;
-          }
-          const answer = fixed[cmd];
-          if (answer && typeof answer === "object" && "__reject" in answer) {
-            throw (answer as { __reject: unknown }).__reject;
-          }
-          return answer;
+      const trashed = (trash: (items: Tree["trash"]) => Tree["trash"]) => {
+        const tree = (project as { tree: Tree }).tree;
+        void window.__lazuliEmit("binder-changed", {
+          tree: { ...tree, trash: trash(tree.trash) },
+        });
+      };
+      window.__handlers = {
+        ...window.__handlers,
+        document_open: (args) => ({ text: bodies[String(args.id)] ?? "", hash: "h0" }),
+        document_save: () => ({ result: "Saved", hash: `h${++saves}` }),
+        trash_empty: () => {
+          trashed(() => []);
+          return 1;
         },
-        { shouldMockEvents: true },
-      );
+        trash_remove: (args) => {
+          trashed((items) => items.filter((item) => (item as { id: string }).id !== args.id));
+          return null;
+        },
+      };
     },
-    [answers, texts] as [Answers, Record<string, string>],
+    [answers.window_project, texts] as [{ tree: Tree } | undefined, Record<string, string>],
   );
 }
-
-const base: Answers = {
-  window_project: null,
-  launch_report: [],
-  recent_projects: [],
-  prefs_get: { theme: "system", zoom: null },
-  restore_state_set: null,
-  document_close: null,
-};
-
-const calls = (page: Page, cmd: string) =>
-  page.evaluate(
-    (name) => (window as unknown as { __calls: Call[] }).__calls.filter((c) => c.cmd === name),
-    cmd,
-  );
-
-const emit = (page: Page, event: string, payload: unknown) =>
-  page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }
-      ).__lazuliEmit(name as string, data),
-    [event, payload],
-  );
 
 test("Open project picks a folder, opens the Project in this window and lists it as recent", async ({
   page,
 }) => {
   await mockCore(page, {
-    ...base,
     "plugin:dialog|open": "/tmp/lazuli-e2e/My Novel",
     project_open: { kind: "opened", view: view("My Novel") },
   });
@@ -119,7 +78,6 @@ test("a recent Project opens from the start screen, and one already open keeps t
   page,
 }) => {
   await mockCore(page, {
-    ...base,
     recent_projects: ["/tmp/lazuli-e2e/My Novel"],
     project_open: { kind: "alreadyOpen" },
   });
@@ -131,31 +89,35 @@ test("a recent Project opens from the start screen, and one already open keeps t
 });
 
 test("Delete on a Trash row asks, then removes only that row", async ({ page }) => {
-  await mockCore(page, {
-    ...base,
-    window_project: view("My Novel", [doc("t", "Old draft.md"), doc("u", "Other.md")]),
-  });
+  await mockCore(
+    page,
+    { window_project: view("My Novel", [doc("t", "Old draft.md"), doc("u", "Other.md")]) },
+    { t: "Cut scene." },
+  );
   await page.goto("/");
   const tree = page.getByRole("tree", { name: "Binder" });
   const old = page.getByRole("treeitem", { name: "Old draft" });
   await old.click();
-  await tree.press("Delete");
+  await expect(page.getByRole("textbox", { name: "Document text" })).toContainText("Cut scene.");
+  await expect(tree).toBeFocused();
+  await page.keyboard.press("Delete");
   const dialog = page.getByRole("dialog", { name: "Remove this item?" });
   await expect(dialog).toContainText("Move “Old draft” from “My Novel” to your system trash");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect((await calls(page, "trash_remove")).length).toBe(0);
-  await old.click();
-  await tree.press("Delete");
+  await expect(tree).toBeFocused();
+  await page.keyboard.press("Delete");
   await dialog.getByRole("button", { name: "Move to system trash" }).click();
   await expect.poll(async () => (await calls(page, "trash_remove")).length).toBe(1);
   expect((await calls(page, "trash_empty")).length).toBe(0);
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toHaveCount(0);
   await expect(page.getByRole("treeitem", { name: "Other" })).toBeVisible();
+  await expect(tree).toBeFocused();
 });
 
 test("Empty Trash asks in the in-app dialog and the Trash empties", async ({ page }) => {
-  await mockCore(page, { ...base, window_project: view("My Novel", [doc("t", "Old draft.md")]) });
+  await mockCore(page, { window_project: view("My Novel", [doc("t", "Old draft.md")]) });
   await page.goto("/");
   const trash = page.getByRole("treeitem", { name: "Trash", exact: true });
   await expect(page.getByRole("treeitem", { name: "Old draft" })).toBeVisible();
@@ -182,7 +144,7 @@ test("switching Documents saves the typed text first, then shows the other Docum
 }) => {
   await mockCore(
     page,
-    { ...base, window_project: view("My Novel") },
+    { window_project: view("My Novel") },
     {
       a: "First chapter.",
       b: "Second chapter.",
@@ -205,11 +167,11 @@ test("switching Documents saves the typed text first, then shows the other Docum
   const [save] = await calls(page, "document_save");
   expect(save?.args).toMatchObject({ id: "a", text: "First chapter. More." });
 
-  const order = (await page.evaluate(() =>
-    (window as unknown as { __calls: Call[] }).__calls
+  const order = await page.evaluate(() =>
+    window.__calls
       .filter((c) => ["document_open", "document_save"].includes(c.cmd))
       .map((c) => `${c.cmd}:${c.args.id as string}`),
-  )) as string[];
+  );
   expect(order).toEqual(["document_open:a", "document_save:a", "document_open:b"]);
 
   await page.getByRole("treeitem", { name: "Chapter 1", exact: true }).click();
@@ -219,7 +181,7 @@ test("switching Documents saves the typed text first, then shows the other Docum
 test("a theme and zoom chosen in the menu reach the open window without a reload", async ({
   page,
 }) => {
-  await mockCore(page, { ...base, window_project: view("My Novel") });
+  await mockCore(page, { window_project: view("My Novel") });
   await page.goto("/");
   await expect(page.getByRole("tree", { name: "Binder" })).toBeVisible();
   const size = () =>

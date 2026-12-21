@@ -6,12 +6,10 @@ import {
   saveStatus,
   stubSaveDialog,
 } from "../smoke/savefailedPage";
-import { MOCK_BUNDLE } from "./global-setup";
+import { calls, emit, mockTauri } from "./mock";
 
 // Runs the page-side helpers of tests/smoke/savefailed.spec.ts against the mocked UI, so their
 // selectors and the Save a copy stub are proved before the smoke suite runs the built app in CI.
-
-type Call = { cmd: string; args: Record<string, unknown> };
 
 const view = {
   path: "/tmp/lazuli-e2e/My Novel",
@@ -29,54 +27,27 @@ const view = {
 };
 
 async function mockCore(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript((project) => {
-    const w = window as unknown as {
-      __lazuliMockIPC: (
-        cb: (cmd: string, args: Record<string, unknown>) => unknown,
-        options?: { shouldMockEvents: boolean },
-      ) => void;
-      __TAURI_INTERNALS__: object;
-      __calls: Call[];
-    };
-    w.__calls = [];
-    const fixed: Record<string, unknown> = {
-      window_project: project,
-      launch_report: [],
-      recent_projects: [],
-      prefs_get: { theme: "system", zoom: null },
-      restore_state_set: null,
-    };
-    w.__lazuliMockIPC(
-      (cmd, args) => {
-        if (["save_copy", "snapshot_write", "flush_done"].includes(cmd)) {
-          w.__calls.push({ cmd, args });
-        }
-        switch (cmd) {
-          case "document_open":
-            return { text: "The lantern swung.", hash: "h0" };
-          case "document_save":
-            throw { kind: "Io" };
-          case "document_close":
-          case "save_copy":
-          case "snapshot_write":
-          case "flush_done":
-          case "project_close":
-            return null;
-          case "plugin:dialog|save":
-            throw new Error("the native dialog must be stubbed");
-          default:
-            return fixed[cmd];
-        }
-      },
-      { shouldMockEvents: true },
-    );
+  await mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_open: { text: "The lantern swung.", hash: "h0" },
+    document_save: { __reject: { kind: "Io" } },
+    document_close: null,
+    save_copy: null,
+    snapshot_write: null,
+    flush_done: null,
+    project_close: null,
+    "plugin:dialog|save": { __reject: "the native dialog must be stubbed" },
+  });
+  await page.addInitScript(() => {
     // Make the mock the shape Tauri 2 has on Linux: `window.__TAURI_INTERNALS__` and its `invoke` are
     // read-only and cannot be redefined, and `invoke` reaches Rust through a bare `fetch` to
     // `ipc://localhost/<encoded command>` whose answer is a response with a `Tauri-Response` header.
     // Here the page's own fetch answers those requests from the mock.
-    const internals = w.__TAURI_INTERNALS__ as {
-      invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+    const { __TAURI_INTERNALS__: internals } = window as unknown as {
+      __TAURI_INTERNALS__: {
+        invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+      };
     };
     const mockInvoke = internals.invoke.bind(internals);
     const realFetch = window.fetch.bind(window);
@@ -115,14 +86,8 @@ async function mockCore(page: Page) {
       writable: false,
       configurable: false,
     });
-  }, view);
+  });
 }
-
-const calls = (page: Page, cmd: string) =>
-  page.evaluate(
-    (name) => (window as unknown as { __calls: Call[] }).__calls.filter((c) => c.cmd === name),
-    cmd,
-  );
 
 test("the helpers read the Save failed dialog, and the stub answers only the save dialog request", async ({
   page,
@@ -164,12 +129,7 @@ test("the helpers read the Save failed dialog, and the stub answers only the sav
   expect(JSON.stringify(asked[0]?.args)).toContain("Chapter 3");
 
   // Other commands still reach the real IPC after the stub: a quit stops, so Close anyway shows.
-  await page.evaluate(() =>
-    (window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }).__lazuliEmit(
-      "flush-request",
-      { token: 3 },
-    ),
-  );
+  await emit(page, "flush-request", { token: 3 });
   await expect
     .poll(() => page.evaluate(dialogView).then((v) => v?.buttons.includes("Close anyway")))
     .toBe(true);

@@ -10,7 +10,7 @@ import {
   settledScrollTop,
   timeOpen,
 } from "../smoke/previewPage";
-import { MOCK_BUNDLE } from "./global-setup";
+import { calls, mockDocuments } from "./mock";
 
 // Proves the page-side helpers and selectors of the built-app specs (smoke/preview.spec.ts and
 // smoke/restore.spec.ts) against the mocked UI, because the smoke suite itself only runs on CI's
@@ -38,34 +38,7 @@ const view = {
 
 const TEXTS: Record<string, string> = { long, short: "A short note before the long one" };
 
-async function mockProject(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([project, texts]: [Record<string, unknown>, Record<string, string>]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (cb: (cmd: string, args: Record<string, unknown>) => unknown) => void;
-      };
-      const fixed: Record<string, unknown> = {
-        window_project: project,
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        restore_state_set: null,
-      };
-      w.__lazuliMockIPC((cmd, args) => {
-        if (cmd === "document_open") return { text: texts[String(args.id)] ?? "", hash: "h0" };
-        if (cmd === "document_save") return { result: "Saved", hash: "h1" };
-        if (cmd === "document_close") return null;
-        if (cmd === "restore_state_set") {
-          const sink = window as unknown as { __restoreSets?: unknown[] };
-          sink.__restoreSets = [...(sink.__restoreSets ?? []), args.patch];
-        }
-        return fixed[cmd];
-      });
-    },
-    [view, TEXTS] as [Record<string, unknown>, Record<string, string>],
-  );
-}
+const mockProject = (page: Page) => mockDocuments(page, TEXTS, view);
 
 /** Runs a helper written for `browser.executeAsync`: the function, its arguments, then `done`. */
 // biome-ignore lint/complexity/noBannedTypes: the helpers have different signatures
@@ -150,10 +123,8 @@ test("the restore spec's keys move the cursor and the scroll, and both reach res
   await expect
     .poll(
       async () => {
-        const sets = await page.evaluate(
-          () =>
-            (window as unknown as { __restoreSets?: { cursor?: number; scroll?: number }[] })
-              .__restoreSets ?? [],
+        const sets = (await calls(page, "restore_state_set")).map(
+          (c) => c.args.patch as { cursor?: number; scroll?: number },
         );
         const last = sets.at(-1);
         return (last?.cursor ?? 0) > 0 && last?.scroll === after;
