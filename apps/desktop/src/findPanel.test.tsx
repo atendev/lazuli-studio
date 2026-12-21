@@ -386,7 +386,7 @@ test("stepping up to an earlier match scrolls it below the card with no lift", a
   await mount(s);
   await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
   await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
-  await userEvent.keyboard("lantern");
+  await userEvent.fill(findBox(), "lantern");
   await expect.poll(() => clearOfCardNow()).toBe(true);
   const hit = (selectedMatch() as Element).getBoundingClientRect().top;
   const cardBottom = card().element().getBoundingClientRect().bottom;
