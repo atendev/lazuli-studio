@@ -14,4 +14,8 @@ Why does "a match at the end of a long Document scrolls clear of the card withou
 
 ## Done when
 
-- [ ] The test sets the query in one step and passes on CI WebKit.
+- [x] The test sets the query in one step and passes on CI WebKit.
+
+## Answer
+
+Typing searched on each letter, and a frame on the partial match "l" at the top line left a lift. The test now sets the query with `fill`. A forced pause reproduced the failure on Chromium. No app change.
