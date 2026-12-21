@@ -6,7 +6,7 @@ import {
   linkMarks,
   statusMessage,
 } from "../smoke/formsPage";
-import { MOCK_BUNDLE } from "./global-setup";
+import { mockDocuments } from "./mock";
 
 // Proves the page-side helpers and selectors of the built-app spec (smoke/forms.spec.ts) against the
 // mocked UI, because the smoke suite itself only runs on CI's Linux job.
@@ -59,28 +59,7 @@ const TEXTS: Record<string, string> = {
 };
 
 async function mockProject(page: Page, serveImages = true) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([project, texts]: [Record<string, unknown>, Record<string, string>]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (cb: (cmd: string, args: Record<string, unknown>) => unknown) => void;
-      };
-      const fixed: Record<string, unknown> = {
-        window_project: project,
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        restore_state_set: null,
-      };
-      w.__lazuliMockIPC((cmd, args) => {
-        if (cmd === "document_open") return { text: texts[String(args.id)] ?? "", hash: "h0" };
-        if (cmd === "document_save") return { result: "Saved", hash: "h1" };
-        if (cmd === "document_close") return null;
-        return fixed[cmd];
-      });
-    },
-    [view, TEXTS] as [Record<string, unknown>, Record<string, string>],
-  );
+  await mockDocuments(page, TEXTS, view);
   // The shell injects convertFileSrc into the real webview; the mock has none. This is the Windows
   // form of its address, which a route can serve (Linux uses asset://localhost, the same path).
   await page.addInitScript(() => {
