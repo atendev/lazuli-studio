@@ -68,8 +68,11 @@ function Harness(props: { tree: BinderDto; api: BinderApi; open?: string[] }) {
 const row = (name: string) => page.getByRole("treeitem", { name, exact: true });
 const el = (name: string) => row(name).element() as HTMLElement;
 
-/** A drag from one row to another, with the pointer `fraction` of the way down the target row. */
-async function drag(from: HTMLElement, to: HTMLElement, fraction: number) {
+/**
+ * A drag from one row to another, with the pointer `fraction` of the way down the target row. A
+ * `quick` one is let go before the app has drawn the last move.
+ */
+async function drag(from: HTMLElement, to: HTMLElement, fraction: number, quick = false) {
   const data = new DataTransfer();
   const fire = (target: HTMLElement, type: string, clientY = 0) =>
     target.dispatchEvent(
@@ -81,7 +84,7 @@ async function drag(from: HTMLElement, to: HTMLElement, fraction: number) {
   fire(from, "dragstart");
   await settle();
   fire(to, "dragover", y);
-  await settle();
+  if (!quick) await settle();
   fire(to, "drop", y);
   fire(from, "dragend");
   await settle();
@@ -257,6 +260,16 @@ test("drag reorder emits item_move with the final index, across Folders and into
   await drag(el("B"), el("Trash"), 0.5);
   await vi.waitFor(() => expect(api.trash).toHaveBeenCalledWith("b"));
   expect(api.move).toHaveBeenCalledTimes(4);
+});
+
+test("a quick drop lands on the row under the pointer", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+
+  await drag(el("A"), el("B"), 0.9, true);
+  expect(api.move).toHaveBeenCalledExactlyOnceWith("a", { section: "manuscript" }, 1);
+  await drag(el("B"), el("Trash"), 0.5, true);
+  expect(api.trash).toHaveBeenCalledExactlyOnceWith("b");
 });
 
 test("a Folder cannot be dropped into itself", async () => {
