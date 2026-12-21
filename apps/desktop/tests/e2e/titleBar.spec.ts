@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockTauri } from "./mock";
 
 test.beforeEach(async ({ page }) => {
-  await mockTauri(page, {});
+  await mockTauri(page);
 });
 
 test("the start window has its own bar above the page", async ({ page }) => {

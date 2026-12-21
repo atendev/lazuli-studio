@@ -1,0 +1,17 @@
+name: Install tauri-driver
+description: Restores tauri-driver from the cache, or builds it. Needs a checkout and the Rust toolchain first.
+
+runs:
+  using: composite
+  steps:
+    - name: Cache tauri-driver
+      id: tauri-driver
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/tauri-driver
+        key: tauri-driver-2.2.0-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
+    - name: Install tauri-driver
+      if: steps.tauri-driver.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo install tauri-driver --version 2.2.0 --locked

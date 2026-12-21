@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
+import { calls, emit, mockTauri } from "./mock";
 
 const view = {
   path: "/tmp/lazuli-e2e/My Novel",
@@ -23,49 +23,15 @@ const MOCK = resolve(process.cwd(), "../../.plan/maps/alpha-build/assets/025-scr
 const TEXT =
   "The trick, it turned out, was wax and lye and patience. You knead the powder into a dough and leave it for days, and the blue lets go of everything that isn't blue.\n\nOn the fourth morning he pressed the dough under warm water and watched the first colour bleed out into the basin.\n\nHe set the dish on the sill to dry and sat down on the floor beside it";
 
-async function mockCore(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([project, text]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (
-          cb: (cmd: string, args: Record<string, unknown>) => unknown,
-          options?: { shouldMockEvents: boolean },
-        ) => void;
-        __calls: { cmd: string; args: Record<string, unknown> }[];
-      };
-      w.__calls = [];
-      const fixed: Record<string, unknown> = {
-        window_project: project,
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        restore_state_set: null,
-        document_close: null,
-        focus_mode_set: null,
-      };
-      w.__lazuliMockIPC(
-        (cmd, args) => {
-          if (cmd === "focus_mode_set") w.__calls.push({ cmd, args });
-          if (cmd === "document_open") return { text, hash: "h0" };
-          if (cmd === "document_save") return { result: "Saved", hash: "h1" };
-          return fixed[cmd];
-        },
-        { shouldMockEvents: true },
-      );
-    },
-    [view, TEXT] as const,
-  );
-}
-
-const emit = (page: Page, event: string, payload: unknown) =>
-  page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }
-      ).__lazuliEmit(name as string, data),
-    [event, payload],
-  );
+const mockCore = (page: Page) =>
+  mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_open: { text: TEXT, hash: "h0" },
+    document_save: { result: "Saved", hash: "h1" },
+    document_close: null,
+    focus_mode_set: null,
+  });
 
 const shot = (page: Page, name: string) =>
   process.env.LAZULI_SHOTS
@@ -164,9 +130,7 @@ for (const scheme of ["light", "dark"] as const) {
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
-    const calls = await page.evaluate(() =>
-      (window as unknown as { __calls: { args: { on: boolean } }[] }).__calls.map((c) => c.args.on),
-    );
-    expect(calls).toEqual([true, false]);
+    const set = await calls(page, "focus_mode_set");
+    expect(set.map((c) => c.args.on)).toEqual([true, false]);
   });
 }
