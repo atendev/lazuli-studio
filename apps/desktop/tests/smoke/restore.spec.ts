@@ -14,7 +14,7 @@ import {
   statePath,
   text,
 } from "./restoreSupport";
-import { editorText, openProjectByPath, projectsDir, row, until } from "./support";
+import { editorText, isTitleOf, openProjectByPath, projectsDir, row, until } from "./support";
 
 // Two Projects, a Document in each. Each Project gets its own window size, cursor and scroll, the app
 // quits (SIGTERM runs the quit flush), and each Project is reopened on its own. A second window would
@@ -54,7 +54,7 @@ async function relaunch(plan: Plan, path: string): Promise<void> {
   // reloadSession ends the dead session and asks tauri-driver for a new one, which starts the app
   // again on the same LAZULI_DATA_DIR. wdio.conf.ts clears that folder only before a spec file.
   await browser.reloadSession();
-  await browser.waitUntil(async () => (await browser.getTitle()) === plan.name, {
+  await browser.waitUntil(async () => isTitleOf(await browser.getTitle(), plan.name), {
     timeout: 30_000,
     timeoutMsg: `${plan.name} never reopened`,
   });

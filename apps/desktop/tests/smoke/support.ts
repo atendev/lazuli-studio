@@ -219,3 +219,7 @@ export async function openProjectByPath(root: string, title: string): Promise<vo
     timeoutMsg: "the window never took the Project's name",
   });
 }
+
+/** A Project window is titled with the Project name, after the open Document's name if there is one. */
+export const isTitleOf = (title: string, project: string) =>
+  title === project || title.endsWith(` \u2013 ${project}`);

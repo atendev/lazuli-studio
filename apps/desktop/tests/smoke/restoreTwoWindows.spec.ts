@@ -12,7 +12,15 @@ import {
   type Size,
   text,
 } from "./restoreSupport";
-import { editorText, invokeCommand, openProjectByPath, projectsDir, row, until } from "./support";
+import {
+  editorText,
+  invokeCommand,
+  isTitleOf,
+  openProjectByPath,
+  projectsDir,
+  row,
+  until,
+} from "./support";
 
 // Two Project windows open together, then a quit and a relaunch that brings both back. restore.spec
 // relaunches the Projects one at a time because nothing had shown that the driver can follow a second
@@ -74,7 +82,8 @@ async function findWindows(): Promise<string | undefined> {
         await browser.switchToWindow(handle);
         const title = await browser.getTitle();
         seen.push(title);
-        if (wanted.includes(title)) found.set(title, handle);
+        const name = wanted.find((project) => isTitleOf(title, project));
+        if (name) found.set(name, handle);
       } catch (error) {
         failure = `switchToWindow failed: ${String(error)}`;
         return false;
@@ -96,7 +105,10 @@ async function focusWindow(plan: Plan): Promise<void> {
   const handle = handles.get(plan.name);
   assert.ok(handle, `a handle for ${plan.name}`);
   await browser.switchToWindow(handle);
-  assert.equal(await browser.getTitle(), plan.name, "the driver is in the window it asked for");
+  assert.ok(
+    isTitleOf(await browser.getTitle(), plan.name),
+    "the driver is in the window it asked for",
+  );
 }
 
 /** Opens the Document, takes the cursor and scroll somewhere of this Project's own, sets the size. */

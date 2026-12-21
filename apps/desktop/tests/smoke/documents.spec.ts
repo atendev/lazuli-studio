@@ -8,6 +8,7 @@ import {
   editorText,
   emitEvent,
   exists,
+  isTitleOf,
   projectsDir,
   read,
   row,
@@ -135,7 +136,7 @@ describe("Documents in the built app", () => {
     // again on the same LAZULI_DATA_DIR. wdio.conf.ts clears that folder only before a spec file.
     await browser.reloadSession();
 
-    await browser.waitUntil(async () => (await browser.getTitle()) === name, {
+    await browser.waitUntil(async () => isTitleOf(await browser.getTitle(), name), {
       timeout: 30_000,
       timeoutMsg: "the Project window never reopened",
     });
