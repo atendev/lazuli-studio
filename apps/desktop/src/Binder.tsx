@@ -109,6 +109,8 @@ const isTypeahead = (e: ReactKey<HTMLDivElement>) =>
   e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
 
 type Point = { x: number; y: number };
+/** Where a drop would land, and the row or section the pointer is over. */
+type DropMark = Drop & { over: string };
 
 const SECTIONS: SectionInfo[] = [
   { id: "manuscript", title: "Manuscript", icon: "book", empty: "Nothing here yet" },
@@ -125,7 +127,13 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
   const menuSeq = useRef(0);
   const openMenu = (next: Omit<MenuState, "seq">) => setMenu({ ...next, seq: ++menuSeq.current });
   const [announcement, setAnnouncement] = useState("");
-  const [drop, setDrop] = useState<(Drop & { over: string }) | null>(null);
+  const [drop, drawDrop] = useState<DropMark | null>(null);
+  // The writer can let go before React draws the last move, so onDrop reads the target from here.
+  const dropNow = useRef<DropMark | null>(null);
+  const setDrop = (next: DropMark | null) => {
+    dropNow.current = next;
+    drawDrop(next);
+  };
   const dragId = useRef<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const scrollSpeed = useRef(0);
@@ -432,7 +440,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
 
   function onDrop() {
     const id = dragId.current;
-    const target = drop;
+    const target = dropNow.current;
     endDrag();
     if (!id || !target) return;
     // The core has no move into the Trash section: dropping there trashes the Item.

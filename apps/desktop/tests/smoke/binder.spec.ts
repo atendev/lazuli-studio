@@ -139,9 +139,16 @@ async function dragOnto(from: Pointed, to: Pointed): Promise<void> {
       const at = target.getBoundingClientRect();
       const x = at.left + at.width / 2;
       const y = at.top + at.height / 2;
+      const dataTransfer = new DataTransfer();
       const send = (el: HTMLElement, type: string) =>
         el.dispatchEvent(
-          new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }),
+          new DragEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            dataTransfer,
+          }),
         );
       send(source, "dragstart");
       send(target, "dragover");

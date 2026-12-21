@@ -178,9 +178,17 @@ function clear(a: Element, b: Element) {
   return x.right <= y.left || x.left >= y.right || x.bottom <= y.top || x.top >= y.bottom;
 }
 
+const scroller = () => document.querySelector(".cm-scroller") as HTMLElement;
+
+/** The match is on screen and outside the card. CodeMirror scrolls a frame after it selects a match. */
 function clearOfCardNow() {
   const hit = selectedMatch();
-  return hit !== null && clear(hit, card().element());
+  return hit !== null && !clear(hit, scroller()) && clear(hit, card().element());
+}
+
+async function jumpToEnd() {
+  await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
+  await expect.poll(() => scroller().scrollTop).toBeGreaterThan(scroller().scrollHeight / 2);
 }
 
 test("the card never covers the current match in a long Document", async () => {
@@ -384,9 +392,9 @@ test("stepping up to an earlier match scrolls it below the card with no lift", a
   vi.useRealTimers();
   const s = setup(lines.join("\n"));
   await mount(s);
-  await userEvent.keyboard(`{${MOD}>}{End}{/${MOD}}`);
+  await jumpToEnd();
   await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
-  await userEvent.keyboard("lantern");
+  await userEvent.fill(findBox(), "lantern");
   await expect.poll(() => clearOfCardNow()).toBe(true);
   const hit = (selectedMatch() as Element).getBoundingClientRect().top;
   const cardBottom = card().element().getBoundingClientRect().bottom;
@@ -395,6 +403,17 @@ test("stepping up to an earlier match scrolls it below the card with no lift", a
     .querySelector<HTMLElement>(".cm-editor")
     ?.style.getPropertyValue("--lz-find-lift");
   expect(lift).toBe("");
+});
+
+test("stepping up to a match on the first line lifts it clear of the card", async () => {
+  const lines = Array.from({ length: 80 }, (_, i) => (i === 0 ? "lantern" : `line ${i} filler`));
+  vi.useRealTimers();
+  const s = setup(lines.join("\n"));
+  await mount(s);
+  await jumpToEnd();
+  await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
+  await userEvent.fill(findBox(), "lantern");
+  await expect.poll(() => clearOfCardNow()).toBe(true);
 });
 
 test("disabled buttons and the danger halo use tokens that exist in light and dark", async () => {
