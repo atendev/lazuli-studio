@@ -398,3 +398,17 @@ test("a Delete that fails shows no Undo toast", async () => {
   await vi.waitFor(() => expect(fake.commands.itemTrash).toHaveBeenCalled());
   await expect.element(page.getByRole("button", { name: "Undo" })).not.toBeInTheDocument();
 });
+
+test("a click on a trashed Document keeps the focus on the Binder, so its keys reach the row", async () => {
+  const trashed = { ...tree([]), trash: [doc("t", "Old")] };
+  await render(<ProjectWindow view={project(trashed)} binderHidden={false} />);
+  await row("Old").click();
+  await expect.element(editor()).toHaveTextContent("text of t");
+
+  await userEvent.keyboard("{Delete}");
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.keyboard("{Backspace}");
+  await vi.waitFor(() => expect(fake.commands.itemPutBack).toHaveBeenCalledWith("t"));
+  expect(fake.commands.documentSave).not.toHaveBeenCalled();
+});
