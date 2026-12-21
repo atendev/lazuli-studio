@@ -352,7 +352,8 @@ test("a match at the end of a long Document scrolls clear of the card without a 
   const s = setup(lines.join("\n"));
   await mount(s);
   await userEvent.keyboard(`{${MOD}>}f{/${MOD}}`);
-  await userEvent.keyboard("lantern");
+  // Typed letter by letter, "l" first matches the top line, and a frame there leaves a lift behind.
+  await userEvent.fill(findBox(), "lantern");
   await expect.poll(() => clearOfCardNow()).toBe(true);
   const lift = document
     .querySelector<HTMLElement>(".cm-editor")
