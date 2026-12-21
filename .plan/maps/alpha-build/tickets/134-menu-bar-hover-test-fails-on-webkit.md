@@ -14,4 +14,8 @@ Why is the View menu open in the "first popup row the pointer enters from outsid
 
 ## Done when
 
-- [ ] The cause is named and the test passes on CI WebKit.
+- [x] The cause is named and the test passes on CI WebKit.
+
+## Answer
+
+The likely cause is the real mouse resting on "View" from an earlier test, with WebKit firing a hover there after the test left keyboard mode. `setup()` now hovers the Name field. The test passes on CI WebKit. The cause is inferred from that, not observed directly.
