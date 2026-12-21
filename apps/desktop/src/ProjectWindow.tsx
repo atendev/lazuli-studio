@@ -205,7 +205,9 @@ export function ProjectWindow({
             afterShow(selectedId);
             // The open can finish after the writer has started renaming a row. Stealing focus then blurs
             // the field, which closes it, so the editor leaves the focus alone while the rename field has it.
-            if (!renamingInBinder()) controller.focus();
+            // A Trash row keeps the focus too: Delete and Backspace act on the row, not on its text.
+            if (!renamingInBinder() && sectionOf(treeNow.current, selectedId) !== "trash")
+              controller.focus();
           } else if (coreErrorOf(result.error)?.kind === "NotText") {
             setNotText(selectedId);
           } else if (takeFailedRestore(selectedId)) {
