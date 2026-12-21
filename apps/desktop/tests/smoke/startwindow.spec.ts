@@ -156,7 +156,7 @@ describe("the start window, the About page and a new Project in the built app", 
     assert.ok(shown.title.endsWith("t a Lazuli project"), `dialog title: ${shown.title}`);
     assert.equal(shown.path, plainFolder());
     assert.ok(shown.body.startsWith("It has no .lazuli folder."), `dialog body: ${shown.body}`);
-    assert.deepEqual(shown.buttons, ["OK"]);
+    assert.deepEqual(shown.buttons, ["Copy path", "Open another project…", "OK"]);
 
     await dialog.$("button=OK").click();
     await dialog.waitForExist({ reverse: true, timeout: 10_000 });
