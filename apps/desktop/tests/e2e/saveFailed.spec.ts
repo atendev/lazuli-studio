@@ -1,7 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
-
-type Call = { cmd: string; args: Record<string, unknown> };
+import { calls, emit, mockTauri } from "./mock";
 
 const view = {
   path: "/tmp/lazuli-e2e/My Novel",
@@ -19,78 +17,20 @@ const view = {
 };
 
 /** A core stand-in for a read-only Project: every save fails, `snapshot_write` can be made to fail too. */
-async function mockCore(page: Page, snapshotWorks = true) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([project, snapshotOk]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (
-          cb: (cmd: string, args: Record<string, unknown>) => unknown,
-          options?: { shouldMockEvents: boolean },
-        ) => void;
-        __calls: Call[];
-      };
-      w.__calls = [];
-      const fixed: Record<string, unknown> = {
-        window_project: project,
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        restore_state_set: null,
-      };
-      const recorded = new Set([
-        "document_save",
-        "snapshot_write",
-        "project_close",
-        "flush_done",
-        "save_copy",
-        "reveal_saved_copy",
-      ]);
-      w.__lazuliMockIPC(
-        (cmd, args) => {
-          if (recorded.has(cmd)) w.__calls.push({ cmd, args });
-          switch (cmd) {
-            case "document_open":
-              return { text: "The lantern swung.", hash: "h0" };
-            case "document_save":
-              throw { kind: "Io", message: "Read-only file system (os error 30)" };
-            case "document_close":
-              return null;
-            case "snapshot_write":
-              if (!snapshotOk) throw { kind: "Io" };
-              return null;
-            case "project_close":
-            case "flush_done":
-            case "save_copy":
-            case "reveal_saved_copy":
-              return null;
-            case "plugin:dialog|save":
-              return "/tmp/copies/Chapter 3 copy.md";
-            default:
-              return fixed[cmd];
-          }
-        },
-        { shouldMockEvents: true },
-      );
-    },
-    [view, snapshotWorks] as const,
-  );
-}
-
-const calls = (page: Page, cmd: string) =>
-  page.evaluate(
-    (name) => (window as unknown as { __calls: Call[] }).__calls.filter((c) => c.cmd === name),
-    cmd,
-  );
-
-const emit = (page: Page, event: string, payload: unknown) =>
-  page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }
-      ).__lazuliEmit(name as string, data),
-    [event, payload],
-  );
+const mockCore = (page: Page, snapshotWorks = true) =>
+  mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_open: { text: "The lantern swung.", hash: "h0" },
+    document_save: { __reject: { kind: "Io", message: "Read-only file system (os error 30)" } },
+    document_close: null,
+    snapshot_write: snapshotWorks ? null : { __reject: { kind: "Io" } },
+    project_close: null,
+    flush_done: null,
+    save_copy: null,
+    reveal_saved_copy: null,
+    "plugin:dialog|save": "/tmp/copies/Chapter 3 copy.md",
+  });
 
 /** Opens Chapter 3, types, and waits for the first failed save to open the dialog. */
 async function failing(page: Page) {
