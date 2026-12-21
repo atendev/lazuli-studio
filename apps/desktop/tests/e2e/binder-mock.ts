@@ -139,6 +139,7 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
       },
     };
     window.__handlers = {
+      ...window.__handlers,
       ...handlers,
       document_open: () => {
         const answer = { text: "", hash: "h0" };

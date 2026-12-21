@@ -44,6 +44,7 @@ async function mockCore(page: Page) {
   await page.addInitScript(() => {
     let fullscreen = false;
     window.__handlers = {
+      ...window.__handlers,
       focus_mode_set: (args) => {
         fullscreen = args.on === true;
         return null;

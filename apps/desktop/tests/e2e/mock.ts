@@ -24,7 +24,10 @@ declare global {
     ) => void;
     __lazuliEmit: (event: string, payload: unknown) => Promise<void>;
     __calls: Call[];
-    /** Set by a spec's own init script. Each entry wins over `mockTauri`'s table. */
+    /**
+     * Set by a spec's own init script. Each entry wins over `mockTauri`'s table. Init scripts run in
+     * no defined order, so a script spreads the handlers already there.
+     */
     __handlers?: CommandHandlers;
   }
 }
@@ -107,6 +110,7 @@ export async function mockDocuments(
   await page.addInitScript((bodies: Record<string, string>) => {
     let saves = 0;
     window.__handlers = {
+      ...window.__handlers,
       document_open: (args) => ({ text: bodies[String(args.id)] ?? "", hash: "h0" }),
       document_save: () => ({ result: "Saved", hash: `h${++saves}` }),
     };
