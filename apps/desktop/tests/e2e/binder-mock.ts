@@ -1,21 +1,18 @@
 import type { Page } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
-
-export type Call = { cmd: string; args: Record<string, unknown> };
+import { type CommandHandlers, mockTauri } from "./mock";
 
 /** Opens a Project with an empty Binder and a core stand-in that keeps the tree and records each call. */
 export async function mockBinder(page: Page, view: Record<string, unknown>) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript((project: Record<string, unknown>) => {
+  await mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_save: { result: "Saved", hash: "h1" },
+    document_close: null,
+  });
+  await page.addInitScript(() => {
     type Node = { id: string; name: string; children: Node[] | null };
     type Parent = { section: "manuscript" | "research" | "trash" } | { item: string };
     const w = window as unknown as {
-      __lazuliMockIPC: (
-        cb: (cmd: string, args: Record<string, unknown>) => unknown,
-        o: object,
-      ) => void;
-      __lazuliEmit: (event: string, payload: unknown) => Promise<void>;
-      __calls: { cmd: string; args: Record<string, unknown> }[];
       __push: () => void;
       /** While set, `document_open` waits for `__releaseOpen()` before it answers. */
       __holdOpen?: boolean;
@@ -29,7 +26,6 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
     };
     const origins = new Map<string, { parent: Parent; index: number }>();
     let seq = 0;
-    w.__calls = [];
 
     const sections = ["manuscript", "research", "trash"] as const;
     const find = (id: string, list: Node[]): { list: Node[]; at: number } | null => {
@@ -83,10 +79,10 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
       if (!hit) throw { kind: "NotFound" };
       return hit.list.splice(hit.at, 1)[0] as Node;
     };
-    const push = () => w.__lazuliEmit("binder-changed", { tree: structuredClone(tree) });
+    const push = () => window.__lazuliEmit("binder-changed", { tree: structuredClone(tree) });
     w.__push = () => void push();
 
-    const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
+    const handlers: CommandHandlers = {
       item_create: (a) => {
         const kind = a.kind as string;
         const item: Node = {
@@ -142,40 +138,26 @@ export async function mockBinder(page: Page, view: Record<string, unknown>) {
         return null;
       },
     };
-    const fixed: Record<string, unknown> = {
-      window_project: project,
-      launch_report: [],
-      recent_projects: [],
-      prefs_get: { theme: "system", zoom: null },
-      restore_state_set: null,
-      document_open: { text: "", hash: "h0" },
-      document_save: { result: "Saved", hash: "h1" },
-      document_close: null,
-    };
-
-    w.__lazuliMockIPC(
-      (cmd, args) => {
-        if (cmd in handlers) {
-          w.__calls.push({ cmd, args });
-          return handlers[cmd]?.(args);
-        }
-        if (cmd === "document_open" && w.__holdOpen)
-          return new Promise((done) => {
-            w.__releaseOpen = () => {
-              w.__holdOpen = false;
-              done(fixed[cmd]);
-            };
-          });
-        return fixed[cmd];
+    window.__handlers = {
+      ...window.__handlers,
+      ...handlers,
+      document_open: () => {
+        const answer = { text: "", hash: "h0" };
+        if (!w.__holdOpen) return answer;
+        return new Promise((done) => {
+          w.__releaseOpen = () => {
+            w.__holdOpen = false;
+            done(answer);
+          };
+        });
       },
-      { shouldMockEvents: true },
-    );
-  }, view);
+    };
+  });
 }
 
-/** The commands the core stand-in has received, in order. */
+/** The Binder commands the core stand-in has received, in order. */
 export const calls = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __calls: Call[] }).__calls);
+  page.evaluate(() => window.__calls.filter((c) => /^(item|trash)_/.test(c.cmd)));
 
 /** Makes the core stand-in announce its whole tree, as an outside change would. */
 export const announce = (page: Page) =>

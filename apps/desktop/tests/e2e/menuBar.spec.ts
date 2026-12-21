@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
+import { calls, mockTauri } from "./mock";
 
 type Row = { kind: "item"; item: Record<string, unknown> } | { kind: "separator" };
 const item = (
@@ -27,36 +27,13 @@ const TABLE = [
   { label: "Help", rows: [item("about", "About Lazuli", null, false)] },
 ];
 
-async function mockMenu(page: Page, hasProject: boolean) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([table, has]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (cb: (cmd: string, args: unknown) => unknown) => void;
-        __calls: string[];
-      };
-      w.__calls = [];
-      const fixed: Record<string, unknown> = {
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        menu_table: table,
-        menu_state: { hasProject: has, theme: "system", recents: [] },
-      };
-      w.__lazuliMockIPC((cmd, args) => {
-        if (cmd === "menu_invoke") w.__calls.push((args as { id: string }).id);
-        return fixed[cmd];
-      });
-    },
-    [TABLE, hasProject] as const,
-  );
-}
-
-const calls = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __calls: string[] }).__calls);
+const invoked = async (page: Page) => (await calls(page, "menu_invoke")).map((c) => c.args.id);
 
 test.beforeEach(async ({ page }) => {
-  await mockMenu(page, false);
+  await mockTauri(page, {
+    menu_table: TABLE,
+    menu_state: { hasProject: false, theme: "system", recents: [] },
+  });
 });
 
 test("the bar has File, Edit, View and Help, and an item runs menu_invoke", async ({ page }) => {
@@ -71,7 +48,7 @@ test("the bar has File, Edit, View and Help, and an item runs menu_invoke", asyn
     "true",
   );
   await page.getByRole("menuitem", { name: /^Open Project/ }).click();
-  expect(await calls(page)).toEqual(["open_project"]);
+  expect(await invoked(page)).toEqual(["open_project"]);
 });
 
 test("Alt+F opens File, arrows move, Escape closes it", async ({ page }) => {
@@ -89,5 +66,5 @@ test("a shortcut reaches menu_invoke from the page", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("menubar")).toBeVisible();
   await page.keyboard.press("Control+o");
-  await expect.poll(() => calls(page)).toEqual(["open_project"]);
+  await expect.poll(() => invoked(page)).toEqual(["open_project"]);
 });

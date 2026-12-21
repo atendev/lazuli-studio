@@ -1,26 +1,15 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
+import { mockTauri } from "./mock";
 
 const WORD = "日本語";
 
-async function mock(page: Page, project: unknown) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript((windowProject: unknown) => {
-    const w = window as unknown as {
-      __lazuliMockIPC: (cb: (cmd: string) => unknown) => void;
-    };
-    const fixed: Record<string, unknown> = {
-      window_project: windowProject,
-      launch_report: [],
-      recent_projects: [],
-      prefs_get: { theme: "system", zoom: null },
-      restore_state_set: null,
-      document_open: { text: "One line.", hash: "h0" },
-      "plugin:path|resolve_directory": "/tmp/lazuli-e2e",
-    };
-    w.__lazuliMockIPC((cmd) => fixed[cmd]);
-  }, project);
-}
+const mock = (page: Page, project: unknown) =>
+  mockTauri(page, {
+    window_project: project,
+    restore_state_set: null,
+    document_open: { text: "One line.", hash: "h0" },
+    "plugin:path|resolve_directory": "/tmp/lazuli-e2e",
+  });
 
 /** A commit, then what Mozc's Ctrl+Backspace sends: Control down and the same word composed again. */
 const commitThenUndo = (field: Locator) =>

@@ -12,13 +12,6 @@ const project = (name: string) => ({
   restore: null,
 });
 
-const start = {
-  window_project: null,
-  launch_report: [],
-  recent_projects: [],
-  prefs_get: { theme: "system", zoom: null },
-};
-
 const background = (page: Page) =>
   page.evaluate(
     () => getComputedStyle(document.querySelector(".frame") ?? document.body).backgroundColor,
@@ -27,7 +20,7 @@ const background = (page: Page) =>
 test("the start screen offers New project and Open project, with recent Projects", async ({
   page,
 }) => {
-  await mockTauri(page, { ...start, recent_projects: ["/home/a/Writing/My Novel"] });
+  await mockTauri(page, { recent_projects: ["/home/a/Writing/My Novel"] });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Lazuli", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
@@ -38,7 +31,6 @@ test("the start screen offers New project and Open project, with recent Projects
 
 test("start screen to New project to the empty app window shell", async ({ page }) => {
   await mockTauri(page, {
-    ...start,
     "plugin:path|resolve_directory": "/tmp/lazuli-e2e",
     "plugin:dialog|open": "/tmp/lazuli-e2e/elsewhere",
     project_create: { kind: "opened", view: project("My Novel") },
@@ -67,7 +59,7 @@ test("start screen to New project to the empty app window shell", async ({ page 
 });
 
 test("the empty shell appears in both themes", async ({ page }) => {
-  await mockTauri(page, { ...start, window_project: project("My Novel") });
+  await mockTauri(page, { window_project: project("My Novel") });
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
@@ -80,7 +72,6 @@ test("the empty shell appears in both themes", async ({ page }) => {
 
 test("a saved Light or Dark theme overrides the OS setting", async ({ page }) => {
   await mockTauri(page, {
-    ...start,
     window_project: project("My Novel"),
     prefs_get: { theme: "light", zoom: null },
   });
@@ -94,7 +85,7 @@ test("a saved Light or Dark theme overrides the OS setting", async ({ page }) =>
 });
 
 test("with theme System the page follows prefers-color-scheme", async ({ page }) => {
-  await mockTauri(page, { ...start, window_project: project("My Novel") });
+  await mockTauri(page, { window_project: project("My Novel") });
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.getByRole("complementary", { name: "Binder" })).toBeVisible();
@@ -106,7 +97,6 @@ test("with theme System the page follows prefers-color-scheme", async ({ page })
 
 test("a saved zoom survives a reload and changes only the editor text size", async ({ page }) => {
   await mockTauri(page, {
-    ...start,
     window_project: project("My Novel"),
     prefs_get: { theme: "system", zoom: 1.5 },
   });
@@ -120,7 +110,6 @@ test("a saved zoom survives a reload and changes only the editor text size", asy
 
 test("opening a plain folder shows the open failed dialog", async ({ page }) => {
   await mockTauri(page, {
-    ...start,
     "plugin:dialog|open": "/tmp/lazuli-e2e/plain",
     project_open: { __reject: { kind: "NotAProject" } },
   });
@@ -141,7 +130,6 @@ test("a failed reopen from a second launch shows once and not again after a relo
   page,
 }) => {
   await mockTauri(page, {
-    ...start,
     launch_report: {
       __drain: [{ path: "/tmp/lazuli-e2e/Gone", error: { kind: "NotAProject" } }],
       __empty: [],
@@ -160,7 +148,7 @@ test("a failed reopen from a second launch shows once and not again after a relo
 });
 
 test("the /about route shows the About content", async ({ page }) => {
-  await mockTauri(page, { ...start, app_version: "9.9.9" });
+  await mockTauri(page, { app_version: "9.9.9" });
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: "Lazuli" })).toBeVisible();
   await expect(page.getByTestId("version")).toHaveText("Version 9.9.9");
@@ -168,7 +156,7 @@ test("the /about route shows the About content", async ({ page }) => {
 });
 
 test("the /shortcuts route lists the formatting shortcuts", async ({ page }) => {
-  await mockTauri(page, start);
+  await mockTauri(page);
   await page.goto("/shortcuts");
   for (const name of ["Inline", "Blocks", "Lists"]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();

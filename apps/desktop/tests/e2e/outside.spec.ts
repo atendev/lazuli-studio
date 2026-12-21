@@ -1,7 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MOCK_BUNDLE } from "./global-setup";
-
-type Call = { cmd: string; args: Record<string, unknown> };
+import { calls, emit, mockTauri } from "./mock";
 
 const view = {
   path: "/tmp/lazuli-e2e/My Novel",
@@ -23,75 +21,29 @@ const view = {
  * answers Conflict; `document_resolve` answers Resolved with the text of the chosen side.
  */
 async function mockCore(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript((project: Record<string, unknown>) => {
-    const w = window as unknown as {
-      __lazuliMockIPC: (
-        cb: (cmd: string, args: Record<string, unknown>) => unknown,
-        options?: { shouldMockEvents: boolean },
-      ) => void;
-      __calls: Call[];
-    };
-    w.__calls = [];
+  await mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_open: { text: "The lantern swung.", hash: "h0" },
+    document_close: null,
+    document_recreate: { text: "The lantern swung.", hash: "h-new" },
+    snapshot_write: null,
+  });
+  await page.addInitScript(() => {
     let saves = 0;
-    const fixed: Record<string, unknown> = {
-      window_project: project,
-      launch_report: [],
-      recent_projects: [],
-      prefs_get: { theme: "system", zoom: null },
-      restore_state_set: null,
+    window.__handlers = {
+      ...window.__handlers,
+      document_save: () =>
+        ++saves === 1
+          ? { result: "Conflict", diskText: "The lantern fell.", diskHash: "h-disk" }
+          : { result: "Saved", hash: `h${saves}` },
+      document_resolve: (args) =>
+        args.choice === "UseDisk"
+          ? { result: "Resolved", text: "The lantern fell.", hash: "h-disk" }
+          : { result: "Resolved", text: args.mineText, hash: "h-mine" },
     };
-    const recorded = new Set([
-      "document_open",
-      "document_save",
-      "document_close",
-      "document_resolve",
-      "document_recreate",
-      "snapshot_write",
-    ]);
-    w.__lazuliMockIPC(
-      (cmd, args) => {
-        if (recorded.has(cmd)) w.__calls.push({ cmd, args });
-        switch (cmd) {
-          case "document_open":
-            return { text: "The lantern swung.", hash: "h0" };
-          case "document_save":
-            return ++saves === 1
-              ? { result: "Conflict", diskText: "The lantern fell.", diskHash: "h-disk" }
-              : { result: "Saved", hash: `h${saves}` };
-          case "document_close":
-            return null;
-          case "document_resolve":
-            return args.choice === "UseDisk"
-              ? { result: "Resolved", text: "The lantern fell.", hash: "h-disk" }
-              : { result: "Resolved", text: args.mineText, hash: "h-mine" };
-          case "document_recreate":
-            return { text: "The lantern swung.", hash: "h-new" };
-          case "snapshot_write":
-            return null;
-          default:
-            return fixed[cmd];
-        }
-      },
-      { shouldMockEvents: true },
-    );
-  }, view);
+  });
 }
-
-const calls = (page: Page, cmd: string) =>
-  page.evaluate(
-    (name) => (window as unknown as { __calls: Call[] }).__calls.filter((c) => c.cmd === name),
-    cmd,
-  );
-
-const emit = (page: Page, event: string, payload: unknown) =>
-  page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }
-      ).__lazuliEmit(name as string, data),
-    [event, payload],
-  );
 
 /** Opens Chapter 3, types, and waits until the first save has opened the dialog. */
 async function conflict(page: Page) {
