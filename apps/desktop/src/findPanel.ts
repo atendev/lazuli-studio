@@ -376,6 +376,9 @@ function stepCommand(direction: "next" | "previous") {
  * cannot scroll further, by lifting the text down with a top padding that lasts until the card closes.
  */
 export function clearOfCard(view: EditorView) {
+  // CodeMirror runs measure requests before it applies a pending scroll. Reading a position applies
+  // that scroll first, so the request sees where the match ends up.
+  view.coordsAtPos(view.state.selection.main.from);
   view.requestMeasure({
     read: () => {
       const panel = panels.get(view);
