@@ -2,6 +2,8 @@
 type: task
 blocked_by: []
 assets: ["126-remove-one-trash-item-for-good-report.md"]
+claimed_by: wfm-alpha-build-master-1797833313
+claimed_at: 2026-12-21T06:09:13Z
 ---
 
 ## Question
