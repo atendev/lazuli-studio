@@ -17,4 +17,10 @@ Does Delete on a Binder Trash row still reach the Binder after a click has opene
 
 ## Done when
 
-- [ ] The behaviour is checked in a real browser (isolated virtual KWin or localhost page), and fixed with a Vitest test if Delete is lost.
+- [x] The behaviour is checked in a real browser (isolated virtual KWin or localhost page), and fixed with a Vitest test if Delete is lost.
+
+## Answer
+
+No. A click opened the trashed Document and `ProjectWindow` moved focus into the editor, so Delete and Backspace were lost. A Document in the Trash no longer takes focus when it opens, so it stays on the Binder tree and both keys act on the row; a click into the editor still focuses it. Excluded: changing focus for Manuscript and Research Documents, and forwarding keys from the editor. Checked in real browsers (Chromium, and WebKit in a container). Report: [report](../assets/131-check-where-focus-lands-after-delete-on-a-binder-trash-row-report.md).
+
+Timing: wall 10m, active 8m, user 0s, wait 1m, blocked 0s | implement 6m, audit 3m (2 rounds) | tools 54 (6 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 139k | cost $1.57 sonnet-5-5 + $0.38 opus-5-5
