@@ -156,7 +156,7 @@ export const dialogFacts = (): { title: string; path: string; body: string; butt
   const text = (selector: string) => dialog?.querySelector(selector)?.textContent?.trim() ?? "";
   return {
     title: text("h3"),
-    path: text(".pth code"),
+    path: text(".details-text"),
     body: text(".body"),
     buttons: [...(dialog?.querySelectorAll("button") ?? [])].map((b) => b.textContent ?? ""),
   };
