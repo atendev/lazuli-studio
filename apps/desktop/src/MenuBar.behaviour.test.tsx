@@ -65,6 +65,8 @@ async function setup(dialog = false) {
     </WindowFrame>,
   );
   await expect.element(top("File")).toBeVisible();
+  // WebKit fires a hover under the real cursor when the DOM changes, so park it off the menu bar.
+  if (!dialog) await page.getByRole("textbox", { name: "Name" }).hover();
   return view;
 }
 
