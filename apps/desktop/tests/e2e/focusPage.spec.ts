@@ -10,7 +10,7 @@ import {
   windowLabel,
 } from "../smoke/focusPage";
 import { invokeCommand, parseOutcome } from "../smoke/startwindowPage";
-import { MOCK_BUNDLE } from "./global-setup";
+import { emit, mockTauri } from "./mock";
 
 // Proves the page-side helpers and selectors of the built-app spec (smoke/focus.spec.ts) against the
 // mocked UI, because the smoke suite itself only runs on CI's Linux job.
@@ -33,51 +33,26 @@ const view = {
 const TEXT = "The quiet lake held the café lights until morning";
 
 async function mockCore(page: Page) {
-  await page.addInitScript({ path: MOCK_BUNDLE });
-  await page.addInitScript(
-    ([project, text]) => {
-      const w = window as unknown as {
-        __lazuliMockIPC: (
-          cb: (cmd: string, args: Record<string, unknown>) => unknown,
-          options?: { shouldMockEvents: boolean },
-        ) => void;
-      };
-      // Stands in for the shell's window state: focus_mode_set writes it, is_fullscreen reads it.
-      let fullscreen = false;
-      const fixed: Record<string, unknown> = {
-        window_project: project,
-        launch_report: [],
-        recent_projects: [],
-        prefs_get: { theme: "system", zoom: null },
-        restore_state_set: null,
-        document_close: null,
-      };
-      w.__lazuliMockIPC(
-        (cmd, args) => {
-          if (cmd === "focus_mode_set") {
-            fullscreen = args.on === true;
-            return null;
-          }
-          if (cmd === "plugin:window|is_fullscreen") return fullscreen;
-          if (cmd === "document_open") return { text, hash: "h0" };
-          if (cmd === "document_save") return { result: "Saved", hash: "h1" };
-          return fixed[cmd];
-        },
-        { shouldMockEvents: true },
-      );
-    },
-    [view, TEXT] as const,
-  );
+  await mockTauri(page, {
+    window_project: view,
+    restore_state_set: null,
+    document_open: { text: TEXT, hash: "h0" },
+    document_save: { result: "Saved", hash: "h1" },
+    document_close: null,
+  });
+  // Stands in for the shell's window state: focus_mode_set writes it, is_fullscreen reads it.
+  await page.addInitScript(() => {
+    let fullscreen = false;
+    window.__handlers = {
+      ...window.__handlers,
+      focus_mode_set: (args) => {
+        fullscreen = args.on === true;
+        return null;
+      },
+      "plugin:window|is_fullscreen": () => fullscreen,
+    };
+  });
 }
-
-const emit = (page: Page, event: string, payload: unknown) =>
-  page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as { __lazuliEmit: (e: string, p: unknown) => Promise<void> }
-      ).__lazuliEmit(name as string, data),
-    [event, payload],
-  );
 
 test("the smoke spec's helpers read the layout, the footer, the caret and the window state", async ({
   page,
