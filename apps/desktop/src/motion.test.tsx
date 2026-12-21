@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { cdp, page } from "vitest/browser";
+import { commands, page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../design-system/tokens.css";
 import "./styles.css";
@@ -8,10 +8,13 @@ import type { Snapshot } from "./editorController";
 import { Modal } from "./Modal";
 import { StatusBar } from "./StatusBar";
 
-const reduce = (on: boolean) =>
-  cdp().send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-reduced-motion", value: on ? "reduce" : "no-preference" }],
-  });
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    reducedMotion: (on: boolean) => Promise<void>;
+  }
+}
+
+const reduce = (on: boolean) => commands.reducedMotion(on);
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const css = (el: Element) => getComputedStyle(el);
