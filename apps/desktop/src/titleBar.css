@@ -36,11 +36,15 @@
   border-radius: var(--lz-radius-window) var(--lz-radius-window) 0 0;
 }
 .frame[data-edge="line"] > .frame-body {
-  border-radius: 0 0 var(--lz-radius-window) var(--lz-radius-window);
   overflow: hidden;
 }
-.frame[data-edge="line"] .scrim {
+/* Each of these reaches a bottom corner, so each is rounded itself. A rounded clip on .frame-body
+   would make WebKit shade every pixel of the editor on every scrolled frame. */
+.frame[data-edge="line"] :is(.window, .status, .start, .about, .shortcuts, .scrim) {
   border-radius: 0 0 var(--lz-radius-window) var(--lz-radius-window);
+}
+.frame[data-edge="line"] .start {
+  overflow: hidden;
 }
 .frame[data-edge="line"]::after {
   content: "";
@@ -139,10 +143,7 @@
   border-radius: 0;
   --lz-bar-offset: 0px;
 }
-.frame:has([data-focus="on"]) > .frame-body {
-  border-radius: 0;
-}
-.frame:has([data-focus="on"]) .scrim {
+.frame:has([data-focus="on"]) :is(.window, .scrim) {
   border-radius: 0;
 }
 .frame:has([data-focus="on"])::after {

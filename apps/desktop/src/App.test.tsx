@@ -74,6 +74,54 @@ test("a window that already holds a Project shows the shell and its name", async
   await vi.waitFor(() => expect(setWindowTitle).toHaveBeenLastCalledWith("My Novel"));
 });
 
+const DESKTOP = [255, 0, 255];
+
+/** Reads painted colours along the bottom row of an element, at each distance from its left edge. */
+async function bottomRow(element: Element, xs: number[]) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const paint = canvas.getContext("2d") as CanvasRenderingContext2D;
+  paint.drawImage(image, 0, 0);
+  return xs.map((x) => [...paint.getImageData(x, image.height - 1, 1, 1).data.slice(0, 3)]);
+}
+
+test.each([
+  ["start screen", ".start", "/", null],
+  ["Project window", ".window", "/", "My Novel"],
+  ["About window", ".about", "/about", null],
+  ["Keyboard Shortcuts window", ".shortcuts", "/shortcuts", null],
+])("the desktop shows through the rounded corners of the %s", async (_, screen, path, project) => {
+  if (project) fake.commands.windowProject.mockResolvedValue(fake.aProject(project));
+  if (path !== "/") window.history.replaceState(null, "", path);
+  render(
+    <div data-testid="desktop" style={{ height: 320, background: `rgb(${DESKTOP})` }}>
+      <App />
+    </div>,
+  );
+  await expect.poll(() => document.querySelector(screen)).not.toBeNull();
+  const desktop = page.getByTestId("desktop").element();
+  const [left, inside, right] = await bottomRow(desktop, [1, 20, desktop.clientWidth - 2]);
+  expect(left).toEqual(DESKTOP);
+  expect(right).toEqual(DESKTOP);
+  expect(inside).not.toEqual(DESKTOP);
+});
+
+test("no rounded clip sits over the editor, where WebKit would shade every pixel of a scroll", async () => {
+  fake.commands.windowProject.mockResolvedValue(fake.aProject("My Novel"));
+  render(<App />);
+  await expect.element(page.getByText("No Document open")).toBeVisible();
+  const roundedClips: string[] = [];
+  for (let at = document.querySelector(".pane"); at; at = at.parentElement) {
+    const { overflow, borderRadius } = getComputedStyle(at);
+    if (overflow !== "visible" && borderRadius !== "0px") roundedClips.push(at.className);
+  }
+  expect(roundedClips).toEqual([]);
+});
+
 test("New project opens the dialog at the home folder with no picker first", async () => {
   fake.commands.projectCreate.mockResolvedValue({
     kind: "opened",

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { dialogFacts } from "../smoke/startwindowPage";
 import { mockTauri } from "./mock";
 
 const project = (name: string) => ({
@@ -127,7 +128,10 @@ test("opening a plain folder shows the open failed dialog", async ({ page }) => 
   await page.getByRole("button", { name: "Open project…" }).click();
   const dialog = page.getByRole("dialog", { name: "This folder isn’t a Lazuli project" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("/tmp/lazuli-e2e/plain");
+  expect(await page.evaluate(dialogFacts)).toMatchObject({
+    path: "/tmp/lazuli-e2e/plain",
+    buttons: ["Copy path", "Open another project…", "OK"],
+  });
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
