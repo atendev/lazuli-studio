@@ -63,5 +63,5 @@ An alpha is `v0.1.0-alpha.N`. The first release is `v0.1.0`. After it come `0.1.
 ## Notes
 
 - The install jobs take the exact files the build job made (a workflow artifact called `packages`, kept for 7 days), not a fresh build.
-- `tauri-driver` is built once and cached under the key in `release.yml`, the same as in `ci.yml`.
+- `tauri-driver` is built once and cached by `.github/actions/install-tauri-driver`, which `ci.yml` and `release.yml` both use.
 - `ci.yml` ignores `v*` tags, so a tag push runs only the release workflow.

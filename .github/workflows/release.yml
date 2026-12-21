@@ -176,16 +176,7 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
 
-      - name: Cache tauri-driver
-        id: tauri-driver
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/tauri-driver
-          key: tauri-driver-2.2.0-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
-
-      - name: Install tauri-driver
-        if: steps.tauri-driver.outputs.cache-hit != 'true'
-        run: cargo install tauri-driver --version 2.2.0 --locked
+      - uses: ./.github/actions/install-tauri-driver
 
       - run: bun install --frozen-lockfile
 
@@ -230,16 +221,7 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
 
-      - name: Cache tauri-driver
-        id: tauri-driver
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/tauri-driver
-          key: tauri-driver-2.2.0-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
-
-      - name: Install tauri-driver
-        if: steps.tauri-driver.outputs.cache-hit != 'true'
-        run: cargo install tauri-driver --version 2.2.0 --locked
+      - uses: ./.github/actions/install-tauri-driver
 
       - run: bun install --frozen-lockfile
 
