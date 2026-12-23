@@ -1,0 +1,17 @@
+[
+ {
+  "row": "monitor scale set",
+  "status": "pass",
+  "detail": "1.5"
+ },
+ {
+  "row": "opened without a dialog",
+  "status": "pass",
+  "detail": "Lazuli"
+ },
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 2112356970, 'title': 'Lazuli', 'x': 0, 'y': 32, 'w': 1280, 'h': 688, 'buffer': [0, 32, 1280, 688], 'max': 3, 'min': False, 'x11': True, 'decorated': False, 'inner': [1280, 688], 'dpr': 1, 'dark': False, 'bg': 'rgb(247, 248, 250)'}"
+ }
+]
