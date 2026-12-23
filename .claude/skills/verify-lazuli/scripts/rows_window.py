@@ -16,6 +16,12 @@ def state_files(data):
     return {p: hashlib.sha256(open(p, "rb").read()).hexdigest() for p in glob.glob(os.path.join(data, "**", "*"), recursive=True) if os.path.isfile(p)}
 
 
+def saved_position(data):
+    with open(os.path.join(data, "state.json")) as f:
+        positions = [p.get("position") for p in json.load(f)["projects"].values()]
+    return [(at["x"], at["y"]) if at else None for at in positions]
+
+
 def run():
     proj = make_project("window check", chapter_words=10000)
     data = os.path.join(WORK, "data-window")
@@ -37,9 +43,11 @@ def run():
     env = {"GDK_BACKEND": "x11"}
     seen = []
     with Run(project=proj, name="win17", data=data17, env=env) as r:
-        set_geometry(r.win["id"], 333, 222, r.win["w"], r.win["h"]); sleep(1.5)
+        # the window must fit on the output at the target, or KWin pushes it back inside on the next launch
+        set_geometry(r.win["id"], 333, 137, r.win["w"], r.win["h"]); sleep(1.5)
         r.refresh(); moved = (r.win["x"], r.win["y"]); seen.append(moved)
         quit_app(r)
+    saved = saved_position(data17)
     for i in range(3):
         with Run(project=proj, name=f"win17b{i}", data=data17, env=env) as r:
             seen.append((r.win["x"], r.win["y"]))
@@ -50,10 +58,10 @@ def run():
         wl = (r.win["x"], r.win["y"])
         quit_app(r)
     after = state_files(data17)
-    check("17", moved == (333, 222) and all(abs(s[0] - 333) <= 2 and abs(s[1] - 222) <= 2 for s in seen[1:]) and before == after,
+    check("17", moved == (333, 137) and saved == [moved] and all(abs(s[0] - 333) <= 2 and abs(s[1] - 137) <= 2 for s in seen[1:]) and before == after,
           "GDK_BACKEND=x11: moved the window with a KWin script, quit, relaunched the same way and read the position; then a normal (Wayland) launch and quit, comparing a hash of every file in the data dir before and after",
-          f"x11 position {moved} came back as {seen[1:]} over three relaunches; a Wayland launch (opened at {wl}) left the saved state byte-identical",
-          f"moved to {moved}; positions seen after each relaunch {seen[1:]} (drift per cycle shows here); state unchanged by the Wayland launch={before == after}")
+          f"x11 position {moved} was saved as {saved} and came back as {seen[1:]} over three relaunches; a Wayland launch (opened at {wl}) left the saved state byte-identical",
+          f"moved to {moved}, saved {saved}; positions seen after each relaunch {seen[1:]} (drift per cycle shows here); state unchanged by the Wayland launch={before == after}")
     # ---- 18: open Chapter 10k, AppImage and the raw binary, light and dark
     host_raw = os.environ.get("VERIFY_DEB_BINARY", "")
     results18 = {}
