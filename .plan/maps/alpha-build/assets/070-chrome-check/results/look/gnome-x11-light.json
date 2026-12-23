@@ -1,0 +1,67 @@
+[
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 1556339795, 'title': 'Novel', 'x': 50, 'y': 82, 'w': 1100, 'h': 800, 'buffer': [50, 82, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'decorated': False}"
+ },
+ {
+  "row": "window: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "window: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "window: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((200, 202, 206), (240, 242, 245)), 'right': ((212, 213, 214), (255, 255, 255)), 'top': ((205, 207, 210), (247, 248, 250)), 'bottom': ((200, 202, 206), (240, 242, 245))}"
+ },
+ {
+  "row": "maximised: corners square",
+  "status": "pass",
+  "detail": "{'top-left': 0, 'top-right': 0, 'bottom-left': 0, 'bottom-right': 0}"
+ },
+ {
+  "row": "maximised: no hairline",
+  "status": "pass",
+  "detail": "{'left': ((240, 242, 245), (240, 242, 245)), 'right': ((255, 255, 255), (255, 255, 255)), 'top': ((247, 248, 250), (247, 248, 250)), 'bottom': ((240, 242, 245), (240, 242, 245))}"
+ },
+ {
+  "row": "tiled: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "tiled: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "tiled: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((200, 202, 206), (240, 242, 245)), 'right': ((212, 213, 214), (255, 255, 255)), 'top': ((205, 207, 210), (247, 248, 250)), 'bottom': ((200, 202, 206), (240, 242, 245))}"
+ },
+ {
+  "row": "about: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "about: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "about: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((212, 213, 214), (255, 255, 255)), 'right': ((212, 213, 214), (255, 255, 255)), 'top': ((212, 213, 214), (255, 255, 255)), 'bottom': ((212, 213, 214), (255, 255, 255))}"
+ },
+ {
+  "row": "control: the probe sees a decorated window's shadow",
+  "status": "info",
+  "detail": "36 changed points [(48, 191), (651, 191), (200, 80), (200, 520), (48, 300), (651, 300)]"
+ }
+]
