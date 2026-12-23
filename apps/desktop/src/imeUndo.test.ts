@@ -47,6 +47,17 @@ describe("Mozc's Ctrl+Backspace after a commit", () => {
     expect(view.state.doc.toString()).toBe(marked.replace("日本語‸", ""));
   });
 
+  test("removes the copy when an empty compositionend comes during the chord", () => {
+    open("日本語");
+    commit("日本語");
+    key("keydown", "Control");
+    key("keydown", "Unidentified");
+    commit("");
+    key("keydown", "Unidentified");
+    compose("日本語");
+    expect(view.state.doc.toString()).toBe("");
+  });
+
   test("keeps both when the same word is typed twice", () => {
     open("日本語");
     commit("日本語");
