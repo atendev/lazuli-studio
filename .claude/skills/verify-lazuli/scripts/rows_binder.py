@@ -22,9 +22,9 @@ def select_row(r, label):
     """Click a row. A click on a Document hands focus to the editor (open ticket 141), so press Shift+Tab, the way a person
     would, until the Binder tree has the focus again. Returns the number of Shift+Tab presses it took (0 for a Folder)."""
     r.click_el(r.treeitem(label)); sleep(0.5)
-    in_tree = "!!document.activeElement.closest('[role=tree]')"
+    on_tree = "document.activeElement.getAttribute('role')==='tree'"
     presses = 0
-    while not r.pg.eval(in_tree) and presses < 8:
+    while not r.pg.eval(on_tree) and presses < 10:
         fi().key("shift+tab"); sleep(0.3); presses += 1
     return presses
 
@@ -85,7 +85,6 @@ def run():
         for label in ("Chapter 1", "Part 2"):
             stolen = select_row(r, label)
             a = r.pg.eval(ORDER_JS).index(label)
-            in_tree = r.pg.eval("!!document.activeElement.closest('[role=tree]')")
             fi().key("alt+down"); sleep(0.7); b2 = r.pg.eval(ORDER_JS).index(label)
             fi().key("alt+up"); sleep(0.7); c = r.pg.eval(ORDER_JS).index(label)
             res31[label] = (a, b2, c, f"Shift+Tab pressed {stolen}x to get the Binder focus back (ticket 141)" if stolen else "focus stayed in the Binder")
@@ -127,14 +126,14 @@ def run():
             toast_ctx = None
             if via_ctx:
                 r.click_el("[...document.querySelectorAll('[role=menuitem]')].find(e=>/empty.*trash/i.test(e.textContent))"); sleep(1.0)
-                toast_ctx = toast(r) or r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
+                toast_ctx = r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
             route = ("does offer it; choosing it on the empty Trash showed %r, so the 'already empty' toast did not appear by that route either (or was gone before it was read; not explained)" % toast_ctx
                      if via_ctx and not toast_ctx else "does offer it and shows %r" % toast_ctx) if via_ctx else "does not offer it either"
             check("33", False, "File menu opened and searched for an Empty Trash item; then the Trash row's context menu as the other route",
                   "", f"the in-app File menu has no Empty Trash item (items: {items33}). The Trash row's context menu {route}", [shot("row33_file_menu")])
         else:
             r.click_el("[...document.querySelectorAll('[role=menuitem]')].find(e=>/empty.*trash/i.test(e.textContent))"); sleep(0.8)
-            m3 = toast(r) or r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
+            m3 = r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
             check("33", "already empty" in m3.lower(), "File > Empty Trash on an empty Trash; read the toast",
                   f"toast says {m3!r}", f"toast was {m3!r}", [shot("row33_empty_trash")])
     # ---- 34: the Find card
