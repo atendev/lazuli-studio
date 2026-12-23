@@ -118,7 +118,6 @@ def run():
         # ---- 33: Empty Trash on an empty Trash
         r.click_el("[...document.querySelectorAll('[role=menubar] button[role=menuitem]')].find(b=>b.textContent.trim()==='File')"); sleep(0.5)
         items33 = r.pg.eval("[...document.querySelectorAll('[role^=menuitem]')].filter(e=>e.offsetParent).map(e=>e.textContent.trim())")
-        m3 = None
         if r.pg.eval("![...document.querySelectorAll('[role=menuitem]')].some(e=>/empty.*trash/i.test(e.textContent))"):
             fi().key("esc"); sleep(0.3)
             tx, ty = row_xy(r, "Trash"); fi().click(tx, ty, which="right"); sleep(0.6)

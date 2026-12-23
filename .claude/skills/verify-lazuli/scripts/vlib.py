@@ -29,7 +29,8 @@ class Results:
         self.path = path or os.path.join(OUT, "results.jsonl")
 
     def add(self, row, status, how, detail="", evidence=()):
-        rec = dict(row=str(row), status=status, how=how, detail=detail, evidence=list(evidence))
+        rec = dict(row=str(row), status=status, how=how, detail=detail,
+                   evidence=[os.path.relpath(e, OUT) if os.path.isabs(e) and e.startswith(OUT) else e for e in evidence])
         with open(self.path, "a") as f:
             f.write(json.dumps(rec) + "\n")
         log(f"ROW {row}: {status.upper()} - {detail[:160]}")
