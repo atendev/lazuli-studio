@@ -20,3 +20,15 @@ Why does dropping a file from the file manager onto the Project window, the star
 ## Done when
 
 - [ ] A file dropped on any window of the app does nothing, in the `dnd` group of `verify-lazuli` (row 28).
+
+## Answer
+
+Cause: WebKitGTK offers a file dragged from Dolphin as `text/uri-list` and `text/html`, never `Files`. The guard shipped in v0.1.0 (`fileDropGuard.ts`) only looked for `Files`, so it never cancelled the drag and the webview's default loaded the file.
+
+Variation: not tied to a window. In 20 logged drops on the released AppImage the compositor delivered the drop and the app finished the offer every time, whether or not the page then navigated (11 did, 9 did not), and the page got no DOM `drop` event. Twelve more drops with an 8 s wait navigated 10 times, so the misses are not slow loads. The choice is made inside WebKitGTK; the internal step is not established.
+
+Fix: the guard treats `text/uri-list` like `Files`. Cancelling `dragover` is what stops the load here (12 of 12 on a fixed raw build, 12 of 12 on the released AppImage with the new guard injected, `dnd` row 28 pass on the raw build). A capture-phase `drop` handler keeps a delivered file away from CodeMirror, which would insert its contents; a web link still reaches the editor. That handler is covered only by WebKit tests, because no `drop` event arrives on this WebKitGTK. Windows is unverified, and no rebuilt AppImage was run.
+
+Excluded: turning Tauri's drop handler back on (breaks Binder drag on Windows), and `dropEffect = "none"` (not needed).
+
+Timing: wall 43m, active 40m, user 0s, wait 2m, blocked 0s | setup 24m, audit 5m (2 rounds), fix 13m | tools 58 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 182k | cost $1.62 sonnet-5-6 + $0.54 opus-5-5
