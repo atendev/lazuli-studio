@@ -97,6 +97,7 @@ export function ProjectWindow({
   /** The Document whose file the editor refused to show as text. */
   const [notText, setNotText] = useState<string | null>(null);
   const selection = useRef(0);
+  const keyOpen = useRef(false);
 
   useEffect(() => () => controller.dispose(), [controller]);
   useOutsideEvents(controller);
@@ -157,8 +158,9 @@ export function ProjectWindow({
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
-    async (id: string | null) => {
+    async (id: string | null, via?: "key") => {
       const ticket = ++selection.current;
+      keyOpen.current = via === "key";
       try {
         await controller.saveNow();
       } catch (error) {
@@ -206,7 +208,12 @@ export function ProjectWindow({
             // The open can finish after the writer has started renaming a row. Stealing focus then blurs
             // the field, which closes it, so the editor leaves the focus alone while the rename field has it.
             // A Trash row keeps the focus too: Delete and Backspace act on the row, not on its text.
-            if (!renamingInBinder() && sectionOf(treeNow.current, selectedId) !== "trash")
+            // A Document opened by a Binder key keeps it as well, so the arrows keep walking the tree.
+            if (
+              !renamingInBinder() &&
+              !keyOpen.current &&
+              sectionOf(treeNow.current, selectedId) !== "trash"
+            )
               controller.focus();
           } else if (coreErrorOf(result.error)?.kind === "NotText") {
             setNotText(selectedId);
@@ -385,7 +392,7 @@ export function ProjectWindow({
               <Binder
                 tree={tree}
                 selectedId={selectedId}
-                onSelect={(id) => void requestSelect(id)}
+                onSelect={(id, via) => void requestSelect(id, via)}
                 expanded={expanded}
                 onExpanded={(next) => {
                   setExpanded(next);

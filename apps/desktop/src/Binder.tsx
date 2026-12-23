@@ -61,7 +61,8 @@ export type BinderApi = {
 type Props = {
   tree: BinderDto;
   selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  /** `via` is "key" when a Binder key made the selection, so the editor leaves the focus on the tree. */
+  onSelect: (id: string | null, via?: "key") => void;
   expanded: ReadonlySet<string>;
   onExpanded: (next: Set<string>) => void;
   api: BinderApi;
@@ -339,7 +340,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     const at = rows.findIndex((r) => r.node.id === selectedId);
     const row = rows[at];
     if (renaming) return;
-    const go = (i: number) => rows[i] && onSelect(rows[i].node.id);
+    const go = (i: number) => rows[i] && onSelect(rows[i].node.id, "key");
     const parentAt = rows.findIndex((r) => r.node.id === row?.parent);
     const moveKey = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && MOVE_KEYS[e.key];
     if (moveKey) {
@@ -362,7 +363,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     else if (e.key === "ArrowLeft" && row?.kind === "folder" && row.open) toggle(row);
     else if (e.key === "ArrowLeft" && row?.parent) go(parentAt);
     else if (e.key === "Enter" && row?.kind === "folder") toggle(row);
-    else if (e.key === "Enter" && row) onSelect(row.node.id);
+    else if (e.key === "Enter" && row) onSelect(row.node.id, "key");
     else if (e.key === "F2" && row) startRename(row);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
