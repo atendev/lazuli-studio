@@ -26,7 +26,11 @@ type SectionRowProps = {
   onDrop: () => void;
 };
 
-/** A section header: Manuscript, Research or Trash, with its "+" popup. */
+/**
+ * A section header: Manuscript, Research or Trash, with its "+" popup. Like every drop target of the
+ * tree it takes `onDragOver` for `dragenter` too: a move that crosses into another element sends no
+ * `dragover`, and a release right after it is lost unless that `dragenter` was cancelled.
+ */
 export function SectionRow({
   section,
   dropping,
@@ -44,6 +48,7 @@ export function SectionRow({
       aria-selected={false}
       aria-level={1}
       onContextMenu={onContextMenu}
+      onDragEnter={onDragOver}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
@@ -93,7 +98,13 @@ type EmptyRowProps = {
 /** The quiet row of an empty section. It cannot be focused or selected, but accepts a drop. */
 export function EmptyRow({ text, onDragOver, onDrop }: EmptyRowProps) {
   return (
-    <div className="brow empty" role="none" onDragOver={onDragOver} onDrop={onDrop}>
+    <div
+      className="brow empty"
+      role="none"
+      onDragEnter={onDragOver}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
       {text}
     </div>
   );
@@ -200,6 +211,7 @@ export function TreeRow(p: TreeRowProps) {
         onDoubleClick={p.onStartRename}
         onContextMenu={p.onContextMenu}
         onDragStart={p.onDragStart}
+        onDragEnter={p.onDragOver}
         onDragOver={p.onDragOver}
         onDragEnd={p.onDragEnd}
         onDrop={p.onDrop}

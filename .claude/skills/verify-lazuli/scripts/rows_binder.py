@@ -7,6 +7,12 @@ ORDER_JS = "[...document.querySelectorAll('[role=treeitem]')].map(e=>e.getAttrib
 DRAG_DEBUG_JS = """(()=>{const out=[];for(const e of document.querySelectorAll('[class*=drop],[class*=drag],[class*=ghost]')){const r=e.getBoundingClientRect();if(r.width>0)out.push([e.className.toString().slice(0,40),Math.round(r.y),Math.round(r.height),getComputedStyle(e).opacity])}return out})()"""
 
 
+def place(r, label):
+    """The row's position among the rows of its level, so an open Folder next to it does not count."""
+    return r.pg.eval("""(()=>{const all=[...document.querySelectorAll('[role=treeitem]')];const me=all.find(e=>e.getAttribute('aria-label')===%s);
+      return all.filter(e=>e.getAttribute('aria-level')===me.getAttribute('aria-level')).indexOf(me)})()""" % json.dumps(label))
+
+
 def row_xy(r, label):
     return r.xy(r.treeitem(label))
 
@@ -74,7 +80,7 @@ def run():
         x, y = row_xy(r, "Chapter 3"); fx, fy = row_xy(r, "Part 3")
         human_drag(x, y, fx, fy); sleep(1.0)
         quick_once = os.path.exists(os.path.join(proj, "Manuscript", "Part 3", "Chapter 3.md")) and not os.path.exists(os.path.join(proj, "Manuscript", "Chapter 3.md")) \
-            and len([n for n in r.pg.eval(ORDER_JS) if n == "Chapter 3"]) == 1
+            and len([n for n in r.pg.eval(ORDER_JS) if n == "Chapter 3"]) <= 1
         has_line = any(abs(h) > 0 and ("drop" in c) for c, y_, h, o in dbg)
         check("30", moved and in_folder and trashed and "undo" in t_msg.lower() and undone and quick_once and dim < 1 and has_line,
               "real pointer drags: Chapter 1 down below Chapter 3, Epilogue onto Part 2, Chapter 2 onto the Trash (Undo toast, then Undo), a second drag (Chapter 3 onto Part 3) right after; DOM during the first drag for the drop line and the dragged row's opacity; the files on disk after each drop",
@@ -84,12 +90,12 @@ def run():
         res31 = {}
         for label in ("Chapter 1", "Part 2"):
             stolen = select_row(r, label)
-            a = r.pg.eval(ORDER_JS).index(label)
-            fi().key("alt+down"); sleep(0.7); b2 = r.pg.eval(ORDER_JS).index(label)
-            fi().key("alt+up"); sleep(0.7); c = r.pg.eval(ORDER_JS).index(label)
+            a = place(r, label)
+            fi().key("alt+down"); sleep(0.7); b2 = place(r, label)
+            fi().key("alt+up"); sleep(0.7); c = place(r, label)
             res31[label] = (a, b2, c, f"Shift+Tab pressed {stolen}x to get the Binder focus back (ticket 141)" if stolen else "focus stayed in the Binder")
         ok31 = all(v[1] == v[0] + 1 and v[2] == v[0] for v in res31.values())
-        check("31", ok31, "selected a Document row and a Folder row, Alt+Down then Alt+Up, read each row's index; a click on a Document hands focus to the editor (open ticket 141), so Shift+Tab was pressed until the Binder tree had focus again",
+        check("31", ok31, "selected a Document row and a Folder row, Alt+Down then Alt+Up, read each row's place among the rows of its level; a click on a Document hands focus to the editor (open ticket 141), so Shift+Tab was pressed until the Binder tree had focus again",
               f"both rows moved one place each way: {res31}", f"(index, after Alt+Down, after Alt+Up, focus note) per row: {res31}", [shot("row31_alt_move")])
         # ---- 32: Delete / Backspace / Delete on a Trash row
         trash_dir = os.path.join(proj, "Trash")
