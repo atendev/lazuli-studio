@@ -12,4 +12,4 @@ Open a Document in the Binder, click in the text, type. Mozc is on when fcitx5 i
 ## Gotchas
 - fcitx5 must not run for other groups: Mozc would turn `teh` into hiragana. `run.sh` starts one compositor per group.
 - The Wayland candidate popup is not drawn in a virtual session, so its placement is judged from what the app hands the input method.
-- The harness fcitx5 does not send the delete request the user's session does; row 7a shows what the page does without it (ticket 145).
+- The harness fcitx5 does not send the delete request the user's session does, and it ends an empty composition during the Ctrl+Backspace chord; rows 7a and 7b cover that sequence (ticket 145).
