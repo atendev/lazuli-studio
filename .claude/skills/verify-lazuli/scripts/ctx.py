@@ -75,7 +75,7 @@ class Run:
 
     def xy(self, js_el):
         """Screen coordinates of the centre of the element returned by the JS expression."""
-        r = self.pg.eval(f"(()=>{{const e={js_el};if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()")
+        r = self.pg.eval(f"(()=>{{const e={js_el};if(!e)return null;const r=e.getBoundingClientRect();const x0=Math.max(r.x,0),y0=Math.max(r.y,0),x1=Math.min(r.right,innerWidth),y1=Math.min(r.bottom,innerHeight);return [(x0+x1)/2,(y0+y1)/2]}})()")
         if r is None:
             raise RuntimeError("element not found: " + js_el)
         self.refresh()
