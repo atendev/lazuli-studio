@@ -97,6 +97,7 @@ export function ProjectWindow({
   /** The Document whose file the editor refused to show as text. */
   const [notText, setNotText] = useState<string | null>(null);
   const selection = useRef(0);
+  const keyOpen = useRef(false);
 
   useEffect(() => () => controller.dispose(), [controller]);
   useOutsideEvents(controller);
@@ -157,15 +158,18 @@ export function ProjectWindow({
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
-    async (id: string | null) => {
+    async (id: string | null, via?: "key" | "click") => {
       const ticket = ++selection.current;
+      keyOpen.current = via === "key";
       try {
         await controller.saveNow();
       } catch (error) {
         if (ticket === selection.current) hold.current.onFailure?.(error);
-        return;
+        return false;
       }
-      if (ticket === selection.current) setSelectedId(id);
+      if (ticket !== selection.current) return false;
+      setSelectedId(id);
+      return true;
     },
     [controller],
   );
@@ -206,7 +210,12 @@ export function ProjectWindow({
             // The open can finish after the writer has started renaming a row. Stealing focus then blurs
             // the field, which closes it, so the editor leaves the focus alone while the rename field has it.
             // A Trash row keeps the focus too: Delete and Backspace act on the row, not on its text.
-            if (!renamingInBinder() && sectionOf(treeNow.current, selectedId) !== "trash")
+            // A Document opened by a Binder key keeps it as well, so the arrows keep walking the tree.
+            if (
+              !renamingInBinder() &&
+              !keyOpen.current &&
+              sectionOf(treeNow.current, selectedId) !== "trash"
+            )
               controller.focus();
           } else if (coreErrorOf(result.error)?.kind === "NotText") {
             setNotText(selectedId);
@@ -385,7 +394,22 @@ export function ProjectWindow({
               <Binder
                 tree={tree}
                 selectedId={selectedId}
-                onSelect={(id) => void requestSelect(id)}
+                onSelect={(id, via) => {
+                  const again = via === "click" && id !== null && id === selectedId;
+                  void requestSelect(id, via).then((moved) => {
+                    // The effect below only runs when the selection changes, so a click on the row that is
+                    // already open (one a Binder key reached) focuses the editor here.
+                    if (
+                      moved &&
+                      again &&
+                      !renamingInBinder() &&
+                      selectedKind === "document" &&
+                      sectionOf(treeNow.current, id) !== "trash"
+                    )
+                      controller.focus();
+                  });
+                }}
+                onWrite={() => controller.focus()}
                 expanded={expanded}
                 onExpanded={(next) => {
                   setExpanded(next);
