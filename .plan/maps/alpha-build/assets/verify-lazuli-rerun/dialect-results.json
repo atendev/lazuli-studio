@@ -1,0 +1,141 @@
+{
+ "version": "1.15.0",
+ "form1_live_marks": [
+  [
+   "default colour",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "red",
+   "oklch(0.659737 0.216875 23.8105 / 0.3)"
+  ],
+  [
+   "orange",
+   "oklch(0.744355 0.140765 64.0894 / 0.3)"
+  ],
+  [
+   "yellow",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "green",
+   "oklch(0.757772 0.180999 149.614 / 0.3)"
+  ],
+  [
+   "blue",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ],
+  [
+   "purple",
+   "oklch(0.697305 0.17906 295.405 / 0.3)"
+  ],
+  [
+   "a blue highlight in the middle",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ]
+ ],
+ "form1_live_visible": true,
+ "form1_live_text": "Form 1: emoji highlight colours\n\n\nPlain highlight: default colour\n\n\nred orange yellow green blue purple\n\n\nA sentence with a blue highlight in the middle of it.\n\n",
+ "form1_preview_marks": [
+  [
+   "default colour",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "red",
+   "oklch(0.659737 0.216875 23.8105 / 0.3)"
+  ],
+  [
+   "orange",
+   "oklch(0.744355 0.140765 64.0894 / 0.3)"
+  ],
+  [
+   "yellow",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "green",
+   "oklch(0.757772 0.180999 149.614 / 0.3)"
+  ],
+  [
+   "blue",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ],
+  [
+   "purple",
+   "oklch(0.697305 0.17906 295.405 / 0.3)"
+  ],
+  [
+   "a blue highlight in the middle",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ]
+ ],
+ "form1_preview_visible": true,
+ "form1_preview_text": "1 Emoji highlights\nForm 1: emoji highlight colours\n\nPlain highlight: default colour\n\nred orange yellow green blue purple\n\nA sentence with a blue highlight in the middle of it.",
+ "form2_live_marks": [
+  [
+   "letter from Paris",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "letter from Paris",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ]
+ ],
+ "form2_live_visible": true,
+ "form2_live_text": "Form 2: Comment\n\n\nPlain: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nColoured: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nText after the comment: this line must show normally.\n\n",
+ "form2_live_cursor_elsewhere": "Form 2: Comment\n\n\nPlain: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nColoured: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nText after the comment: this line must show normally.\n\n",
+ "form2_live_cursor_on_line": "Form 2: Comment\n\n\nPlain: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nColoured: The letter from Paris%%date it before chapter 3%% lay on the desk.\n\n\nText after the comment: this line must show normally.\n\n",
+ "form2_preview_marks": [
+  [
+   "letter from Paris",
+   "oklch(0.88004 0.131911 107.863 / 0.3)"
+  ],
+  [
+   "letter from Paris",
+   "oklch(0.602893 0.217554 257.503 / 0.3)"
+  ]
+ ],
+ "form2_preview_visible": true,
+ "form2_preview_text": "2 Comment\nForm 2: Comment\n\nPlain: The letter from Paris lay on the desk.\n\nColoured: The letter from Paris lay on the desk.\n\nText after the comment: this line must show normally.",
+ "form3": {
+  "Part 1/Chapter 1": {
+   "first": "Deep/Inside/Project/Draft/Part 1/Chapter 1.md"
+  },
+  "Part 2/Chapter 1": {
+   "first": "Deep/Inside/Project/Draft/Part 2/Chapter 1.md"
+  },
+  "Draft/Part 2/Chapter 1": {
+   "first": "Deep/Inside/Project/Draft/Part 2/Chapter 1.md"
+  },
+  "A/B": {
+   "first": "Deep/Inside/Project/A/B.md"
+  },
+  "X/A/B": {
+   "first": "Deep/Inside/Project/X/A/B.md"
+  },
+  "Scene": {
+   "first": "Deep/Inside/Project/Draft/Scene.md"
+  },
+  "Draft/Scene": {
+   "first": "Deep/Inside/Project/Draft/Scene.md"
+  },
+  "Chapter 1": {
+   "first": "Deep/Inside/Project/Draft/Part 1/Chapter 1.md"
+  }
+ },
+ "form3_hover_files": {
+  "Part 1/Chapter 1": "Deep/Inside/Project/Draft/Part 1/Chapter 1.md",
+  "Part 2/Chapter 1": "Deep/Inside/Project/Draft/Part 2/Chapter 1.md",
+  "Draft/Part 2/Chapter 1": "Deep/Inside/Project/Draft/Part 2/Chapter 1.md",
+  "A/B": "Deep/Inside/Project/A/B.md",
+  "X/A/B": "Deep/Inside/Project/X/A/B.md",
+  "Scene": "Deep/Inside/Project/Draft/Scene.md",
+  "Draft/Scene": "Deep/Inside/Project/Draft/Scene.md",
+  "Chapter 1": "Deep/Inside/Project/Draft/Part 1/Chapter 1.md"
+ },
+ "form4_before": "# Form 4: rename\n\nLinks to the file \"Rename me.md\". After you rename it, each line must keep its shape.\n\n- Plain: [[Rename me]]\n- Heading: [[Rename me#Part A]]\n- Display text: [[Rename me|shown words]]\n- Heading and display: [[Rename me#Part A|shown words]]\n- Block id: [[Rename me#^abc123]]\n- Embed: ![[Rename me]]\n- Markdown link: [text](Rename%20me.md)\n- Inside a highlight: ==🔵see [[Rename me]]==%%note about [[Rename me]]%%\n- Clash test links: [[Clash]] and [[Elsewhere/Scene]] (see CHECKLIST step 5)\n",
+ "form4_after_rename": "# Form 4: rename\n\nLinks to the file \"Rename me.md\". After you rename it, each line must keep its shape.\n\n- Plain: [[Renamed note]]\n- Heading: [[Renamed note#Part A]]\n- Display text: [[Renamed note|shown words]]\n- Heading and display: [[Renamed note#Part A|shown words]]\n- Block id: [[Renamed note#^abc123]]\n- Embed: ![[Renamed note]]\n- Markdown link: [text](Renamed%20note.md)\n- Inside a highlight: ==🔵see [[Renamed note]]==%%note about [[Renamed note]]%%\n- Clash test links: [[Clash]] and [[Elsewhere/Scene]] (see CHECKLIST step 5)\n",
+ "form4_after_move": "# Form 4: rename\n\nLinks to the file \"Rename me.md\". After you rename it, each line must keep its shape.\n\n- Plain: [[Renamed note]]\n- Heading: [[Renamed note#Part A]]\n- Display text: [[Renamed note|shown words]]\n- Heading and display: [[Renamed note#Part A|shown words]]\n- Block id: [[Renamed note#^abc123]]\n- Embed: ![[Renamed note]]\n- Markdown link: [text](Renamed%20note.md)\n- Inside a highlight: ==🔵see [[Renamed note]]==%%note about [[Renamed note]]%%\n- Clash test links: [[Clash]] and [[Elsewhere/Scene]] (see CHECKLIST step 5)\n",
+ "form4_after_clash": "# Form 4: rename\n\nLinks to the file \"Rename me.md\". After you rename it, each line must keep its shape.\n\n- Plain: [[Renamed note]]\n- Heading: [[Renamed note#Part A]]\n- Display text: [[Renamed note|shown words]]\n- Heading and display: [[Renamed note#Part A|shown words]]\n- Block id: [[Renamed note#^abc123]]\n- Embed: ![[Renamed note]]\n- Markdown link: [text](Renamed%20note.md)\n- Inside a highlight: ==🔵see [[Renamed note]]==%%note about [[Renamed note]]%%\n- Clash test links: [[Deep/Inside/Project/Draft/Clash]] and [[Elsewhere/Clash]] (see CHECKLIST step 5)\n"
+}

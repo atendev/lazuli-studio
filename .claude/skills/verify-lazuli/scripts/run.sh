@@ -10,7 +10,7 @@ while [ $# -gt 0 ]; do
   case "$1" in --out) out=$2; shift 2;; --release-dir) rel=$2; shift 2;; *) groups+=("$1"); shift;; esac
 done
 out=${out:-/tmp/verify-lazuli-$(date +%Y%m%d-%H%M%S)}; mkdir -p "$out"; out=$(realpath "$out")
-vd=$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX)
+vd=$(mktemp -d "${TMPDIR:-/tmp}/verify-lazuli-vd.XXXXXX")
 child=""
 on_exit() { [ -n "$child" ] && kill -TERM "$child" 2>/dev/null && wait "$child" 2>/dev/null; rm -rf "$vd"; }
 trap on_exit EXIT
