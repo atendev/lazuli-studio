@@ -12,3 +12,4 @@ Click the menus in the title bar; press F11; resize or move the window and quit.
 ## Gotchas
 - The GTK folder chooser ignores a typed path plus Enter; the harness clicks Home, the folder, Open (fixed 1600x1000 layout).
 - A virtual output draws no shadow even for a decorated window, so the shadow and blur half of row 29 stays human.
+- On the next launch KWin pushes an X11 window back inside the output, so a saved position that hangs off an edge comes back different. An 800 px tall window at y 222 on the 1000 px output returns at y 200. Row 17 moves to a spot where the window fits.
