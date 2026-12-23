@@ -302,11 +302,10 @@ fn an_outside_edit_reaches_the_window_as_one_document_changed() {
     let (id, file) = open_with_document(&r, "before\n");
     r.shell.document_open(WINDOW, &id).unwrap();
 
-    let helper = std::thread::spawn({
-        let file = file.clone();
-        move || std::fs::write(file, "after\n").unwrap()
-    });
-    helper.join().unwrap();
+    // Renamed into place, so no read can see half of the write.
+    let written = r.work.path().join("after.md");
+    std::fs::write(&written, "after\n").unwrap();
+    std::fs::rename(&written, &file).unwrap();
     wait_until("document_changed", || !r.fake.changed().is_empty());
     settle();
 
