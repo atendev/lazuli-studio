@@ -1,0 +1,217 @@
+[
+ {
+  "row": "opened without a dialog",
+  "status": "pass",
+  "detail": "Novel"
+ },
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 3159040581, 'title': 'Novel', 'x': 409, 'y': 102, 'w': 1100, 'h': 837, 'buffer': [409, 102, 1100, 837], 'max': 0, 'min': False, 'x11': False, 'decorated': False, 'inner': [1100, 837], 'dpr': 1, 'dark': False, 'bg': 'rgb(22, 24, 28)'}"
+ },
+ {
+  "row": "menus: Alt alone focuses the bar",
+  "status": "pass",
+  "detail": "{'menus': [], 'focus': 'File'}"
+ },
+ {
+  "row": "menus: Escape ends bar navigation (Down opens nothing)",
+  "status": "pass",
+  "detail": "({'menus': [], 'focus': 'File'}, {'menus': [], 'focus': 'File'})"
+ },
+ {
+  "row": "menus: click opens File",
+  "status": "pass",
+  "detail": "{'menus': ['File'], 'focus': 'File'}"
+ },
+ {
+  "row": "menus: hover switches to Edit",
+  "status": "pass",
+  "detail": "{'menus': ['Edit'], 'focus': 'File'}"
+ },
+ {
+  "row": "menus: Escape closes",
+  "status": "pass",
+  "detail": "{'menus': [], 'focus': 'Edit'}"
+ },
+ {
+  "row": "menus: Alt+F opens File",
+  "status": "pass",
+  "detail": "{'menus': ['File'], 'focus': 'New Project\u2026Ctrl+Alt+N'}"
+ },
+ {
+  "row": "menus: F10 from the page focuses the bar",
+  "status": "pass",
+  "detail": "({'menus': [], 'focus': None}, {'menus': [], 'focus': 'File'})"
+ },
+ {
+  "row": "border: 1px on the left",
+  "status": "pass",
+  "detail": "edge (13, 14, 15) next (32, 34, 38) inside (18, 20, 24)"
+ },
+ {
+  "row": "border: 1px on the right",
+  "status": "pass",
+  "detail": "edge (16, 17, 19) next (40, 43, 48) inside (27, 30, 35)"
+ },
+ {
+  "row": "border: 1px on the top",
+  "status": "pass",
+  "detail": "edge (14, 15, 16) next (36, 38, 41) inside (22, 24, 28)"
+ },
+ {
+  "row": "border: 1px on the bottom",
+  "status": "pass",
+  "detail": "edge (13, 14, 15) next (32, 34, 38) inside (18, 20, 24)"
+ },
+ {
+  "row": "corner transparent: top-left",
+  "status": "pass",
+  "detail": "(255, 0, 255)"
+ },
+ {
+  "row": "corner transparent: top-right",
+  "status": "pass",
+  "detail": "(255, 0, 255)"
+ },
+ {
+  "row": "corner transparent: bottom-left",
+  "status": "pass",
+  "detail": "(255, 0, 255)"
+ },
+ {
+  "row": "corner transparent: bottom-right",
+  "status": "pass",
+  "detail": "(255, 0, 255)"
+ },
+ {
+  "row": "resize: left",
+  "status": "pass",
+  "detail": "change (-60, 0, 60, 0), wanted (-60, 0, 60, 0)"
+ },
+ {
+  "row": "resize: right",
+  "status": "pass",
+  "detail": "change (0, 0, 60, 0), wanted (0, 0, 60, 0)"
+ },
+ {
+  "row": "resize: top",
+  "status": "pass",
+  "detail": "change (0, -50, 0, 50), wanted (0, -50, 0, 50)"
+ },
+ {
+  "row": "resize: bottom",
+  "status": "pass",
+  "detail": "change (0, 0, 0, 50), wanted (0, 0, 0, 50)"
+ },
+ {
+  "row": "resize: top-left",
+  "status": "pass",
+  "detail": "change (-50, -40, 50, 40), wanted (-50, -40, 50, 40)"
+ },
+ {
+  "row": "resize: top-right",
+  "status": "pass",
+  "detail": "change (0, -40, 50, 40), wanted (0, -40, 50, 40)"
+ },
+ {
+  "row": "resize: bottom-left",
+  "status": "pass",
+  "detail": "change (-50, 0, 50, 40), wanted (-50, 0, 50, 40)"
+ },
+ {
+  "row": "resize: bottom-right",
+  "status": "pass",
+  "detail": "change (0, 0, 50, 40), wanted (0, 0, 50, 40)"
+ },
+ {
+  "row": "drag by the bar",
+  "status": "pass",
+  "detail": "change (120, 90, 0, 0)"
+ },
+ {
+  "row": "double-click bar: maximise",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "border: gone when maximised",
+  "status": "pass",
+  "detail": "{'left': ((18, 20, 24), (18, 20, 24)), 'right': ((27, 30, 35), (27, 30, 35)), 'top': ((22, 24, 28), (22, 24, 28)), 'bottom': ((18, 20, 24), (18, 20, 24))}"
+ },
+ {
+  "row": "double-click bar: restore",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ },
+ {
+  "row": "button: maximise",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "button: maximise again restores",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ },
+ {
+  "row": "snap: left edge tiles half",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
+ },
+ {
+  "row": "snap: border kept when tiled",
+  "status": "pass",
+  "detail": "((16, 17, 19), (27, 30, 35))"
+ },
+ {
+  "row": "snap: drag off restores the size",
+  "status": "pass",
+  "detail": "(350, 380, 1100, 700)"
+ },
+ {
+  "row": "snap: top edge maximises",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "super+drag in the page moves",
+  "status": "pass",
+  "detail": "change (100, 60, 0, 0)"
+ },
+ {
+  "row": "super+middle-drag resizes",
+  "status": "pass",
+  "detail": "change (0, 0, 60, 40)"
+ },
+ {
+  "row": "super+left tiles",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
+ },
+ {
+  "row": "super+up maximises",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "super+down restores",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ },
+ {
+  "row": "control: super+drag moves a plain GTK window",
+  "status": "pass",
+  "detail": "change (100, 60, 0, 0)"
+ },
+ {
+  "row": "button: minimise",
+  "status": "pass",
+  "detail": "True"
+ },
+ {
+  "row": "button: close",
+  "status": "pass",
+  "detail": "exit 0"
+ }
+]

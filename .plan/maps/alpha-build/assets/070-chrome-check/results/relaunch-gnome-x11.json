@@ -1,0 +1,27 @@
+[
+ {
+  "row": "opened without a dialog",
+  "status": "pass",
+  "detail": "Novel"
+ },
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 2319690044, 'title': 'Novel', 'x': 409, 'y': 114, 'w': 1100, 'h': 800, 'buffer': [409, 114, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'decorated': False, 'inner': [1100, 800], 'dpr': 1, 'dark': False, 'bg': 'rgb(247, 248, 250)'}"
+ },
+ {
+  "row": "size before close",
+  "status": "info",
+  "detail": "(300, 100, 1000, 600)"
+ },
+ {
+  "row": "size on launch 2",
+  "status": "info",
+  "detail": "(300, 100, 1000, 600)"
+ },
+ {
+  "row": "size on launch 3",
+  "status": "info",
+  "detail": "(300, 100, 1000, 600)"
+ }
+]

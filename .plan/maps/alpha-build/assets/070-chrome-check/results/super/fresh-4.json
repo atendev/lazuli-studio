@@ -1,0 +1,92 @@
+[
+ {
+  "row": "opened without a dialog",
+  "status": "pass",
+  "detail": "Novel"
+ },
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 18913368, 'title': 'Novel', 'x': 409, 'y': 114, 'w': 1100, 'h': 800, 'buffer': [409, 114, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'decorated': False, 'inner': [1100, 800], 'dpr': 1, 'dark': False, 'bg': 'rgb(247, 248, 250)'}"
+ },
+ {
+  "row": "super+drag in the page moves",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+middle-drag resizes",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+left tiles",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
+ },
+ {
+  "row": "super+up maximises",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "super+down restores",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ },
+ {
+  "row": "control: super+drag moves a plain GTK window",
+  "status": "pass",
+  "detail": "change (100, 60, 0, 0)"
+ },
+ {
+  "row": "super+drag in the page moves",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+middle-drag resizes",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+left tiles",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
+ },
+ {
+  "row": "super+up maximises",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "super+down restores",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ },
+ {
+  "row": "super+drag in the page moves",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+middle-drag resizes",
+  "status": "FAIL",
+  "detail": "change (0, 0, 0, 0)"
+ },
+ {
+  "row": "super+left tiles",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
+ },
+ {
+  "row": "super+up maximises",
+  "status": "pass",
+  "detail": "(0, 32, 1920, 1048)"
+ },
+ {
+  "row": "super+down restores",
+  "status": "pass",
+  "detail": "(300, 150, 1100, 700)"
+ }
+]
