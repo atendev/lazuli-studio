@@ -27,6 +27,29 @@ if [ -n "${VD_IM:-}" ]; then
 fi
 SOCK="wl-verify-$$-$RANDOM"
 export VD_SOCK=$SOCK
+launcher=""
+# Stop everything this session started, on normal end, error, Ctrl-C or a TERM from an outer timeout:
+# the compositor (not dumpable, so matched by this session's unique --socket value), the launcher's process group,
+# then every helper (private dbus-daemon, portals, at-spi, fcitx5, the app) whose environment carries this
+# session's unique VD_SOCK value. Never anything else, never by program name. Then the temp folder if we made it.
+cleanup() {
+  trap - EXIT INT TERM HUP
+  local pid sig
+  for sig in TERM KILL; do
+    for pid in $(pgrep -u "$(id -u)" -f -- "--socket $SOCK"); do kill -"$sig" "$pid" 2>/dev/null; done
+    [ -n "$launcher" ] && kill -"$sig" -- "-$launcher" 2>/dev/null
+    for pid in $(grep -l -z -x "VD_SOCK=$SOCK" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do
+      [ "$pid" = "$$" ] || kill -"$sig" "$pid" 2>/dev/null
+    done
+    [ "$sig" = TERM ] && sleep 1
+  done
+  [ -n "$launcher" ] && wait "$launcher" 2>/dev/null
+  [ -n "$own_vd" ] && rm -rf "$VD"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 real_runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 args=(--virtual --socket "$SOCK" --width "${VD_W:-1600}" --height "${VD_H:-1000}" --scale "${VD_SCALE:-1}" --no-lockscreen --no-global-shortcuts --xwayland)
 [ -n "${VD_IM:-}" ] && args+=(--inputmethod "$VD_IM")
@@ -48,20 +71,5 @@ launcher=$!
 deadline=$((SECONDS + ${VD_TIMEOUT:-600}))
 while [ ! -f "$VD/done" ] && [ $SECONDS -lt $deadline ] && kill -0 "$launcher" 2>/dev/null; do sleep 1; done
 rc=$(cat "$VD/done" 2>/dev/null || echo timeout)
-# Stop everything this session started: its compositor, then the helpers it spawned (the private dbus-daemon, portals,
-# at-spi, fcitx5, the app...). A process counts as ours only if its environment carries this session's unique VD_SOCK
-# value, which nothing else has. Never matched by name, never anything else.
-cleanup_session() {
-  local sig=$1 pid
-  for pid in $(grep -l -z -x "VD_SOCK=$SOCK" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do
-    [ "$pid" = "$$" ] || kill -"$sig" "$pid" 2>/dev/null
-  done
-}
-cleanup_session TERM
-sleep 1
-cleanup_session KILL
-kill "$launcher" 2>/dev/null
-wait "$launcher" 2>/dev/null
-[ -n "$own_vd" ] && rm -rf "$VD"
 echo "$rc"
 [ "$rc" = 0 ]
