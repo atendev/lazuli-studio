@@ -57,6 +57,7 @@ function Harness(props: { tree: BinderDto; api: BinderApi; open?: string[] }) {
         tree={props.tree}
         selectedId={selected}
         onSelect={setSelected}
+        onWrite={() => {}}
         expanded={expanded}
         onExpanded={setExpanded}
         api={props.api}
@@ -1120,6 +1121,7 @@ test("a drag near the Binder's bottom edge scrolls it, and a closed Folder sprin
           tree={tree([...many, folder("f", "F", [doc("x", "X")])])}
           selectedId={null}
           onSelect={() => {}}
+          onWrite={() => {}}
           expanded={expanded}
           onExpanded={setExpanded}
           api={api}
