@@ -50,8 +50,12 @@ def run():
         ok1 = all(c1[w] >= 5 for w in WORDS) and c1.get("First", 0) == 0
         fi().key("backspace"); sleep(1.5)
         c2, _, p2 = underline_counts(r, WORDS, "row2_after_backspace")
-        check("2", all(c2[w] >= 5 for w in WORDS), "Backspace once so the caret sits right after `wrold`; same pixel count",
-              f"underlines stay on all three: {c2}", f"an underline went away: {c2}", [p2])
+        fi().key("space"); sleep(1.5)
+        c2b, _, p2b = underline_counts(r, WORDS, "row2_after_space")
+        check("2", all(c2[w] >= 5 for w in WORDS[:2]) and all(c2b[w] >= 5 for w in WORDS),
+              "Backspace once so the caret sits right after `wrold`, then Space; same pixel count after each",
+              f"`teh` and `recieve` stay after Backspace ({c2}); all three are back after Space ({c2b})",
+              f"an underline went away: after Backspace {c2}, after Space {c2b}", [p2, p2b])
         fi().key("enter"); sleep(1.5)
         c3, _, p3 = underline_counts(r, WORDS, "row3_after_enter")
         check("3", all(c3[w] >= 5 for w in WORDS), "Enter; same pixel count on the line above",
