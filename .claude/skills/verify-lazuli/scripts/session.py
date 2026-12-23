@@ -4,7 +4,7 @@ import importlib, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vlib import R, log
 
-ALL = ["setup", "text", "ime", "menus", "window", "binder", "edge", "dnd"]
+ALL = ["setup", "text", "ime", "menus", "window", "binder", "edge", "dnd", "obsidian", "dialect"]
 groups = sys.argv[1:] or ALL
 for g in groups:
     mod = importlib.import_module("rows_" + g)

@@ -8,7 +8,8 @@
 # this script started is ever signalled. Never touches the user's compositor, screen, lock or power settings.
 set -u
 task=$(realpath "$1"); shift
-VD=${VD:-$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX)}; export VD
+own_vd=""
+if [ -z "${VD:-}" ]; then VD=$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX); own_vd=1; fi; export VD
 OUT=${OUT:-$VD/out}; export OUT
 mkdir -p "$VD"/{config,data,cache,state,home,run} "$OUT"
 rm -f "$VD/done"
@@ -18,7 +19,7 @@ export KWIN_LOG="$OUT/kwin$TAG.log"
   printf '[Xwayland]\nXwaylandEisNoPrompt=true\n\n[Compositing]\nAnimationSpeed=0\n'
   [ -n "${VD_KWINRC:-}" ] && cat "$VD_KWINRC"
 } > "$VD/config/kwinrc"
-printf '[KDE]\nAnimationDurationFactor=0\n' > "$VD/config/kdeglobals"
+if [ -n "${VD_KDEGLOBALS:-}" ]; then cp "$VD_KDEGLOBALS" "$VD/config/kdeglobals"; else printf '[KDE]\nAnimationDurationFactor=0\n' > "$VD/config/kdeglobals"; fi
 if [ -n "${VD_IM:-}" ]; then
   mkdir -p "$VD/config/fcitx5"
   printf '[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-us\n\n[Groups/0/Items/1]\nName=mozc\n\n[GroupOrder]\n0=Default\n' > "$VD/config/fcitx5/profile"
@@ -47,10 +48,20 @@ launcher=$!
 deadline=$((SECONDS + ${VD_TIMEOUT:-600}))
 while [ ! -f "$VD/done" ] && [ $SECONDS -lt $deadline ] && kill -0 "$launcher" 2>/dev/null; do sleep 1; done
 rc=$(cat "$VD/done" 2>/dev/null || echo timeout)
-# stop only the compositor this script started (matched by its unique socket name), then its private bus
-for pid in $(pgrep -u "$(id -u)" -f -- "--socket $SOCK"); do kill "$pid" 2>/dev/null; done
+# Stop everything this session started: its compositor, then the helpers it spawned (the private dbus-daemon, portals,
+# at-spi, fcitx5, the app...). A process counts as ours only if its environment carries this session's unique VD_SOCK
+# value, which nothing else has. Never matched by name, never anything else.
+cleanup_session() {
+  local sig=$1 pid
+  for pid in $(grep -l -z -x "VD_SOCK=$SOCK" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do
+    [ "$pid" = "$$" ] || kill -"$sig" "$pid" 2>/dev/null
+  done
+}
+cleanup_session TERM
 sleep 1
-for pid in $(pgrep -u "$(id -u)" -f -- "--socket $SOCK"); do kill -9 "$pid" 2>/dev/null; done
+cleanup_session KILL
 kill "$launcher" 2>/dev/null
+wait "$launcher" 2>/dev/null
+[ -n "$own_vd" ] && rm -rf "$VD"
 echo "$rc"
 [ "$rc" = 0 ]
