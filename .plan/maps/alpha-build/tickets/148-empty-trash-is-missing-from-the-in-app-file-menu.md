@@ -20,3 +20,13 @@ Why does the in-app File menu on Linux have no Empty Trash item, when release-ch
 ## Done when
 
 - [ ] Empty Trash… is in the in-app File menu, or row 33 is rewritten to the route that exists, and the `binder` group passes row 33.
+
+## Answer
+
+Row 33 was stale. Empty Trash… has never been a File item: `menu.rs` puts it last in the Edit menu, and the in-app menu and the macOS native menu are both built from that table, as `docs/v010-scope.md` sets out. Row 33 now says Edit > Empty Trash…, and the `verify-lazuli` driver takes that route. No app code changed.
+
+The silent context menu from the finding is expected: the Trash row's "Empty Trash…" is disabled while the Trash is empty (`Binder.tsx`, ticket 080).
+
+The `binder` group passed rows 30 to 34 on an AppImage built from this branch. Excluded: adding a second Empty Trash… item to the File menu, which would change the settled menu table.
+
+Timing: wall 8m, active 7m, user 0s, wait 50s, blocked 0s | implement 4m, audit 1m (2 rounds), fix 1m | tools 38 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 128k | cost $0.85 sonnet-5-6 + $0.43 opus-5-5
