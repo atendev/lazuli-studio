@@ -64,8 +64,8 @@ def run():
         for theme in ("Light", "Dark"):
             with Run(project=proj, binary=binary, name="open10k", data=os.path.join(WORK, "data-open")) as r:
                 set_theme(r, theme)
-                r.pg.eval("""window.__t={};document.addEventListener('mousedown',e=>{window.__t.down=performance.now()},true);
-                  new MutationObserver(()=>{if(!window.__t.up&&document.querySelectorAll('.cm-line').length>=10&&document.querySelector('.cm-content').innerText.length>600)window.__t.up=performance.now()}).observe(document.body,{childList:true,subtree:true});1""")
+                r.pg.eval("""window.__t={};document.addEventListener('click',e=>{if(!window.__t.down)window.__t.down=performance.now()},true);
+                  new MutationObserver(()=>{if(window.__t.down&&!window.__t.up&&document.querySelector('.cm-content')&&document.querySelector('.cm-content').innerText.includes('Opening line of the long'))window.__t.up=performance.now()}).observe(document.body,{childList:true,subtree:true});1""")
                 r.click_el(r.treeitem("Chapter 10k"), count=2)
                 wait_for(lambda: r.pg.eval("!!window.__t.up"), 10)
                 t = r.pg.eval("window.__t")
@@ -75,7 +75,7 @@ def run():
                 results18[(label, theme)] = ms
     vals = [v for v in results18.values() if isinstance(v, (int, float))]
     check("18", len(vals) == 4 and all(v <= 250 for v in vals),
-          "double-clicked `Chapter 10k` in the Binder; a MutationObserver in the page timed the last mouse-down to the editor holding the first 20 lines; light and dark, AppImage and the raw binary on the host's own libraries. Software-rendered session, so a 250 ms ceiling stands in for the 100 ms the checklist expects on hardware",
+          "double-clicked `Chapter 10k` in the Binder; a MutationObserver in the page timed the first click event to the editor showing the chapter's opening line; light and dark, AppImage and the raw binary on the host's own libraries. Software-rendered session, so a 250 ms ceiling stands in for the 100 ms the checklist expects on hardware",
           f"ms from the click to the drawn chapter: { {str(k): (round(v) if isinstance(v, float) else v) for k, v in results18.items()} }",
           f"{results18}", [p])
     # ---- 19 and 20 on the AppImage
@@ -113,9 +113,11 @@ def run():
         for _ in range(8):
             fi().key("q"); sleep(0.5)
         lat = r.pg.eval("window.__lat")
-        text_has = r.pg.eval("document.querySelector('.cm-content').innerText.split('q').length-1") >= 8
+        active_line = r.pg.eval("document.querySelector('.cm-content').innerText") or ""
+        focus = r.pg.eval("document.activeElement.className||document.activeElement.tagName")
+        text_has = "qqqqqqqq" in active_line
         mx = max(lat) if lat else None
         check("20", len(lat) == 8 and mx is not None and mx < 100 and text_has,
               "typed `q` eight times in the middle of the 10k chapter; in the page, keydown timestamp to two animation frames later (the paint that shows the character)",
               f"keydown to painted: median {statistics.median(lat or [0]):.0f} ms, worst {mx:.0f} ms over 8 keys; the characters are in the text",
-              f"latencies {lat}, characters present {text_has} (needs worst < 100 ms)", [shot("row20_typed")])
+              f"latencies {lat}, characters present {text_has} (focus {focus}); needs worst < 100 ms", [shot("row20_typed")])
