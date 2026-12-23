@@ -16,3 +16,4 @@ Does the rounded, transparent window look right on the user's real KWin settings
 ## Done when
 
 - [ ] The user, or a run on a GNOME session, confirms the corners and edge, or a fix ticket exists for what looks wrong.
+- [Ticket 070](070-check-window-chrome-on-gnome-and-real-x11.md) left a Docker image `lz070-gnome` and scripts in `assets/070-chrome-check/`. Reuse: add `kwin-wayland` to the image and a `kwin` target to `drive.py`.

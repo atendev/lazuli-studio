@@ -21,7 +21,7 @@ Check the custom title bar and in-app menus on a GNOME session (Mutter, Wayland 
 
 - [x] Drag, snap, resize (all eight edges and corners), the three window buttons, the 1px border and the menus are each recorded pass or fail on GNOME Wayland, GNOME X11 and a real X11 window manager, in light and dark.
 - [x] Mutter tiling, the client-side title bar and Super+drag behave, and the start window size at 1.5 is explained.
-- [ ] Each failure has a ticket.
+- [x] Each failure has a ticket. (152 to 155)
 
 ## Answer
 
