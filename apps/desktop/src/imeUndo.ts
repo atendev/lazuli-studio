@@ -8,7 +8,8 @@ import { type EditorView, ViewPlugin } from "@codemirror/view";
  *
  * It acts only when all of these hold: Control is still down, the composition that starts is the text of
  * the last commit, that text sits right before the caret, and the webview has not already carried out the
- * delete. Any other key or a click forgets the commit.
+ * delete. Any other key or a click forgets the commit. An empty `compositionend` keeps it: fcitx5 can end
+ * an empty composition between the chord and the reopened word.
  *
  * A webview that does carry the delete out (no such webview is known today) shows it as a delete
  * `beforeinput`, or as a shorter text by the time the composition starts. The editor measures the live DOM text,
@@ -66,7 +67,8 @@ class ImeUndo {
     } else if (event.type === "compositionend") {
       this.starting = false;
       this.lengthAtChord = null;
-      this.committed = (event as CompositionEvent).data;
+      const { data } = event as CompositionEvent;
+      if (data) this.committed = data;
     } else {
       if (event.type === "blur") this.control = false;
       this.committed = "";
