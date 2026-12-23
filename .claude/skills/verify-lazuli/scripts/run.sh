@@ -20,7 +20,9 @@ trap 'exit 129' HUP
 : > "$out/results.jsonl"
 export VERIFY_BINARY="$bin" VERIFY_RELEASE_DIR="$rel" VERIFY_REPO="$(git -C "$here" rev-parse --show-toplevel)" OUT="$out" VD="$vd"
 # the raw binary: usr/bin/lazuli-desktop out of the same AppImage, run through its own AppRun so the bundled libraries load
-ex="$vd/extract"; mkdir -p "$ex"; (cd "$ex" && "$bin" --appimage-extract >/dev/null 2>&1) || true
+ex="$vd/extract"; mkdir -p "$ex"
+# only an AppImage takes this flag: any other binary would ignore it and open on the real desktop
+case "$bin" in *.AppImage) (cd "$ex" && "$bin" --appimage-extract >/dev/null 2>&1) || true ;; esac
 [ -x "$ex/squashfs-root/AppRun" ] && export VERIFY_RAW_BINARY="$ex/squashfs-root/AppRun"
 # the packaged binary: usr/bin/lazuli-desktop from the .deb, which runs on the host's own WebKitGTK
 deb=$(ls "$rel"/*.deb 2>/dev/null | head -1)
