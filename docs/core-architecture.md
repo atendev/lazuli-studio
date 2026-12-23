@@ -46,7 +46,7 @@ The core owns bytes; the UI only ever sees text with `\n` line breaks.
 2. If the disk hash equals the base hash, writes the text (atomically, as `docs/project-format.md` says), moves the base, returns **Saved**.
 3. If the disk bytes already equal the text, moves the base and returns **Unchanged**.
 4. Otherwise the file changed outside Lazuli. The core runs a three-way line merge of base, editor text and disk text. The frontmatter block is one hunk, so an Obsidian Properties edit never overlaps a body edit. A clean merge is written and returned as **Merged** with the merged text, which the UI applies on top of anything typed since the save was sent.
-5. Overlapping changes return **Conflict** with the disk text. Nothing is written. So does any change in the editor over a file that is now empty (see [Detecting them](#detecting-them)).
+5. Overlapping changes return **Conflict** with the disk text. Nothing is written. So does any change in the editor over a file that may be half written (see [Detecting them](#detecting-them)).
 
 The UI applies a **Merged** result only if the editor is unchanged since it sent the save. If the writer typed in the meantime, the UI treats the merged text as an outside change to a dirty editor and saves again, which merges once more against the new base.
 
@@ -79,7 +79,7 @@ An idle clean Document always shows saved.
 
 - One recursive watcher per open Project (`notify-debouncer-full`, 200 ms debounce, which also joins an atomic replace's delete and create). It ignores temp files, everything under `.lazuli/` except `binder.json` and `project.json`, and non-Markdown files except for binder reconcile (new, renamed and vanished entries).
 - For each change to a known file, the core re-reads it and compares the SHA-256 with the hash it last read or wrote. Equal means Lazuli's own write, or no change, and is ignored. Lazuli never tells its own writes apart by timing.
-- A program that saves in place empties the file and then writes it, and a read can land between the two. The open Document reading as empty is reported only once it has stayed empty for 1 s. An emptied file never merges with a dirty editor's changes: a save in that moment is a Conflict, so nothing is written.
+- A program that saves in place empties the file and then writes it, and a read can land between the two. The open Document reading as empty is reported only once it has stayed empty for 1 s. A program that writes in several chunks can also be read part way. So a dirty editor's changes never merge with a file that is empty or has lost the base's end: a save then is a Conflict and nothing is written. The file keeps the end if it only added to the base, if its last line with text is the base's, or if only that line was rewritten (the line before it is the same, and the new last line is not the old one cut short). So deleting or shortening the end from outside is a Conflict too. The check cannot see a partial write that passes it, such as a half written append.
 - Structural changes (new, renamed, vanished entries) run the reconcile from `docs/project-format.md`. A watcher rename event is step 2.
 - If the recursive watcher can't start (the inotify watch limit, or a file system that doesn't support it), the core falls back to `notify`'s PollWatcher every 2 s and logs it.
 - Two backstops stay on in every case: the base-hash check in every save, and a re-check of the open Document's hash when its window gains focus.

@@ -206,3 +206,56 @@ fn snapshot_base_stores_the_open_documents_text_and_needs_an_open_document() {
         .join(&list[0].file);
     assert_eq!(fs::read(snap).unwrap(), b"\xEF\xBB\xBFlast\r\n");
 }
+
+#[test]
+fn a_save_over_a_file_another_program_has_only_half_written_conflicts() {
+    let base = "one\ntwo\nthree\nfour\n";
+    for half in [
+        "",
+        "one\n",
+        "one\ntwo\nthr",
+        "one\ntwo\nthree\nfo",
+        "new\none\ntwo\n",
+        "\n\n",
+    ] {
+        let (_d, mut p, id, path) = with_file(base.as_bytes());
+        let opened = p.document_open(&id).unwrap();
+        fs::write(&path, half).unwrap();
+        let out = p
+            .document_save(&id, &opened.hash, "ONE\ntwo\nthree\nfour\n")
+            .unwrap();
+        assert!(matches!(out, SaveOutcome::Conflict { .. }), "{half:?}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), half);
+        assert_eq!(p.document_base_hash(), Some(opened.hash.as_str()));
+    }
+}
+
+#[test]
+fn an_outside_append_still_merges_with_an_edit_elsewhere() {
+    for (base, disk) in [
+        ("one\ntwo\n", "one\ntwo\nthree\n"),
+        ("one\ntwo", "one\ntwo\n\nthree"),
+    ] {
+        let (_d, mut p, id, path) = with_file(base.as_bytes());
+        let opened = p.document_open(&id).unwrap();
+        fs::write(&path, disk).unwrap();
+        let mine = base.replace("one", "ONE");
+        let out = p.document_save(&id, &opened.hash, &mine).unwrap();
+        assert!(matches!(out, SaveOutcome::Merged { .. }), "{disk:?}");
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            disk.replace("one", "ONE")
+        );
+    }
+}
+
+#[test]
+fn a_blank_line_before_the_cut_does_not_pass_for_the_end() {
+    let (_d, mut p, id, path) = with_file(b"one\n\ntwo\n\nthree\n");
+    let opened = p.document_open(&id).unwrap();
+    fs::write(&path, b"one\n\nnew\n\ntw").unwrap();
+    let out = p
+        .document_save(&id, &opened.hash, "ONE\n\ntwo\n\nthree\n")
+        .unwrap();
+    assert!(matches!(out, SaveOutcome::Conflict { .. }));
+}
