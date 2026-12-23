@@ -34,7 +34,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | # | Step | Expected | Run by | Pass |
 |---|---|---|---|---|
 | 1 | Open a Document. Type `teh recieve wrold` and a space. | Three red underlines. Right-click one: suggestions show. | agent: `text` | ☐ |
-| 2 | Press Backspace once, so the caret sits right after `wrold`. | The underlines on all three words stay. | agent: `text` | ☐ |
+| 2 | Press Backspace once, so the caret sits right after `wrold`. Then press Space. | After Backspace, `teh` and `recieve` stay underlined; `wrold` has none while the caret touches it, which is how WebKitGTK works. After Space all three are underlined again. | agent: `text` | ☐ |
 | 3 | Press Enter. | The underlines on the line above stay. | agent: `text` | ☐ |
 | 4 | With Mozc on, type `nihongo` and stop. | `にほんご` shows inline in the editor, underlined. | agent: `ime` | ☐ |
 | 5 | Press Space. | The candidate popup sits under the cursor. | agent: `ime`. Checks what the app hands the input method; the popup itself is drawn by fcitx5 or Plasma and does not render in a virtual session | ☐ |
