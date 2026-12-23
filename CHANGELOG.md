@@ -4,6 +4,10 @@ All notable changes to Lazuli are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- Ctrl+Backspace after committing Japanese text with Mozc no longer shows the word twice when the input method ends an empty composition first.
+
 ## [0.1.0] - 2026-12-22
 
 The first release: a writing app for Linux that keeps each Project as plain Markdown files in a folder.
