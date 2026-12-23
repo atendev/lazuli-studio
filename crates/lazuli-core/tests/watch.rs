@@ -121,6 +121,10 @@ impl Rig {
             .collect()
     }
 
+    fn changed_texts(&self) -> Vec<String> {
+        self.changed().into_iter().map(|(text, _)| text).collect()
+    }
+
     fn missing(&self) -> usize {
         self.sink
             .events()
@@ -484,6 +488,47 @@ fn a_plain_write_in_place_is_reloaded_too() {
         .filter(|e| matches!(e, Event::ProjectChanged { .. }))
         .count();
     assert_eq!(reloads, 1, "{:?}", r.project_events());
+}
+
+/// An in-place save truncates the file and then writes it, and a re-check can land between the two.
+#[test]
+fn a_file_caught_empty_in_the_middle_of_a_save_is_not_reported() {
+    let r = rig_with("before\n", |o| o.empty_settle = WAIT * 2);
+    fs::write(&r.file, "").unwrap();
+    r.handle.recheck();
+    std::thread::sleep(QUIET);
+    assert_eq!(r.changed_texts(), Vec::<String>::new());
+
+    fs::write(&r.file, "after\n").unwrap();
+    wait_until("document_changed", || !r.changed().is_empty());
+    std::thread::sleep(QUIET);
+    assert_eq!(r.changed_texts(), ["after\n"]);
+}
+
+#[test]
+fn a_file_that_stays_empty_is_reported_once() {
+    let r = rig("before\n");
+    fs::write(&r.file, "").unwrap();
+    wait_until("document_changed", || !r.changed().is_empty());
+    r.handle.recheck();
+    std::thread::sleep(QUIET);
+    assert_eq!(r.changed_texts(), [""]);
+}
+
+#[test]
+fn a_save_over_a_file_caught_empty_is_a_conflict_that_writes_nothing() {
+    let r = rig("before\n");
+    let mut project = r.project.lock().unwrap();
+    let base = project.document_base_hash().unwrap().to_string();
+    fs::write(&r.file, "").unwrap();
+    let outcome = project
+        .document_save(&r.id, &base, "before\ntyped\n")
+        .unwrap();
+    assert!(
+        matches!(outcome, SaveOutcome::Conflict { .. }),
+        "{outcome:?}"
+    );
+    assert_eq!(fs::read_to_string(&r.file).unwrap(), "");
 }
 
 #[test]

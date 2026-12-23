@@ -25,7 +25,7 @@ use notify_debouncer_full::{
 };
 use std::any::Any;
 use std::path::{Component, Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -57,6 +57,9 @@ pub struct WatchOptions {
     pub debounce: Duration,
     /// The poll fallback's period; 2 s.
     pub poll_interval: Duration,
+    /// How long the open Document's file must stay empty before that is reported; 1 s. A program that
+    /// saves in place empties the file and then writes it, and a read can land between the two.
+    pub empty_settle: Duration,
     /// Skip the recursive watcher and poll, as if it could not start.
     pub force_poll: bool,
     /// Reload the hash cache from disk before each piece of work. A watcher in a process that does not
@@ -73,6 +76,7 @@ impl Default for WatchOptions {
         Self {
             debounce: Duration::from_millis(200),
             poll_interval: Duration::from_secs(2),
+            empty_settle: Duration::from_secs(1),
             force_poll: false,
             share_index: false,
             log: Arc::new(|line| eprintln!("lazuli watch: {line}")),
@@ -86,6 +90,7 @@ impl std::fmt::Debug for WatchOptions {
         f.debug_struct("WatchOptions")
             .field("debounce", &self.debounce)
             .field("poll_interval", &self.poll_interval)
+            .field("empty_settle", &self.empty_settle)
             .field("force_poll", &self.force_poll)
             .field("share_index", &self.share_index)
             .finish_non_exhaustive()
@@ -145,6 +150,7 @@ pub fn watch(
         root,
         options,
         notified: None,
+        emptied: None,
     };
     let thread = std::thread::Builder::new()
         .name("lazuli-watch".into())
@@ -233,12 +239,27 @@ struct Worker {
     /// The base hash and the disk hash of the last `document_changed` sent, so one outside edit is
     /// reported once however many times the file system reports it.
     notified: Option<(String, String)>,
+    /// The base and disk hashes of an empty read that is being held back, and when it was first seen.
+    emptied: Option<((String, String), Instant)>,
 }
 
 impl Worker {
     fn run(mut self, rx: &Receiver<Msg>) {
         loop {
-            let Ok(first) = rx.recv() else { return };
+            let first = match &self.emptied {
+                Some((_, since)) => {
+                    let left = self.options.empty_settle.saturating_sub(since.elapsed());
+                    match rx.recv_timeout(left) {
+                        Ok(msg) => msg,
+                        Err(RecvTimeoutError::Timeout) => Msg::Recheck,
+                        Err(RecvTimeoutError::Disconnected) => return,
+                    }
+                }
+                None => {
+                    let Ok(msg) = rx.recv() else { return };
+                    msg
+                }
+            };
             let mut work = Work::default();
             self.absorb(&mut work, first);
             while let Ok(next) = rx.try_recv() {
@@ -374,7 +395,7 @@ impl Worker {
             });
         }
         if work.reconcile || work.recheck {
-            events.extend(changed_event(&mut self.notified, &self.options.log, &guard));
+            events.extend(self.changed_event(&guard));
         }
         drop(guard);
         if let (Some(report), Some(on_report)) = (&report, &self.options.on_report) {
@@ -384,6 +405,42 @@ impl Worker {
         }
         for event in events {
             self.sink.emit(event);
+        }
+    }
+
+    /// `document_changed` for the open Document when the disk differs from its base, once per distinct
+    /// change: `notified` remembers the last (base hash, disk hash) sent. An empty file is held in
+    /// `emptied` until it has stayed empty for [`WatchOptions::empty_settle`].
+    fn changed_event(&mut self, project: &Project) -> Option<Event> {
+        let held = self.emptied.take();
+        let base = project.document_base_hash()?.to_string();
+        match project.document_recheck() {
+            Ok(Some(Event::DocumentChanged { id, text, hash })) => {
+                let key = (base, hash.clone());
+                if self.notified.as_ref() == Some(&key) {
+                    return None;
+                }
+                if text.is_empty() {
+                    let since = match held {
+                        Some((held_key, since)) if held_key == key => since,
+                        _ => Instant::now(),
+                    };
+                    if since.elapsed() < self.options.empty_settle {
+                        self.emptied = Some((key, since));
+                        return None;
+                    }
+                }
+                self.notified = Some(key);
+                Some(Event::DocumentChanged { id, text, hash })
+            }
+            Ok(_) => {
+                self.notified = None;
+                None
+            }
+            Err(err) => {
+                (self.options.log)(&format!("the open Document could not be re-read: {err:?}"));
+                None
+            }
         }
     }
 }
@@ -434,34 +491,6 @@ fn settle_shared_index(project: &Mutex<Project>, limit: Duration, poll: Duration
             return;
         }
         std::thread::sleep(poll);
-    }
-}
-
-/// `document_changed` for the open Document when the disk differs from its base, once per distinct
-/// change: `notified` remembers the last (base hash, disk hash) sent.
-fn changed_event(
-    notified: &mut Option<(String, String)>,
-    log: &Log,
-    project: &Project,
-) -> Option<Event> {
-    let base = project.document_base_hash()?.to_string();
-    match project.document_recheck() {
-        Ok(Some(Event::DocumentChanged { id, text, hash })) => {
-            let key = (base, hash.clone());
-            if notified.as_ref() == Some(&key) {
-                return None;
-            }
-            *notified = Some(key);
-            Some(Event::DocumentChanged { id, text, hash })
-        }
-        Ok(_) => {
-            *notified = None;
-            None
-        }
-        Err(err) => {
-            log(&format!("the open Document could not be re-read: {err:?}"));
-            None
-        }
     }
 }
 
