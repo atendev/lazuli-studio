@@ -119,3 +119,20 @@ class Run:
 
     def menu_items(self):
         return self.pg.eval("[...document.querySelectorAll('[role=menu] [role=menuitem]')].map(e=>e.textContent.trim())")
+
+
+def set_theme(run, name):
+    """View > Theme > Light or Dark through the in-app menu. Returns the page's resulting background colour."""
+    run.menu("View", "Theme")
+    sleep(0.4)
+    run.click_el(f"[...document.querySelectorAll('[role^=menuitem]')].filter(e=>e.offsetParent).find(e=>e.textContent.trim().toLowerCase().startsWith({json.dumps(name.lower())}))")
+    sleep(0.8)
+    return run.pg.eval("getComputedStyle(document.body).backgroundColor")
+
+
+def visible(run, css):
+    return run.pg.eval(f"(()=>{{const e=document.querySelector({json.dumps(css)});if(!e)return false;const r=e.getBoundingClientRect();return r.height>0&&r.bottom>0&&getComputedStyle(e).visibility!=='hidden'&&e.offsetParent!==null}})()")
+
+
+def screen_size():
+    return int(os.environ.get("VD_W", 1600)), int(os.environ.get("VD_H", 1000))

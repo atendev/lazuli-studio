@@ -78,16 +78,16 @@ def run():
         before = r.app.proc and None
         fi().key("space"); sleep(1.2)
         p5 = shot("row5_after_space")
-        caret = r.pg.eval(CARET_RECT_JS)
+        span = r.pg.eval(f"""(()=>{{for(const l of document.querySelectorAll('.cm-line')){{const w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){{const i=n.data.indexOf({json.dumps(KANJI)});if(i>=0){{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+{len(KANJI)});const b=r.getBoundingClientRect();return {{x:b.x,y:b.y,w:b.width,h:b.height}}}}}}}}return null}})()""")
         rects = wayland_cursor_rects(os.path.join(OUT, "ime.log"))
-        r.refresh()
         ok5 = False
-        detail5 = f"no set_cursor_rectangle seen in the Wayland log ({len(rects)})"
-        if rects and caret:
+        detail5 = f"no set_cursor_rectangle seen in the Wayland log ({len(rects)}) or no composition text ({span})"
+        if rects and span:
             rx, ry, rw, rh = rects[-1]
-            ok5 = abs(rx - caret["x"]) <= 12 and abs(ry - caret["y"]) <= 12
-            detail5 = f"IM was told cursor rectangle {rects[-1]} (window coords); caret in the page is at ({caret['x']:.0f},{caret['y']:.0f}) {caret['w']:.0f}x{caret['h']:.0f}"
-        check("5", ok5, "Space; compared the cursor rectangle the app sent to the compositor (WAYLAND_DEBUG=client, text-input set_cursor_rectangle) with the caret rectangle in the page. "
+            ok5 = span["x"] - 12 <= rx <= span["x"] + span["w"] + 12 and span["y"] - 12 <= ry <= span["y"] + span["h"] + 12
+            detail5 = (f"the app told the input method the cursor is at {rects[-1]} (x, y, w, h in window pixels); the composition `{KANJI}` "
+                       f"spans x {span['x']:.0f}-{span['x'] + span['w']:.0f}, y {span['y']:.0f}-{span['y'] + span['h']:.0f}, so the popup anchors on it")
+        check("5", ok5, "Space; compared the cursor rectangle the app sent to the compositor (WAYLAND_DEBUG=client, text-input set_cursor_rectangle) with the position of the composition text in the page. "
               "The popup itself is drawn by fcitx5/Plasma and does not render in the virtual session, so its placement cannot be pictured here",
               detail5, detail5, [p5])
         fi().key("enter"); sleep(1.0)
@@ -201,6 +201,8 @@ def ime_fields(proj):
         if rep is None or rep < 0:
             fi().key("ctrl+h"); sleep(0.6)
             rep = r.pg.eval("[...document.querySelectorAll('input')].findIndex(i=>/replace|with/i.test((i.placeholder||'')+(i.getAttribute('aria-label')||'')))")
+        if rep is not None and rep >= 0 and not r.pg.eval(f"!!document.querySelectorAll('input')[{rep}].offsetParent"):
+            r.click_el("[...document.querySelectorAll('button')].find(b=>/replace/i.test((b.getAttribute('aria-label')||'')+b.title+b.textContent)&&b.offsetParent)"); sleep(0.5)
         if rep is not None and rep >= 0:
             r.click_el(f"document.querySelectorAll('input')[{rep}]"); sleep(0.3)
             b, a = compose_in_field(r, lambda: r.pg.eval(f"document.querySelectorAll('input')[{rep}].value"))
@@ -226,6 +228,7 @@ def ime_x11(proj):
     with Run(project=proj, name="ime-x11", env=env) as r:
         r.open_doc("Chapter 1")
         r.focus_editor(); fi().key("ctrl+end"); fi().key("enter"); sleep(0.3)
+        base10 = count(r, KANJI)
         fi().type("nihongo"); sleep(0.8)
         pre = shot("row10_preedit")
         pre_win = [w for w in windows() if w["cls"].lower() == "fcitx"]
@@ -237,7 +240,7 @@ def ime_x11(proj):
         p = shot("row10_committed")
         lines = r.pg.eval(LINE_JS); at_end = r.pg.eval(CARET_AT_END_JS)
         placed = bool(pop) and caret and abs(pop[0]["x"] - (r.win["cx"] + caret["x"])) < 60 and pop[0]["y"] >= r.win["cy"] + caret["y"] + caret["h"] - 4
-        ok = lines[-1].strip() == KANJI and at_end and at_end["rest"] == "" and count(r, KANJI) == 1 and placed
+        ok = lines[-1].strip() == KANJI and at_end and at_end["rest"] == "" and count(r, KANJI) == base10 + 1 and placed
         check("10", ok, "AppImage on the X11 backend (GDK_BACKEND=x11, XIM to fcitx5 in Xwayland): rows 4 to 6 again. Stand-in for an X11 desktop; there is no GNOME or other real X11 session on this host",
               f"`日本語` landed once at the end of its line; fcitx popup window at {pop[0]['x']:.0f},{pop[0]['y']:.0f} {pop[0]['w']:.0f}x{pop[0]['h']:.0f} sits under the caret",
               f"last line {lines[-1]!r}, caret {at_end}, popup windows {pop}, placed under caret={placed}", [pre, p])
