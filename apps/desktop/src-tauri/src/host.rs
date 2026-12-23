@@ -187,7 +187,8 @@ fn page_window<'a>(
 }
 
 /// Builds a page window hidden, then shows it. On Linux tao drops the decorations only after a
-/// visible window has mapped, so on GNOME Wayland GTK sized it with room for its own title bar.
+/// visible window has mapped, so on GNOME Wayland GTK sized it with room for its own title bar,
+/// and on GNOME X11 Mutter framed it and Super+drag stopped working.
 fn open_window(
     builder: WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
 ) -> tauri::Result<tauri::WebviewWindow> {
