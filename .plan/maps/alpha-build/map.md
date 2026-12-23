@@ -180,6 +180,8 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Outside-edit test sees an empty document first](./tickets/143-outside-edit-test-sees-an-empty-document-first.md) — an empty read of the open Document is held for 1 s, and unsaved typing over an emptied file is now a Conflict (before, the save could lose the typed text). The test renames into place.
 - [verify-lazuli runs collide on the fixed inspector port](./tickets/150-verify-lazuli-runs-collide-on-the-fixed-inspector-port.md) — each session picks free inspector and Obsidian debug ports.
 - [Check window chrome on GNOME and real X11](./tickets/070-check-window-chrome-on-gnome-and-real-x11.md) — GNOME Wayland and X11, xfwm4 and openbox checked in Docker with no manual row; four failures, tickets 152 to 155.
+- [Rerun verify-lazuli on a new build](./tickets/156-rerun-verify-lazuli-on-a-new-build.md) — 45 rows pass, none fail, on a local AppImage built from `main` at 16e87d1. Row 29 (shadow and blur) is for a person and row 27 is Windows only. The draft was not recut.
+- [Check the rounded window on real KWin and GNOME](./tickets/107-check-the-rounded-window-on-real-kwin-and-gnome.md) — the window looks right on KWin 6.8 with a copy of the user's settings and on GNOME 46; the physical screen and About under Xwayland are not covered.
 
 ## Not yet specified
 
