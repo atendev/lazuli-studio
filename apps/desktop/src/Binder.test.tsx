@@ -273,6 +273,31 @@ test("a quick drop lands on the row under the pointer", async () => {
   expect(api.trash).toHaveBeenCalledExactlyOnceWith("b");
 });
 
+// WebKit sends only dragenter when the last pointer move crosses into another element, and drops
+// only if that dragenter was cancelled.
+test("a drop is accepted when the last pointer move only entered an element", async () => {
+  const api = fakeApi();
+  await render(<Harness tree={tree([doc("a", "A"), doc("b", "B")])} api={api} />);
+  const data = new DataTransfer();
+  const fire = (target: Element, type: string, clientY = 0) =>
+    target.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientY }),
+    );
+  const box = el("B").getBoundingClientRect();
+  fire(el("A"), "dragstart");
+
+  const title = el("B").querySelector(".bt") as HTMLElement;
+  expect(fire(title, "dragenter", box.top + box.height * 0.9)).toBe(false);
+  fire(title, "drop");
+  await vi.waitFor(() =>
+    expect(api.move).toHaveBeenCalledExactlyOnceWith("a", { section: "manuscript" }, 1),
+  );
+
+  fire(el("A"), "dragstart");
+  expect(fire(el("Trash"), "dragenter")).toBe(false);
+  fire(el("A"), "dragend");
+});
+
 test("a Folder cannot be dropped into itself", async () => {
   const api = fakeApi();
   await render(
