@@ -256,7 +256,9 @@ impl Project {
     /// 3. The disk already holds the text: the base moves, nothing is written (`Unchanged`).
     /// 4. Otherwise the file changed outside Lazuli. A three-way merge of the base text, the editor text
     ///    and the disk text that is clean is written (`Merged`). Overlapping changes, or a `base_hash` that
-    ///    is not the open base, are a `Conflict`, and nothing is written.
+    ///    is not the open base, are a `Conflict`, and nothing is written. So is any change in the editor over
+    ///    a file that is now empty: a program saving in place empties it before writing it, and a merge
+    ///    then would write the typed lines alone.
     ///
     /// A failed write leaves the base and the file as they were.
     pub fn document_save(
@@ -288,6 +290,9 @@ impl Project {
                 Some(open) if open.hash == base_hash => open.text.as_str(),
                 _ => return Ok(conflict(disk_text, disk_hash)),
             };
+            if disk_text.is_empty() && text != base_text {
+                return Ok(conflict(disk_text, disk_hash));
+            }
             let Merge::Clean(merged) = merge3(base_text, text, &disk_text) else {
                 return Ok(conflict(disk_text, disk_hash));
             };
