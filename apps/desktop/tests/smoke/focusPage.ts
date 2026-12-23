@@ -1,5 +1,5 @@
 // Page-side helpers for focus.spec.ts. They run inside the app's webview through `browser.execute`,
-// so each one is self-contained. tests/e2e/focusPage.spec.ts runs these same functions against the
+// so each one is self-contained. tests/e2e/focus.spec.ts runs these same functions against the
 // mocked UI in Chromium, so the selectors are proved before the suite runs in CI.
 
 /** What a writer sees of the window's parts. */

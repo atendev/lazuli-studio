@@ -61,7 +61,10 @@ export type BinderApi = {
 type Props = {
   tree: BinderDto;
   selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  /** `via` is "key" when a Binder key made the selection (the editor leaves the focus on the tree) and "click" for a plain click on a row. */
+  onSelect: (id: string | null, via?: "key" | "click") => void;
+  /** Enter on a Document row outside the Trash: the writer wants to type in it. */
+  onWrite: () => void;
   expanded: ReadonlySet<string>;
   onExpanded: (next: Set<string>) => void;
   api: BinderApi;
@@ -119,7 +122,16 @@ const SECTIONS: SectionInfo[] = [
 ];
 
 /** The Binder: Manuscript, Research and Trash as one labelled ARIA tree of icon and title rows. */
-export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, handle }: Props) {
+export function Binder({
+  tree,
+  selectedId,
+  onSelect,
+  onWrite,
+  expanded,
+  onExpanded,
+  api,
+  handle,
+}: Props) {
   const rows = useMemo(() => visibleRows(tree, expanded), [tree, expanded]);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -331,7 +343,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     const start = repeated ? from + 1 : Math.max(from, 0);
     const order = [...rows.slice(start), ...rows.slice(0, start)];
     const hit = order.find((r) => titleOf(r.node).toLowerCase().startsWith(lower));
-    if (hit) onSelect(hit.node.id);
+    if (hit) onSelect(hit.node.id, "key");
   }
 
   function onKey(e: ReactKey<HTMLDivElement>) {
@@ -339,7 +351,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     const at = rows.findIndex((r) => r.node.id === selectedId);
     const row = rows[at];
     if (renaming) return;
-    const go = (i: number) => rows[i] && onSelect(rows[i].node.id);
+    const go = (i: number) => rows[i] && onSelect(rows[i].node.id, "key");
     const parentAt = rows.findIndex((r) => r.node.id === row?.parent);
     const moveKey = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && MOVE_KEYS[e.key];
     if (moveKey) {
@@ -362,7 +374,8 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
     else if (e.key === "ArrowLeft" && row?.kind === "folder" && row.open) toggle(row);
     else if (e.key === "ArrowLeft" && row?.parent) go(parentAt);
     else if (e.key === "Enter" && row?.kind === "folder") toggle(row);
-    else if (e.key === "Enter" && row) onSelect(row.node.id);
+    else if (e.key === "Enter" && row?.section === "trash") onSelect(row.node.id, "key");
+    else if (e.key === "Enter" && row) onWrite();
     else if (e.key === "F2" && row) startRename(row);
     else if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && row)
       openMenuFromKey(row);
@@ -502,7 +515,7 @@ export function Binder({ tree, selectedId, onSelect, expanded, onExpanded, api, 
                     editing={renaming === id}
                     draft={draft}
                     problem={hint}
-                    onSelect={() => onSelect(id)}
+                    onSelect={() => onSelect(id, "click")}
                     onStartRename={() => startRename(row)}
                     onContextMenu={(e) => {
                       e.preventDefault();
