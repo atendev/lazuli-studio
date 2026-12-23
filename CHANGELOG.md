@@ -4,6 +4,10 @@ All notable changes to Lazuli are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- A save while another app is part way through writing the same file now asks which version to keep, instead of merging with the partial text and losing the rest.
+
 ## [0.1.0] - 2026-12-23
 
 The first release: a writing app for Linux that keeps each Project as plain Markdown files in a folder.
