@@ -168,6 +168,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Migrate the remaining e2e specs onto mockTauri handler helpers](./tickets/128-migrate-the-remaining-e2e-specs-onto-mocktauri-handler-helpers.md) — every remaining e2e spec uses `mockTauri`; spec handlers go in `window.__handlers` and spread the ones already there.
 - [One tauri-driver install step for CI and release](./tickets/130-one-tauri-driver-install-step-for-ci-and-release.md) — `ci.yml` and `release.yml` share the composite action `.github/actions/install-tauri-driver`; the release jobs run it only on the next `v*` tag. `actionlint` and a YAML parse were not run.
 - [Check where focus lands after Delete on a Binder Trash row](./tickets/131-check-where-focus-lands-after-delete-on-a-binder-trash-row.md) — Delete and Backspace were lost because a clicked trashed Document took focus into the editor; a Document in the Trash no longer takes it. Arrow keys onto a Document have the same fault ([141](./tickets/141-binder-arrow-keys-lose-focus-to-the-editor-on-a-document.md)).
+- [Merge the focus and save-failed spec pairs](./tickets/129-merge-the-focus-and-save-failed-spec-pairs.md) — each pair is now one spec (`focus.spec.ts`, `saveFailed.spec.ts`) and the two `*Page.spec.ts` files are gone. Each part keeps its own mock.
+- [Binder arrow keys lose focus to the editor on a Document](./tickets/141-binder-arrow-keys-lose-focus-to-the-editor-on-a-document.md) — selecting a Document by key leaves focus on the tree. Enter or a plain click on a Document row outside the Trash moves into the editor (the user chose Enter).
+- [Confirm the rename field flake from CI](./tickets/073-confirm-the-rename-field-flake-from-ci.md) — not gone and the cause is not proven: the retry fired once in 164 runs. Closed as narrowed, with sharper diagnostics in the smoke helper; see 142.
 
 ## Not yet specified
 
