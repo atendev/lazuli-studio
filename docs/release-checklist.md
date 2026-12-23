@@ -109,7 +109,7 @@ Every window turns Tauri's drop handler off so the Binder's in-page drag works o
 | 30 | Drag a Binder row to another place, then drop it onto a Folder, then onto the Trash. Then quickly drag and drop another row. | A drop line follows the pointer and the dragged row dims in the list (the ghost under the pointer may not dim). Each drop moves the row once, even a quick one. The Trash drop shows an Undo toast, and Undo puts it back. | agent: `binder` | ☐ |
 | 31 | Select a row and press Alt+Down, then Alt+Up. | The row moves one place each time. | agent: `binder` | ☐ |
 | 32 | Move a Document to the Trash with the Delete key. In the Trash, select it and press Backspace. Trash another and press Delete on its Trash row. | Delete shows the Undo toast. Backspace puts a top-level row back. Delete on a top-level Trash row asks first, with focus on Cancel, and removes only that item. | agent: `binder` | ☐ |
-| 33 | Use File > Empty Trash with nothing in the Trash. | A toast says "The Trash is already empty." | agent: `binder` | ☐ |
+| 33 | Choose Edit > Empty Trash… with nothing in the Trash. | A toast says "The Trash is already empty." | agent: `binder` | ☐ |
 | 34 | Press Ctrl+F in a long Document, type a word that appears on the first line, then press Enter to step on. | The card shows the count, the current match is filled, and the first-line match is not hidden under the card. | agent: `binder` | ☐ |
 
 ## Recording a result
