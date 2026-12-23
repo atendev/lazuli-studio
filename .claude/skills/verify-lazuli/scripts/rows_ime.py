@@ -77,6 +77,7 @@ def run():
         check("4", txt == 1 and ul, "Mozc on (fcitx5 as KWin's input method); typed `nihongo`; read the editor lines and looked for a dark underline under the text in the screenshot",
               f"`{HIRA}` shown inline once ({txt}) and underlined", f"`{HIRA}` count {txt}, underline found {ul}", [p4])
         before = r.app.proc and None
+        n_before = len(wayland_cursor_rects(os.path.join(OUT, "ime.log")))
         fi().key("space"); sleep(1.2)
         p5 = shot("row5_after_space")
         span = r.pg.eval(f"""(()=>{{for(const l of document.querySelectorAll('.cm-line')){{const w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){{const i=n.data.indexOf({json.dumps(KANJI)});if(i>=0){{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+{len(KANJI)});const b=r.getBoundingClientRect();return {{x:b.x,y:b.y,w:b.width,h:b.height}}}}}}}}return null}})()""")
@@ -85,11 +86,11 @@ def run():
         detail5 = f"no set_cursor_rectangle seen in the Wayland log ({len(rects)}) or no composition text ({span})"
         if rects and span:
             rx, ry, rw, rh = rects[-1]
-            right = span["x"] + max(span["w"], hira_span["w"] if hira_span else 0)
-            ok5 = span["x"] - 12 <= rx <= right + 12 and span["y"] - 12 <= ry <= span["y"] + span["h"] + 12
+            end = span["x"] + span["w"]
+            ok5 = abs(rx - end) <= 24 and span["y"] - 12 <= ry <= span["y"] + span["h"] + 12
             detail5 = (f"the app told the input method the cursor is at {rects[-1]} (x, y, w, h in window pixels); the composition `{KANJI}` "
-                       f"spans x {span['x']:.0f}-{span['x'] + span['w']:.0f} (the hiragana before Space spanned {hira_span['w'] if hira_span else '?'} px), y {span['y']:.0f}-{span['y'] + span['h']:.0f}; the rectangle sits at the end of the longer of the two, on the same line, so the popup anchors on the composition")
-        check("5", ok5, "Space; compared the cursor rectangle the app sent to the compositor (WAYLAND_DEBUG=client, text-input set_cursor_rectangle) with the position of the composition text in the page. "
+                       f"spans x {span['x']:.0f}-{span['x'] + span['w']:.0f} y {span['y']:.0f}-{span['y'] + span['h']:.0f}. The rectangle is {rx - end:+.0f} px from the end of the converted text (limit 24 px, about one character) on the same line. {len(rects) - n_before} new rectangle(s) were sent after Space; the hiragana before it spanned {hira_span['w'] if hira_span else '?'} px, so a rectangle left at the old end would sit {(hira_span['w'] - span['w']) if hira_span else '?'} px further right")
+        check("5", ok5, "Space; compared the last cursor rectangle the app sent to the compositor (WAYLAND_DEBUG=client, text-input set_cursor_rectangle) with the end of the converted composition text in the page, same line and within one character (24 px). "
               "The popup itself is drawn by fcitx5/Plasma and does not render in the virtual session, so its placement cannot be pictured here",
               detail5, detail5, [p5])
         fi().key("enter"); sleep(1.0)
@@ -175,11 +176,16 @@ FIELD_JS = "(sel)=>{const e=document.querySelector(sel);return e?e.value:null}"
 
 
 def compose_in_field(run, getval):
+    """Rows 7a's first part in a text field: nihongo, Space, Enter, Ctrl+Backspace, Enter. Returns the field value at each step."""
     fi().type("nihongo"); sleep(0.8); fi().key("space"); sleep(0.8)
     before = getval()
     fi().key("enter"); sleep(0.8)
     after = getval()
-    return before, after
+    fi().keydown("ctrl"); fi().keydown("backspace"); fi().keyup("backspace"); fi().keyup("ctrl"); sleep(1.0)
+    reopened = getval()
+    fi().key("enter"); sleep(0.8)
+    final = getval()
+    return before, after, reopened, final
 
 
 def ime_fields(proj):
@@ -191,8 +197,7 @@ def ime_fields(proj):
         fi().key("f2"); sleep(0.6)
         has = r.pg.eval("document.activeElement&&document.activeElement.tagName")
         fi().key("ctrl+a")
-        b, a = compose_in_field(r, lambda: r.pg.eval("document.activeElement.value"))
-        results["Binder rename"] = (has, b, a)
+        results["Binder rename"] = (has, *compose_in_field(r, lambda: r.pg.eval("document.activeElement.value")))
         shot("row7b_binder_rename")
         fi().key("esc"); sleep(0.5)
         # Find and Replace: Ctrl+F then the replace field
@@ -207,21 +212,19 @@ def ime_fields(proj):
             r.click_el("[...document.querySelectorAll('button')].find(b=>/replace/i.test((b.getAttribute('aria-label')||'')+b.title+b.textContent)&&b.offsetParent)"); sleep(0.5)
         if rep is not None and rep >= 0:
             r.click_el(f"document.querySelectorAll('input')[{rep}]"); sleep(0.3)
-            b, a = compose_in_field(r, lambda: r.pg.eval(f"document.querySelectorAll('input')[{rep}].value"))
-            results["Find and Replace with"] = (rep, b, a)
+            results["Find and Replace with"] = (rep, *compose_in_field(r, lambda: r.pg.eval(f"document.querySelectorAll('input')[{rep}].value")))
         shot("row7b_replace")
         fi().key("esc"); sleep(0.4)
         # New project name
         r.menu("File", "New project"); sleep(1.0)
         name_sel = "document.querySelector('[role=dialog] input')"
         r.click_el(name_sel); sleep(0.3)
-        b, a = compose_in_field(r, lambda: r.pg.eval(name_sel + ".value"))
-        results["New project name"] = (None, b, a)
+        results["New project name"] = (None, *compose_in_field(r, lambda: r.pg.eval(name_sel + ".value")))
         shot("row7b_new_project")
-    good = {k: (v[1] == KANJI and v[2] == KANJI) for k, v in results.items() if not k.startswith("_")}
+    good = {k: all(x == KANJI for x in v[1:]) for k, v in results.items() if not k.startswith("_")}
     missing = [k for k in ("Binder rename", "Find and Replace with", "New project name") if k not in good]
-    check("7b", all(good.values()) and not missing, "in each field: Mozc `nihongo`, Space, read the field (before Enter), Enter, read it again",
-          f"each field shows `日本語` exactly once before and after Enter: {results}", f"fields {results}; missing {missing}")
+    check("7b", all(good.values()) and not missing, "in each field: Mozc `nihongo`, Space, read the field (before Enter), Enter, Ctrl+Backspace, Enter, reading the field after each step (the first part of 7a through the final Enter)",
+          f"each field shows `日本語` exactly once at all four reads (before Enter, after Enter, after Ctrl+Backspace, after the final Enter): {results}", f"fields {results}; missing {missing}")
 
 
 def ime_x11(proj):

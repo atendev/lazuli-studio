@@ -15,10 +15,10 @@ def edge_probe(path, w):
     corners = {"top-left": (x, y), "top-right": (x + ww - 1, y), "bottom-left": (x, y + hh - 1), "bottom-right": (x + ww - 1, y + hh - 1)}
     corner = {k: pixel(path, *v) for k, v in corners.items()}
     inside = {k: pixel(path, v[0] + (4 if "left" in k else -4), v[1] + (4 if "top" in k else -4)) for k, v in corners.items()}
-    radius_ok = {k: near(corner[k], GREY, 14) for k in corner}
+    radius_ok = {k: near(corner[k], GREY, 14) and not near(inside[k], GREY, 14) for k in corner}
     top_mid = pixel(path, x + ww // 2, y)
     below_mid = pixel(path, x + ww // 2, y + 3)
-    hairline = sum(abs(a - b) for a, b in zip(top_mid[:3], below_mid[:3])) > 6
+    hairline = not near(top_mid, GREY, 14) and sum(abs(a - b) for a, b in zip(top_mid[:3], below_mid[:3])) > 6
     outside = [pixel(path, x + ww // 2, y - d) for d in (2, 6, 12, 24)]
     far = pixel(path, x + ww // 2, max(y - 80, 2))
     shadow = any(sum(o[:3]) < sum(far[:3]) - 15 for o in outside)
@@ -72,8 +72,8 @@ def run():
         ctl_shadow = ctl[0]["shadow"] if ctl else None
         ok_shape = len(res) == 3 and all(s["corners_rounded"] and s["hairline"] for s in shapes.values())
         check("29a", ok_shape,
-              f"KWin with a copy of the user's effect plugin list and colours ({comp}); a grey backdrop window behind; screenshot pixels at the four corners (must equal the backdrop colour = rounded, no square corner or frame), the top edge against the pixel 3 px in (hairline); light and dark, Project window and About",
-              f"all four corners of the Project window (light, dark) and About show the backdrop through them, and a hairline runs round the edge: {shapes}", f"{shapes}", [v[1] for v in res.values()])
+              f"KWin with a copy of the user's effect plugin list and colours ({comp}); a grey backdrop window behind; screenshot pixels at the four corners (must equal the backdrop colour = rounded, no square corner or frame), the top edge against the pixel 3 px in (hairline); light and dark for the Project window, About in the last theme (dark). A corner counts as rounded only if the corner pixel is the backdrop colour and the pixel 4 px inside is not",
+              f"all four corners of the Project window (light, dark) and of About (dark) show the backdrop through them, and a hairline runs round the edge: {shapes}", f"{shapes}", [v[1] for v in res.values()])
         if ctl_shadow:
             check("29b", all(s["shadow"] for s in shapes.values()), "pixels above the top edge against a point 80 px away; a decorated control window proved the probe sees shadows",
                   f"shadow drawn: {shapes}", f"no shadow behind the app windows although the control window has one: {shapes}", [v[1] for v in res.values()])

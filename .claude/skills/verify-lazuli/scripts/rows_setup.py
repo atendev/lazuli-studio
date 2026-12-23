@@ -2,7 +2,7 @@
 import os, subprocess
 from ctx import *
 
-ROWS = ["S1", "S2", "S4", "S4b", "S4c", "S5"]
+ROWS = ["S1", "S2", "S3", "S4", "S4b", "S4c", "S5"]
 
 
 def run():
@@ -18,6 +18,14 @@ def run():
     else:
         R.add("S1", "blocked", "no release folder given", "pass VERIFY_RELEASE_DIR (a folder with SHA256SUMS and the assets)")
 
+    # S3: the raw binary for the rows that name it: lazuli-desktop out of the .deb (run.sh unpacks it); it is launched in row 18
+    deb = os.environ.get("VERIFY_DEB_BINARY", "")
+    magic = open(deb, "rb").read(4) if deb and os.path.exists(deb) else b""
+    if deb:
+        check("S3", magic == b"\x7fELF" and os.access(deb, os.X_OK), "run.sh unpacked usr/bin/lazuli-desktop from the draft's .deb; checked it is an executable ELF file (row 18 then launches it on the host's WebKitGTK)",
+              f"{os.path.basename(os.path.dirname(os.path.dirname(deb)))}/usr/bin/lazuli-desktop is an executable ELF, {os.path.getsize(deb)} bytes", f"missing or not executable: {deb!r}")
+    else:
+        R.add("S3", "blocked", "no .deb in --release-dir", "pass --release-dir with the .deb")
     # S2 and S4: launch the AppImage from an empty data dir, open File > New project
     with Run(name="setup") as r:
         w = r.win
