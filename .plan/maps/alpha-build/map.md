@@ -184,3 +184,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - The Scrivener importer (v0.2.0) and its screens. See the alpha-planning map's Not yet specified.
 - Image paste into a Document, the inspector, corkboard, outline, Scrivenings, split editor, command palette, settings window, project search and snapshot UI. They are listed as later in `docs/v010-scope.md` and `docs/needed-screens.md`.
 - Everything in the alpha-planning map's Out of scope: Obsidian integrations, writing `.scriv` projects, signed macOS and Windows releases, mobile apps.
+- [Backspace clears the spell underline on the word at the caret](./tickets/144-backspace-clears-the-spell-underline-on-the-word-at-the-caret.md) — found by verify-lazuli, row 2.
+- [imeUndo forgets the commit when Mozc sends an empty compositionend](./tickets/145-imeundo-forgets-the-commit-when-mozc-sends-an-empty-compositionend.md) — found by verify-lazuli, row 7a.
+- [X11 window position restores 22 px higher](./tickets/146-x11-window-position-restores-22-px-higher-than-it-was.md) — found by verify-lazuli, row 17.
+- [Dropping a file navigates the window to it](./tickets/147-dropping-a-file-from-the-file-manager-navigates-the-window-to-it.md) — found by verify-lazuli, row 28.
+- [Empty Trash is missing from the in-app File menu](./tickets/148-empty-trash-is-missing-from-the-in-app-file-menu.md) — found by verify-lazuli, row 33.
+- [Binder reorder drop is lost with real pointer input](./tickets/149-binder-reorder-drop-is-lost-with-real-pointer-input.md) — found by verify-lazuli, row 30.
