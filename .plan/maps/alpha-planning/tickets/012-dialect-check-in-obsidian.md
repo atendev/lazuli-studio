@@ -12,6 +12,12 @@ The Markdown dialect leaves four forms that only real Obsidian can confirm: the 
 
 ## Done when
 
-- [ ] A scratch vault holds one file per form, with a checklist.
+- [x] A scratch vault holds one file per form, with a checklist.
 - [ ] Each of the four results is recorded in `assets/012-dialect-check.md`.
 - [ ] `docs/markdown-dialect.md` is corrected where a result disagrees with it.
+
+Timing: wall 4m, active 3m, user 0s, wait 1m, blocked 0s | audit 4m (2 rounds) | tools 34 (9 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 98k | cost $0.81 sonnet-5-5 + $0.58 opus-5-5
+
+## Progress
+
+Agent half done on branch t3/obsidian-dialect-check: scratch vault `assets/012-vault/` with `CHECKLIST.md`, and `assets/012-dialect-check.md` with four empty slots. Waiting on the user to run the checks in Obsidian and fill the slots. Report: `assets/012-dialect-check-report.md`.
