@@ -2,6 +2,7 @@
 type: task
 blocked_by: []
 assets: ["131-check-where-focus-lands-after-delete-on-a-binder-trash-row-report.md"]
+claimed_by: wfm-alpha-build-master-1797990566
 ---
 
 ## Question
