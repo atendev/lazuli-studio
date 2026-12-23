@@ -1,13 +1,18 @@
 [
  {
+  "row": "output scale",
+  "status": "pass",
+  "detail": "2.0"
+ },
+ {
   "row": "initial window",
   "status": "info",
-  "detail": "{'id': '{74a53513-a77c-46d9-89b6-f90defe20478}', 'title': 'Novel', 'x': 1050, 'y': 600, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
+  "detail": "{'id': '{fa06b515-4aa4-41f1-87d0-12111130e042}', 'title': 'Novel', 'x': 250, 'y': 100, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
  },
  {
   "row": "window: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 2.0 clear {'top-left': 7, 'top-right': 7, 'bottom-left': 7, 'bottom-right': 7}"
  },
  {
   "row": "window: nothing drawn outside",
@@ -30,9 +35,14 @@
   "detail": "{'left': ((240, 242, 245), (240, 242, 245)), 'right': ((255, 255, 255), (255, 255, 255)), 'top': ((247, 248, 250), (247, 248, 250)), 'bottom': ((240, 242, 245), (240, 242, 245))}"
  },
  {
+  "row": "tiled: the window is at the left edge",
+  "status": "pass",
+  "detail": "(0, 0, 800, 1000)"
+ },
+ {
   "row": "tiled: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 2.0 clear {'top-left': 7, 'top-right': 7, 'bottom-left': 7, 'bottom-right': 7}"
  },
  {
   "row": "tiled: nothing drawn outside",
@@ -47,7 +57,7 @@
  {
   "row": "about: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 2.0 clear {'top-left': 7, 'top-right': 7, 'bottom-left': 7, 'bottom-right': 7}"
  },
  {
   "row": "about: nothing drawn outside",
@@ -62,6 +72,6 @@
  {
   "row": "control: the probe sees a decorated window's shadow",
   "status": "info",
-  "detail": "60 changed points [(1504, 965), (1695, 965), (1553, 929), (1553, 1070), (1504, 1000), (1695, 1000)]"
+  "detail": "69 changed points [(1394, 919), (1805, 919), (1498, 836), (1498, 1163), (1394, 1000), (1805, 1000)]"
  }
 ]

@@ -1,8 +1,13 @@
 [
  {
+  "row": "output scale",
+  "status": "pass",
+  "detail": "1.0"
+ },
+ {
   "row": "initial window",
   "status": "info",
-  "detail": "{'id': '{8beb6d2a-a2c2-43ae-b068-6bbb12b2e589}', 'title': 'Novel', 'x': 250, 'y': 100, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
+  "detail": "{'id': '{ae6ad0c9-a1dc-41f8-8050-aa449fa4bad0}', 'title': 'Novel', 'x': 250, 'y': 100, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
  },
  {
   "row": "window: corners rounded and clear",
@@ -28,6 +33,11 @@
   "row": "maximised: no hairline",
   "status": "pass",
   "detail": "{'left': ((240, 242, 245), (240, 242, 245)), 'right': ((255, 255, 255), (255, 255, 255)), 'top': ((247, 248, 250), (247, 248, 250)), 'bottom': ((240, 242, 245), (240, 242, 245))}"
+ },
+ {
+  "row": "tiled: the window is at the left edge",
+  "status": "pass",
+  "detail": "(0, 0, 800, 1000)"
  },
  {
   "row": "tiled: corners rounded and clear",
@@ -62,6 +72,6 @@
  {
   "row": "control: the probe sees a decorated window's shadow",
   "status": "info",
-  "detail": "60 changed points [(704, 465), (895, 465), (753, 429), (753, 570), (704, 500), (895, 500)]"
+  "detail": "60 changed points [(696, 459), (903, 459), (749, 417), (749, 582), (696, 500), (903, 500)]"
  }
 ]

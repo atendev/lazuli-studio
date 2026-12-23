@@ -2,7 +2,7 @@
  {
   "row": "initial window",
   "status": "info",
-  "detail": "{'id': 1556339795, 'title': 'Novel', 'x': 50, 'y': 82, 'w': 1100, 'h': 800, 'buffer': [50, 82, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'decorated': False}"
+  "detail": "{'id': 1888695715, 'title': 'Novel', 'x': 50, 'y': 82, 'w': 1100, 'h': 800, 'buffer': [50, 82, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'decorated': False}"
  },
  {
   "row": "window: corners rounded and clear",
@@ -28,6 +28,11 @@
   "row": "maximised: no hairline",
   "status": "pass",
   "detail": "{'left': ((240, 242, 245), (240, 242, 245)), 'right': ((255, 255, 255), (255, 255, 255)), 'top': ((247, 248, 250), (247, 248, 250)), 'bottom': ((240, 242, 245), (240, 242, 245))}"
+ },
+ {
+  "row": "tiled: the window is at the left edge",
+  "status": "pass",
+  "detail": "(0, 32, 960, 1048)"
  },
  {
   "row": "tiled: corners rounded and clear",

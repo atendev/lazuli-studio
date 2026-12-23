@@ -1,13 +1,18 @@
 [
  {
+  "row": "output scale",
+  "status": "pass",
+  "detail": "1.75"
+ },
+ {
   "row": "initial window",
   "status": "info",
-  "detail": "{'id': '{769e8413-d031-45fc-828f-7867004b87d1}', 'title': 'Novel', 'x': 850, 'y': 475, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
+  "detail": "{'id': '{bb69b11e-264d-45af-8662-717324b480be}', 'title': 'Novel', 'x': 250, 'y': 100, 'w': 1100, 'h': 800, 'max': 0, 'min': False, 'noborder': False}"
  },
  {
   "row": "window: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 1.75 clear {'top-left': 6, 'top-right': 6, 'bottom-left': 6, 'bottom-right': 6}"
  },
  {
   "row": "window: nothing drawn outside",
@@ -30,9 +35,14 @@
   "detail": "{'left': ((18, 20, 24), (18, 20, 24)), 'right': ((27, 30, 35), (27, 30, 35)), 'top': ((22, 24, 28), (22, 24, 28)), 'bottom': ((18, 20, 24), (18, 20, 24))}"
  },
  {
+  "row": "tiled: the window is at the left edge",
+  "status": "pass",
+  "detail": "(0, 0, 800, 1000)"
+ },
+ {
   "row": "tiled: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 1.75 clear {'top-left': 6, 'top-right': 6, 'bottom-left': 6, 'bottom-right': 6}"
  },
  {
   "row": "tiled: nothing drawn outside",
@@ -47,7 +57,7 @@
  {
   "row": "about: corners rounded and clear",
   "status": "pass",
-  "detail": "scale 1.0 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+  "detail": "scale 1.75 clear {'top-left': 6, 'top-right': 6, 'bottom-left': 6, 'bottom-right': 6}"
  },
  {
   "row": "about: nothing drawn outside",
@@ -62,6 +72,6 @@
  {
   "row": "control: the probe sees a decorated window's shadow",
   "status": "info",
-  "detail": "60 changed points [(1304, 840), (1495, 840), (1353, 804), (1353, 945), (1304, 875), (1495, 875)]"
+  "detail": "69 changed points [(1220, 804), (1580, 804), (1311, 731), (1311, 1018), (1220, 875), (1580, 875)]"
  }
 ]
