@@ -475,6 +475,7 @@ class App:
         self._pages = {}
 
     def start(self, wait_page=True, timeout=30):
+        wait_for(lambda: not inspector_targets(), 15)
         argv = self.prefix + [self.binary] + self.args + ([self.project] if self.project else [])
         self.logf = open(os.path.join(OUT, f"{self.name}.log"), "ab")
         self.proc = subprocess.Popen(argv, env=self.env, stdout=self.logf, stderr=self.logf, start_new_session=True)

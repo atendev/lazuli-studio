@@ -15,6 +15,9 @@ export VERIFY_BINARY="$bin" VERIFY_RELEASE_DIR="$rel" VERIFY_REPO="$(git -C "$he
 # the raw binary: usr/bin/lazuli-desktop out of the same AppImage, run through its own AppRun so the bundled libraries load
 ex="$vd/extract"; mkdir -p "$ex"; (cd "$ex" && "$bin" --appimage-extract >/dev/null 2>&1) || true
 [ -x "$ex/squashfs-root/AppRun" ] && export VERIFY_RAW_BINARY="$ex/squashfs-root/AppRun"
+# the packaged binary: usr/bin/lazuli-desktop from the .deb, which runs on the host's own WebKitGTK
+deb=$(ls "$rel"/*.deb 2>/dev/null | head -1)
+if [ -n "$deb" ]; then mkdir -p "$vd/deb" && (cd "$vd/deb" && ar x "$deb" && tar xf data.tar.* 2>/dev/null) && export VERIFY_DEB_BINARY="$vd/deb/usr/bin/lazuli-desktop"; fi
 [ ${#groups[@]} -eq 0 ] && groups=(setup text ime menus window binder edge dnd)
 rc=0
 for g in "${groups[@]}"; do
