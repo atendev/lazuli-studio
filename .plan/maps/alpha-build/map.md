@@ -174,6 +174,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [imeUndo forgets the commit when Mozc sends an empty compositionend](./tickets/145-imeundo-forgets-the-commit-when-mozc-sends-an-empty-compositionend.md) — `imeUndo` keeps the last non-empty commit across an empty `compositionend`, which fcitx5 with Mozc can send during Ctrl+Backspace; rows 7a and 7b pass in `verify-lazuli`.
 - [Binder reorder drop is lost with real pointer input](./tickets/149-binder-reorder-drop-is-lost-with-real-pointer-input.md) — WebKit sends only `dragenter` when a move crosses into another element, so drop targets now cancel `dragenter` as well as `dragover`.
 - [Dropping a file from the file manager navigates the window to it](./tickets/147-dropping-a-file-from-the-file-manager-navigates-the-window-to-it.md) — a dropped file arrives as `text/uri-list`, not `Files`, so the drop guard now handles both. Not yet run on a rebuilt AppImage; Windows unverified.
+- [Empty Trash is missing from the in-app File menu](./tickets/148-empty-trash-is-missing-from-the-in-app-file-menu.md) — release-checklist row 33 was stale: Empty Trash… is in the Edit menu, so the row and `verify-lazuli` use Edit > Empty Trash…. No app change.
+- [Backspace clears the spell underline on the word at the caret](./tickets/144-backspace-clears-the-spell-underline-on-the-word-at-the-caret.md) — WebKitGTK itself unmarks the word at the caret. No app change; row 2 now checks the three underlines after a Space.
+- [X11 window position restores 22 px higher than it was](./tickets/146-x11-window-position-restores-22-px-higher-than-it-was.md) — the app saved the right y and KWin pushed the overhanging window back inside. Row 17 uses a spot that fits. No app change.
 
 ## Not yet specified
 
