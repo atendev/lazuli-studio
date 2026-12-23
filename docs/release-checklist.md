@@ -41,7 +41,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 | 7a | With Mozc on, type `nihongo`, Space, Enter, then hold Ctrl and press Backspace. Then press Enter. Repeat inside `**bold**` and at the end of a heading. Then turn the IME off, type `one two` and press Ctrl+Backspace. | `日本語` turns back into an open composition, shown once and never twice, and Enter commits it once. With the IME off only `two` is deleted. On a webview that carries out the input method's delete (none known today), type `日本語` twice first: one copy stays. | ☐ |
 | 7b | With Mozc on, repeat the first part of 7a (through the final Enter) in the New project name, the Binder rename field, Find and Replace with. | Each field shows `日本語` once, before and after Enter. | ☐ |
 | 8 | Type `nihongo`, then press Escape. | The preedit text disappears, nothing is left behind. | ☐ |
-| 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way; it fills the AppImage dictionary question in ticket 027. | ☐ |
+| 9 | AppImage only: remove `hunspell-en_us` (or run on a machine without it), repeat row 1. | Note the result: underlines or none. Not a failure either way. | ☐ |
 | 10 | On a GNOME or X11 desktop if you have one, repeat rows 4 to 6. | Same as above. Skip and say so if you have none. | ☐ |
 
 ### In-app menu and windows (tickets 036, 048, 049, 062)
@@ -50,7 +50,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 |---|---|---|---|
 | 11 | Help > About Lazuli. | A small About window opens with the right title and takes focus. | ☐ |
 | 12 | Help > Keyboard Shortcuts. | The shortcuts window opens. | ☐ |
-| 13 | Open a Document. In a terminal run `chmod -R a-w "<Project folder>"`, then type a character and wait a few seconds. | The Save failed dialog appears. Choose **Save a copy…**: the native GTK save dialog opens, and the file you pick is written with the Document's text. Afterwards run `chmod -R u+w "<Project folder>"` and use Retry or Close anyway. | ☐ |
+| 13 | Open a Document. In a terminal run `chmod -R a-w "<Project folder>"`, then type a character and wait a few seconds. | The Save failed dialog appears. Choose **Save a copy…**: the native GTK save dialog opens, and the file you pick is written with the Document's text. The dialog also has a Details block and, after the copy, Show in folder, which opens the folder holding it. Afterwards run `chmod -R u+w "<Project folder>"` and use Retry or Close anyway. | ☐ |
 | 14 | View > Focus mode (menu bar in the title bar), then press Esc. Do it again with F11. Run both in light and dark. | The menu row and F11 both enter it. Esc leaves it and puts the cursor back in the text. | ☐ |
 | 15 | In focus mode, look at the screen edge to edge. | The window fills the screen. The title bar and its menus are hidden, Alt and F10 do nothing, and they return on Esc. | ☐ |
 
@@ -66,7 +66,7 @@ Run each row in **light and dark** where it says so. Switch with View > Theme > 
 
 ### Row 21: dropped
 
-The planning decision called for a hidden Linux renderer-fallback switch. No ticket built one, and the user dropped the row on 2026-12-11 because nobody has hit a GPU problem. If ticket 054 finds the scroll stutter is in WebKitGTK's compositing, it may bring a switch back.
+The planning decision called for a hidden Linux renderer-fallback switch. No ticket built one, and the user dropped the row on 2026-12-11 because nobody has hit a GPU problem. Ticket 054 found the stutter in our code, so no switch was built.
 
 ### Obsidian round-trip (done-list item 4)
 
@@ -98,6 +98,17 @@ Every window turns Tauri's drop handler off so the Binder's in-page drag works o
 |---|---|---|---|
 | 27 | On Windows, open a Project and drag a Binder row to another place. | The drop line follows the pointer and the row moves on drop, as it does on Arch. | ☐ |
 | 28 | Drag a file from the file manager onto a Project window, the start window, About and Keyboard Shortcuts. | The page does not change or navigate to the file, and nothing opens. | ☐ |
+
+### Window edge, Binder and Find (tickets 079, 107, 082, 090, 112, 115, 116, 120, 126)
+
+| # | Step | Expected | Pass |
+|---|---|---|---|
+| 29 | Look at a Project window on your own KWin settings (your shadow and blur), in light and dark. Look at all four corners and edges, then open About. | The corners are rounded (12px) with no square corner or grey frame behind them, a fine hairline edge runs round the window, and the shadow and blur you set draw behind it as for other windows. Say what looks wrong and on which setting. On GNOME, repeat if you have it. | ☐ |
+| 30 | Drag a Binder row to another place, then drop it onto a Folder, then onto the Trash. Then quickly drag and drop another row. | A drop line follows the pointer and the dragged row dims in the list (the ghost under the pointer may not dim). Each drop moves the row once, even a quick one. The Trash drop shows an Undo toast, and Undo puts it back. | ☐ |
+| 31 | Select a row and press Alt+Down, then Alt+Up. | The row moves one place each time. | ☐ |
+| 32 | Move a Document to the Trash with the Delete key. In the Trash, select it and press Backspace. Trash another and press Delete on its Trash row. | Delete shows the Undo toast. Backspace puts a top-level row back. Delete on a top-level Trash row asks first, with focus on Cancel, and removes only that item. | ☐ |
+| 33 | Use File > Empty Trash with nothing in the Trash. | A toast says "The Trash is already empty." | ☐ |
+| 34 | Press Ctrl+F in a long Document, type a word that appears on the first line, then press Enter to step on. | The card shows the count, the current match is filled, and the first-line match is not hidden under the card. | ☐ |
 
 ## Recording a result
 

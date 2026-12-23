@@ -22,3 +22,21 @@ Declined minor: claude seat 2 says "Closing a window saves unsaved text first" i
 ## Gates run locally
 
 `cargo fmt --check` and `clippy -D warnings` pass. `bun test scripts` passes (28). `bun run ci` stopped at `cargo nextest` because `cargo-nextest` is not installed here; the change touches only Markdown, so later gates cannot differ. CI runs on the master's merged batch.
+
+## Recut from main (2026-12-22): documentation pass
+
+Scope: docs only. The draft was built from `4972933`, 253 commits behind main. The user approved replacing it from current main.
+
+| Decision | Choice | By |
+|---|---|---|
+| How to find what users see since `4972933` | Decisions lines and merge subjects in the map, not a full diff read | implementer |
+| CHANGELOG date | 2026-12-22, version stays 0.1.0 | implementer (per brief) |
+| What goes in CHANGELOG | One line per user-visible area: window edge and inputs (074, 079), Binder keyboard, drag, Trash and Undo (080 to 083, 112, 116, 117, 120, 126, 127, 141), Find (090), fonts and scrollbars (084, 092), Save failed (087, 111, 114), focus mode (085), dialogs, menus and Start screen (086, 088, 089, 091, 094) | implementer |
+| Test-only and refactor tickets (096 to 106, 128 to 140 bar 137, 138, 140) | Left out; they change nothing a user sees, apart from the Find first-line fix (137, listed) | implementer |
+| Known issues added | Task items and tables later (095); drag image under the pointer not dimmed on WebKitGTK (118, 123); Windows drag never run (124, 125); corners and edge seen only in a virtual KWin with no shadow (079, 107) | implementer |
+| Checklist | New section after row 28, rows 29 to 34: window edge on the user's KWin (ticket 107), Binder drag, Alt+Arrow, Trash keys and Undo, empty Trash toast, Find; row 13 gains Details and Show in folder; stale 054 and 027 notes removed | implementer, council |
+| `docs/releasing.md` | Checked, nothing plainly wrong, unchanged | implementer |
+
+Audit: claude seat round 1 DISAPPROVE 7 (drag wording was wrong), round 2 APPROVE 8; gemini seat round 1 DISAPPROVE 5 (Enter/F2, title bar text, shadow wording, row order), round 2 DISAPPROVE 7 (could not read the CHANGELOG tail), round 3 APPROVE 9. GPT skipped (Copilot credits 17).
+
+Declined minor: checklist section headers do not list every ticket their rows touch; "Project name" in place of "Name" field wording; start window and Start screen capitalisation.
