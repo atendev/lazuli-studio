@@ -3,7 +3,7 @@ import filecmp, json, shutil, subprocess, urllib.request
 from ctx import *
 
 ROWS = ["22", "23", "24", "25", "26"]
-PORT = 9333
+PORT = free_port()
 
 
 class CDP:
