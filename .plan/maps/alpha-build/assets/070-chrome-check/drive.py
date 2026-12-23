@@ -240,6 +240,9 @@ BACKDROP = ("import gi; gi.require_version('Gtk','3.0'); from gi.repository impo
 
 def start_desktop():
     if KWIN:
+        # KWin's fresh output config replaces vd.sh's --scale with 1, so it is applied again here
+        subprocess.run(["kscreen-doctor", f"output.1.scale.{os.environ['VD_SCALE']}"], check=True)
+        sleep(2)
         return
     gset("org.gnome.desktop.interface", "color-scheme", "prefer-dark" if THEME == "dark" else "default")
     gset("org.gnome.desktop.interface", "enable-animations", "false")
@@ -575,7 +578,9 @@ def probe(name, g, base):
     path = shot(name)
     img = load(path)
     k = scale(img)
-    x, y, w, h = (round(v * k) for v in g)
+    # KWin snaps each edge to the device grid, halves up
+    x, y, right, bottom = (int(v * k + 0.5) for v in (g[0], g[1], g[0] + g[2], g[1] + g[3]))
+    w, h = right - x, bottom - y
     W, H = img[0], img[1]
 
     def same(px_, py):
@@ -662,6 +667,7 @@ def look(page, base):
     sleep(1.0)
     move(1500, 900)
     sleep(0.5)
+    row("tiled: the window is at the left edge", geo()[0] == 0, geo())
     judge("tiled", geo(), base)
 
     place(100, 100, 1100, 700)
@@ -709,6 +715,8 @@ def main():
         sleep(3)
         move(5, 5)
         base = load(shot("base"))
+        if KWIN:
+            row("output scale", abs(scale(base) - float(os.environ["VD_SCALE"])) < 0.01, scale(base))
         proc, page = start_app()
         row("initial window", "info", win())
         try:
