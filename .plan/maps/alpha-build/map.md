@@ -171,6 +171,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Merge the focus and save-failed spec pairs](./tickets/129-merge-the-focus-and-save-failed-spec-pairs.md) — each pair is now one spec (`focus.spec.ts`, `saveFailed.spec.ts`) and the two `*Page.spec.ts` files are gone. Each part keeps its own mock.
 - [Binder arrow keys lose focus to the editor on a Document](./tickets/141-binder-arrow-keys-lose-focus-to-the-editor-on-a-document.md) — selecting a Document by key leaves focus on the tree. Enter or a plain click on a Document row outside the Trash moves into the editor (the user chose Enter).
 - [Confirm the rename field flake from CI](./tickets/073-confirm-the-rename-field-flake-from-ci.md) — not gone and the cause is not proven: the retry fired once in 164 runs. Closed as narrowed, with sharper diagnostics in the smoke helper; see 142.
+- [imeUndo forgets the commit when Mozc sends an empty compositionend](./tickets/145-imeundo-forgets-the-commit-when-mozc-sends-an-empty-compositionend.md) — `imeUndo` keeps the last non-empty commit across an empty `compositionend`, which fcitx5 with Mozc can send during Ctrl+Backspace; rows 7a and 7b pass in `verify-lazuli`.
+- [Binder reorder drop is lost with real pointer input](./tickets/149-binder-reorder-drop-is-lost-with-real-pointer-input.md) — WebKit sends only `dragenter` when a move crosses into another element, so drop targets now cancel `dragenter` as well as `dragover`.
+- [Dropping a file from the file manager navigates the window to it](./tickets/147-dropping-a-file-from-the-file-manager-navigates-the-window-to-it.md) — a dropped file arrives as `text/uri-list`, not `Files`, so the drop guard now handles both. Not yet run on a rebuilt AppImage; Windows unverified.
 
 ## Not yet specified
 
