@@ -403,7 +403,13 @@ class WS:
             pass
 
 
-INSPECTOR_PORT = int(os.environ.get("VERIFY_INSPECTOR_PORT", "19222"))
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+INSPECTOR_PORT = int(os.environ.get("VERIFY_INSPECTOR_PORT") or free_port())
 
 
 def inspector_targets():
