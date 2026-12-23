@@ -122,25 +122,16 @@ def run():
               f"Delete toast {m1!r}; Backspace restored the Document; the confirm dialog opened with focus on {dlg['focus'] if dlg else None!r}; only that item was removed",
               f"toast {m1!r}, in trash {in_trash}, restored {back}, confirm {dlg}, removed {gone}, others intact {others}", [pd2])
         # ---- 33: Empty Trash on an empty Trash
-        r.click_el("[...document.querySelectorAll('[role=menubar] button[role=menuitem]')].find(b=>b.textContent.trim()==='File')"); sleep(0.5)
-        items33 = r.pg.eval("[...document.querySelectorAll('[role^=menuitem]')].filter(e=>e.offsetParent).map(e=>e.textContent.trim())")
-        if r.pg.eval("![...document.querySelectorAll('[role=menuitem]')].some(e=>/empty.*trash/i.test(e.textContent))"):
-            fi().key("esc"); sleep(0.3)
-            tx, ty = row_xy(r, "Trash"); fi().click(tx, ty, which="right"); sleep(0.6)
-            via_ctx = r.pg.eval("[...document.querySelectorAll('[role=menuitem]')].some(e=>/empty.*trash/i.test(e.textContent))")
-            toast_ctx = None
-            if via_ctx:
-                r.click_el("[...document.querySelectorAll('[role=menuitem]')].find(e=>/empty.*trash/i.test(e.textContent))"); sleep(1.0)
-                toast_ctx = r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
-            route = ("does offer it; choosing it on the empty Trash showed %r, so the 'already empty' toast did not appear by that route either (or was gone before it was read; not explained)" % toast_ctx
-                     if via_ctx and not toast_ctx else "does offer it and shows %r" % toast_ctx) if via_ctx else "does not offer it either"
-            check("33", False, "File menu opened and searched for an Empty Trash item; then the Trash row's context menu as the other route",
-                  "", f"the in-app File menu has no Empty Trash item (items: {items33}). The Trash row's context menu {route}", [shot("row33_file_menu")])
-        else:
-            r.click_el("[...document.querySelectorAll('[role=menuitem]')].find(e=>/empty.*trash/i.test(e.textContent))"); sleep(0.8)
-            m3 = r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
-            check("33", "already empty" in m3.lower(), "File > Empty Trash on an empty Trash; read the toast",
-                  f"toast says {m3!r}", f"toast was {m3!r}", [shot("row33_empty_trash")])
+        r.click_el("[...document.querySelectorAll('[role=menubar] button[role=menuitem]')].find(b=>b.textContent.trim()==='Edit')"); sleep(0.5)
+        item33 = "[...document.querySelectorAll('[role=menuitem]')].find(e=>/empty.*trash/i.test(e.textContent))"
+        found = r.pg.eval(f"!!{item33}")
+        if found:
+            r.click_el(item33); sleep(0.8)
+        m3 = r.pg.eval("document.body.innerText.match(/[^\\n]*already empty[^\\n]*/i)||['']")[0]
+        check("33", m3.strip() == "The Trash is already empty.", "Edit > Empty Trash… on an empty Trash; read the toast",
+              f"toast says {m3!r}", f"Empty Trash item in the Edit menu: {found}; toast was {m3!r}", [shot("row33_empty_trash")])
+        if not found:
+            fi().key("esc")
     # ---- 34: the Find card
     with Run(project=long_proj, name="find") as r:
         r.open_doc("Chapter 10k")

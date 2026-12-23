@@ -36,7 +36,7 @@ FAILS_WHEN = {'S1': 'a line of `sha256sum --check` is not `OK`, or the build und
     '29b': 'not run here: the virtual output draws no shadow even for a decorated control window',
     '30': 'the reorder, folder drop, Trash drop with Undo toast, or a second drop does not move the row once; no drop line or the dragged row not dimmed',
     '31': 'a row does not move one place each way on Alt+Down then Alt+Up',
-    '32': "no Undo toast, Backspace does not restore, the confirm dialog's focus is not Cancel, or more than the one item is removed", '33': 'no Empty Trash item in the in-app File menu, or the toast text is not `The Trash is already empty.`',
+    '32': "no Undo toast, Backspace does not restore, the confirm dialog's focus is not Cancel, or more than the one item is removed", '33': 'no Empty Trash item in the in-app Edit menu, or the toast text is not `The Trash is already empty.`',
     '34': 'no count in the card, no filled current match, or the first-line match overlaps the card',
     'D1': 'recorded, not judged: blocked only if a mode cannot be shown',
     'D2': 'recorded, not judged: blocked only if a mode cannot be shown',
