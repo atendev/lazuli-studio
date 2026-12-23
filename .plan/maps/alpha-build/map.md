@@ -189,3 +189,4 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [X11 window position restores 22 px higher](./tickets/146-x11-window-position-restores-22-px-higher-than-it-was.md) — found by verify-lazuli, row 17.
 - [Dropping a file navigates the window to it](./tickets/147-dropping-a-file-from-the-file-manager-navigates-the-window-to-it.md) — found by verify-lazuli, row 28.
 - [Empty Trash is missing from the in-app File menu](./tickets/148-empty-trash-is-missing-from-the-in-app-file-menu.md) — found by verify-lazuli, row 33.
+- [Binder reorder drop is lost with real pointer input](./tickets/149-binder-reorder-drop-is-lost-with-real-pointer-input.md) — found by verify-lazuli, row 30.
