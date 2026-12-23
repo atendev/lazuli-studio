@@ -1,0 +1,12 @@
+[
+ {
+  "row": "opened without a dialog",
+  "status": "pass",
+  "detail": "Lazuli"
+ },
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': '0x400003', 'title': 'Lazuli', 'x': 409, 'y': 127, 'w': 1100, 'h': 800, 'buffer': [409, 127, 1100, 800], 'max': 0, 'min': False, 'x11': True, 'wm_frame': '0, 0, 0, 0', 'inner': [733, 533], 'dpr': 1.5, 'dark': False, 'bg': 'rgb(247, 248, 250)'}"
+ }
+]
