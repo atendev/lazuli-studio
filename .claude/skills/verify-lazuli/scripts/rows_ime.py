@@ -204,6 +204,10 @@ def ime_fields(proj):
         r.focus_editor(); fi().key("ctrl+f"); sleep(0.8)
         inputs = r.pg.eval("[...document.querySelectorAll('input')].map(i=>[i.placeholder,i.getAttribute('aria-label'),i.type])")
         results["_find_inputs"] = inputs
+        find = "[...document.querySelectorAll('input')].find(i=>i.getAttribute('aria-label')==='Find'||i.placeholder==='Find')"
+        r.click_el(find); sleep(0.3)
+        results["Find"] = (None, *compose_in_field(r, lambda: r.pg.eval(find + ".value")))
+        shot("row7b_find")
         rep = r.pg.eval("[...document.querySelectorAll('input')].findIndex(i=>/replace|with/i.test((i.placeholder||'')+(i.getAttribute('aria-label')||'')))")
         if rep is None or rep < 0:
             fi().key("ctrl+h"); sleep(0.6)
@@ -222,7 +226,7 @@ def ime_fields(proj):
         results["New project name"] = (None, *compose_in_field(r, lambda: r.pg.eval(name_sel + ".value")))
         shot("row7b_new_project")
     good = {k: all(x == KANJI for x in v[1:]) for k, v in results.items() if not k.startswith("_")}
-    missing = [k for k in ("Binder rename", "Find and Replace with", "New project name") if k not in good]
+    missing = [k for k in ("Binder rename", "Find", "Find and Replace with", "New project name") if k not in good]
     check("7b", all(good.values()) and not missing, "in each field: Mozc `nihongo`, Space, read the field (before Enter), Enter, Ctrl+Backspace, Enter, reading the field after each step (the first part of 7a through the final Enter)",
           f"each field shows `日本語` exactly once at all four reads (before Enter, after Enter, after Ctrl+Backspace, after the final Enter): {results}", f"fields {results}; missing {missing}")
 
