@@ -22,6 +22,7 @@ Lazuli is a Tauri 2 desktop app (Rust shell, WebKitGTK webview, CodeMirror edito
 ## Isolation (hard rules, from the user's CLAUDE.md)
 
 - `vd.sh` starts `kwin_wayland --virtual --no-global-shortcuts` inside `dbus-run-session` with private `HOME` and `XDG_*`, a unique socket `wl-verify-*`, and `XwaylandEisNoPrompt=true`. It never touches the user's compositor, screen, lock or power settings.
+- The virtual session shares the host's loopback, so the WebKit inspector and Obsidian's debug port are picked free for each group. Runs can go in parallel. `VERIFY_INSPECTOR_PORT` pins the inspector port; never give two runs the same one.
 - Input goes in through KWin's `org_kde_kwin_fake_input` on that private socket (`vlib.FakeInput` refuses any other socket). No uinput, ydotool, or xdotool on the real display.
 - Cleanup stops only what the session started: processes whose environment carries this session's unique `VD_SOCK` value. Never `pkill` by name, never a parent PID. `run.sh` removes its temp folder on exit; evidence lives in `--out`.
 - Afterwards: `pgrep -a kwin` must show only the user's `--socket wayland-1` compositor, and `ls /tmp | grep verify-lazuli-vd` must be empty.
