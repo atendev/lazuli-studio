@@ -2,6 +2,7 @@
 type: task
 blocked_by: []
 assets: ["105-share-test-setup-e2e-mocktauri-project-builder-rust-common-fake-restore-spec-support-report.md"]
+claimed_by: wfm-alpha-build-master-1797990566
 ---
 
 ## Question
