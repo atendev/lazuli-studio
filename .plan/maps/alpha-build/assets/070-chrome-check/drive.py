@@ -14,7 +14,7 @@ kwin runs only --look, inside the virtual KWin session that verify-lazuli's vd.s
 --repeat-super   only modifier+drag, before and after a control window and a maximise
 --control-first  open and close a plain GTK window before the app
 """
-import json, os, shutil, subprocess, sys, time, traceback
+import functools, json, os, shutil, subprocess, sys, time, traceback
 
 sys.path[:0] = ["/src/.claude/skills/verify-lazuli/scripts", "/src/.plan/maps/alpha-build/assets/065-chrome-check/harness"]
 os.environ.update(OUT="/out", VERIFY_INSPECTOR_PORT="19222")
@@ -77,13 +77,9 @@ def vdev(call):
        "k:s.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE)}}; const t=imports.gi.GLib.get_monotonic_time(); " + call)
 
 
-POINTER = []
-
-
+@functools.cache
 def pointer():
-    if not POINTER:
-        POINTER.append(vlib.FakeInput())
-    return POINTER[0]
+    return vlib.FakeInput()
 
 
 def move(x, y):
@@ -651,8 +647,8 @@ def look(page, base):
     items = "[role=menubar] [role=menuitem]"
     click(*centre(page, items, 0))
     shot("menu")
-    tap_escape = lambda: page.eval("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
-    tap_escape()
+    # no virtual keyboard on the kwin target, so Escape goes in through the page
+    page.eval("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
     click(*centre(page, "[aria-label=Maximise]"))
     move(5, 5)
     sleep(0.8)
