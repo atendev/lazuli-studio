@@ -4,6 +4,7 @@
   "files": {
     "includes": [
       "**",
+      "!.claude",
       "!.plan",
       "!design-system",
       "!docs",
