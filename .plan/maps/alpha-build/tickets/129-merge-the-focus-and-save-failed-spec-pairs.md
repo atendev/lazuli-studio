@@ -16,3 +16,9 @@ Can `focus.spec` merge with `focusPage.spec`, and `saveFailed.spec` with `savefa
 ## Done when
 
 - [ ] Each pair is one spec and the Playwright specs pass.
+
+Timing: wall 1m, active 1m, user 0s, wait 0s, blocked 0s | setup 51s, audit 30s (1 round) | tools 14 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 89k | cost $0.67 sonnet-5-5
+
+## Resolution
+
+Each pair is one spec: `focus.spec.ts` (3 tests) and `saveFailed.spec.ts` (6 tests). The `*Page.spec.ts` files are gone. 10 Playwright tests pass on Chromium (WebKit is not installed here, so it first runs on CI). Report: [129 report](../assets/129-merge-the-focus-and-save-failed-spec-pairs-report.md).

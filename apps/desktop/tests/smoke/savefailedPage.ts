@@ -1,5 +1,5 @@
 // Page-side helpers for savefailed.spec.ts. They run inside the app's webview through
-// `browser.execute`, so each one is self-contained. tests/e2e/savefailedPage.spec.ts runs these same
+// `browser.execute`, so each one is self-contained. tests/e2e/saveFailed.spec.ts runs these same
 // functions against the mocked UI in Chromium, so the selectors and the stub are proved before the
 // suite runs in CI.
 
