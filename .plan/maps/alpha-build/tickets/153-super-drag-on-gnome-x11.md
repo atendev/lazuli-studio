@@ -2,8 +2,8 @@
 type: task
 blocked_by: []
 assets: ["070-check-window-chrome-on-gnome-and-real-x11-report.md"]
-claimed_by: wfm-alpha-build-master-1798015127
-claimed_at: 2026-12-23T16:17:40Z
+claimed_by: wfm-alpha-build-master-1798042687
+claimed_at: 2026-12-23T16:18:40Z
 ---
 
 ## Question
