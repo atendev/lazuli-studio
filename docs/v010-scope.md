@@ -85,6 +85,7 @@ Keys on a focused Binder row (they never reach the editor and match no accelerat
 
 | Key | On | Does |
 |---|---|---|
+| Enter | Manuscript or Research Document row | Moves focus to the editor. The arrow keys, Home and End only move the selection and keep focus on the Binder. |
 | Delete | Manuscript or Research row | Moves the Item to the Trash |
 | Backspace | Top-level Trash row | Puts it back where it came from. Nothing happens on a row inside a trashed Folder. |
 | Delete | Top-level Trash row | Opens a dialog that names the Item and the Project, with focus on Cancel. Confirming moves only that Item to the system trash. Nothing happens on a row inside a trashed Folder. |

@@ -91,6 +91,13 @@ export async function addDocument(title: string): Promise<void> {
   await renameRow(untitled, title);
 }
 
+declare global {
+  interface Window {
+    __renameEvents?: string[];
+    __renameOff?: () => void;
+  }
+}
+
 /**
  * What the page shows right now, for a failure message. A rename field that never appears has
  * happened once on CI without a recorded cause, so the next one has to name itself.
@@ -103,6 +110,10 @@ async function renamePageState(): Promise<string> {
         activeElement: active
           ? `${active.tagName.toLowerCase()}${active.getAttribute("aria-label") ? `[${active.getAttribute("aria-label")}]` : ""}`
           : null,
+        activeClass: active?.getAttribute("class") ?? null,
+        activeRole: active?.getAttribute("role") ?? null,
+        activeParent: active?.parentElement?.getAttribute("class") ?? null,
+        events: window.__renameEvents ?? [],
         documentHasFocus: document.hasFocus(),
         editorMounted: document.querySelector('[aria-label="Document text"]') !== null,
         renameFields: document.querySelectorAll("input.rename").length,
@@ -125,6 +136,20 @@ async function renamePageState(): Promise<string> {
  */
 export async function renameRow(target: ReturnType<typeof row>, title: string): Promise<void> {
   const field = $('input[aria-label="Name"]');
+  await browser.execute(() => {
+    const seen: string[] = [];
+    window.__renameEvents = seen;
+    const note = (e: Event) =>
+      seen.push(`${e.type}@${(e.target as Element).getAttribute("class")}`);
+    const off = window.__renameOff;
+    if (off) off();
+    for (const type of ["click", "dblclick", "dragstart"])
+      document.addEventListener(type, note, true);
+    window.__renameOff = () => {
+      for (const type of ["click", "dblclick", "dragstart"])
+        document.removeEventListener(type, note, true);
+    };
+  });
   for (let attempt = 1; ; attempt++) {
     await target.doubleClick();
     try {
