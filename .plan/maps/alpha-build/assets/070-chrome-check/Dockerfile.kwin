@@ -1,0 +1,6 @@
+# KWin 6.8 (the version the user runs; Ubuntu 24.04 only has 5.27) on a virtual output with the host's render node.
+FROM archlinux:latest
+RUN pacman -Syu --noconfirm --needed kwin breeze spectacle kdialog webkit2gtk-4.1 gtk3 python python-gobject \
+  aurorae plasma-workspace mesa xorg-xwayland ttf-dejavu inter-font adwaita-icon-theme
+# docker refuses to exec a binary with a file capability
+RUN setcap -r /usr/bin/kwin_wayland && useradd -m -u 1234 lz
