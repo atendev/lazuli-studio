@@ -177,6 +177,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Empty Trash is missing from the in-app File menu](./tickets/148-empty-trash-is-missing-from-the-in-app-file-menu.md) — release-checklist row 33 was stale: Empty Trash… is in the Edit menu, so the row and `verify-lazuli` use Edit > Empty Trash…. No app change.
 - [Backspace clears the spell underline on the word at the caret](./tickets/144-backspace-clears-the-spell-underline-on-the-word-at-the-caret.md) — WebKitGTK itself unmarks the word at the caret. No app change; row 2 now checks the three underlines after a Space.
 - [X11 window position restores 22 px higher than it was](./tickets/146-x11-window-position-restores-22-px-higher-than-it-was.md) — the app saved the right y and KWin pushed the overhanging window back inside. Row 17 uses a spot that fits. No app change.
+- [Outside-edit test sees an empty document first](./tickets/143-outside-edit-test-sees-an-empty-document-first.md) — an empty read of the open Document is held for 1 s, and unsaved typing over an emptied file is now a Conflict (before, the save could lose the typed text). The test renames into place.
+- [verify-lazuli runs collide on the fixed inspector port](./tickets/150-verify-lazuli-runs-collide-on-the-fixed-inspector-port.md) — each session picks free inspector and Obsidian debug ports.
+- [Check window chrome on GNOME and real X11](./tickets/070-check-window-chrome-on-gnome-and-real-x11.md) — GNOME Wayland and X11, xfwm4 and openbox checked in Docker with no manual row; four failures, tickets 152 to 155.
 
 ## Not yet specified
 
