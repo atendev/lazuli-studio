@@ -186,6 +186,19 @@ fn page_window<'a>(
     WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into())).disable_drag_drop_handler()
 }
 
+/// Builds a page window hidden, then shows it. On Linux tao drops the decorations only after a
+/// visible window has mapped, so on GNOME Wayland GTK sized it with room for its own title bar.
+fn open_window(
+    builder: WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
+) -> tauri::Result<tauri::WebviewWindow> {
+    if !cfg!(target_os = "linux") {
+        return builder.build();
+    }
+    let window = builder.visible(false).build()?;
+    window.show()?;
+    Ok(window)
+}
+
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
         let chrome = chrome(Kind::Main, OWN_CHROME);
@@ -198,7 +211,7 @@ impl WindowHost for TauriHost {
         if let Some((min_w, min_h)) = chrome.min_size {
             builder = builder.min_inner_size(f64::from(min_w), f64::from(min_h));
         }
-        match builder.build() {
+        match open_window(builder) {
             Ok(window) => {
                 crate::webview_input::apply(&window);
                 watch_page(&self.app, &window);
@@ -295,16 +308,15 @@ impl WindowHost for TauriHost {
             return;
         }
         let chrome = chrome(Kind::About, OWN_CHROME);
-        let built = page_window(&self.app, ABOUT, "about")
+        let builder = page_window(&self.app, ABOUT, "about")
             .title("About Lazuli")
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
             .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
             .resizable(false)
             .minimizable(false)
-            .maximizable(false)
-            .build();
-        if let Err(err) = built {
+            .maximizable(false);
+        if let Err(err) = open_window(builder) {
             eprintln!("could not open the About window: {err}");
         }
     }
@@ -317,16 +329,15 @@ impl WindowHost for TauriHost {
         }
         let chrome = chrome(Kind::Shortcuts, OWN_CHROME);
         let (min_w, min_h) = chrome.min_size.unwrap_or(chrome.size);
-        let built = page_window(&self.app, SHORTCUTS, "shortcuts")
+        let builder = page_window(&self.app, SHORTCUTS, "shortcuts")
             .title("Keyboard Shortcuts")
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
             .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
             .min_inner_size(f64::from(min_w), f64::from(min_h))
             .maximizable(false)
-            .minimizable(false)
-            .build();
-        if let Err(err) = built {
+            .minimizable(false);
+        if let Err(err) = open_window(builder) {
             eprintln!("could not open the Keyboard Shortcuts window: {err}");
         }
     }
