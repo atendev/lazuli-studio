@@ -179,6 +179,29 @@ fn conflict(disk_text: String, disk_hash: String) -> SaveOutcome {
     }
 }
 
+/// Whether `disk` could be a partial write of a file that held `base`. A file that is empty or has
+/// lost the base's end may be. It keeps the end if it only added to the base, if its last line with
+/// text is the base's, or if only that line was rewritten: the one before it is the same, and the new
+/// last line is not the old one cut short.
+fn may_be_half_written(base: &str, disk: &str) -> bool {
+    fn from_end(text: &str) -> impl Iterator<Item = &str> {
+        text.lines().rev().filter(|line| !line.trim().is_empty())
+    }
+    if disk.is_empty() {
+        return true;
+    }
+    if disk.starts_with(base.trim_end()) {
+        return false;
+    }
+    let (mut base, mut disk) = (from_end(base), from_end(disk));
+    match (base.next(), disk.next()) {
+        (Some(old), Some(new)) => {
+            old != new && (old.starts_with(new) || base.next() != disk.next())
+        }
+        _ => true,
+    }
+}
+
 /// Reads a Document file. A file over 16 MB is refused before it is read.
 fn read_file(path: &Path) -> Result<Vec<u8>, CoreError> {
     if fs::metadata(path)?.len() > MAX_BYTES {
@@ -257,8 +280,8 @@ impl Project {
     /// 4. Otherwise the file changed outside Lazuli. A three-way merge of the base text, the editor text
     ///    and the disk text that is clean is written (`Merged`). Overlapping changes, or a `base_hash` that
     ///    is not the open base, are a `Conflict`, and nothing is written. So is any change in the editor over
-    ///    a file that is now empty: a program saving in place empties it before writing it, and a merge
-    ///    then would write the typed lines alone.
+    ///    a file that may be half written ([`may_be_half_written`]): another program saving in place may be part
+    ///    way through, and a merge would write its partial text.
     ///
     /// A failed write leaves the base and the file as they were.
     pub fn document_save(
@@ -290,7 +313,7 @@ impl Project {
                 Some(open) if open.hash == base_hash => open.text.as_str(),
                 _ => return Ok(conflict(disk_text, disk_hash)),
             };
-            if disk_text.is_empty() && text != base_text {
+            if text != base_text && may_be_half_written(base_text, &disk_text) {
                 return Ok(conflict(disk_text, disk_hash));
             }
             let Merge::Clean(merged) = merge3(base_text, text, &disk_text) else {
