@@ -182,6 +182,9 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Check window chrome on GNOME and real X11](./tickets/070-check-window-chrome-on-gnome-and-real-x11.md) — GNOME Wayland and X11, xfwm4 and openbox checked in Docker with no manual row; four failures, tickets 152 to 155.
 - [Rerun verify-lazuli on a new build](./tickets/156-rerun-verify-lazuli-on-a-new-build.md) — 45 rows pass, none fail, on a local AppImage built from `main` at 16e87d1. Row 29 (shadow and blur) is for a person and row 27 is Windows only. The draft was not recut.
 - [Check the rounded window on real KWin and GNOME](./tickets/107-check-the-rounded-window-on-real-kwin-and-gnome.md) — the window looks right on KWin 6.8 with a copy of the user's settings and on GNOME 46; the physical screen and About under Xwayland are not covered.
+- [A save can merge over a half written file](./tickets/151-a-save-can-merge-over-a-half-written-file.md) — it could, and should not: a dirty save is now a Conflict when the file on disk is empty or has lost the base's end. A half written append still passes, and the watcher is unchanged.
+- [Window grows by the title bar height on GNOME Wayland](./tickets/152-window-grows-by-the-title-bar-height-on-gnome-wayland.md) — tao drops decorations after the window maps, so GNOME Wayland sized it 37 px too tall. Linux page windows are now built hidden, then shown.
+- [Super drag on GNOME X11](./tickets/153-super-drag-on-gnome-x11.md) — same cause: Mutter framed the decorated window and Super+drag failed. Building it hidden fixes it (10 of 10 launches).
 
 ## Not yet specified
 
