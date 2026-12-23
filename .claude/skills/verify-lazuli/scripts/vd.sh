@@ -33,13 +33,15 @@ launcher=""
 # then every helper (private dbus-daemon, portals, at-spi, fcitx5, the app) whose environment carries this
 # session's unique VD_SOCK value. Never anything else, never by program name. Then the temp folder if we made it.
 cleanup() {
-  trap - EXIT INT TERM HUP
+  trap - EXIT
+  trap '' INT TERM HUP
   local pid sig
   for sig in TERM KILL; do
     for pid in $(pgrep -u "$(id -u)" -f -- "--socket $SOCK"); do kill -"$sig" "$pid" 2>/dev/null; done
     [ -n "$launcher" ] && kill -"$sig" -- "-$launcher" 2>/dev/null
     for pid in $(grep -l -z -x "VD_SOCK=$SOCK" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do
-      [ "$pid" = "$$" ] || kill -"$sig" "$pid" 2>/dev/null
+      # recheck the marker right before the kill: the scan's own grep and cut carry it too and may already be gone
+      [ "$pid" = "$$" ] || ! grep -q -z -x "VD_SOCK=$SOCK" "/proc/$pid/environ" 2>/dev/null || kill -"$sig" "$pid" 2>/dev/null
     done
     [ "$sig" = TERM ] && sleep 1
   done

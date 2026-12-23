@@ -71,10 +71,8 @@ def run():
     json.dump(out, open(os.path.join(OUT, "dialect-results.json"), "w"), ensure_ascii=False, indent=1)
     cols = lambda m: sorted({c for _, c in m})
     seen = all(out[f"{f}_{m}_visible"] for f in ("form1", "form2") for m in ("live", "preview"))
-    if not seen:
-        for row in ("D1", "D2"):
-            R.add(row, "blocked", "both modes must be visible to be compared", f"visible flags {[(k, v) for k, v in out.items() if k.endswith('_visible')]}")
-    R.add("D1", "pass" if seen else "blocked", "Obsidian 1.x on a copy of 012-vault: 1 Emoji highlights in Live Preview and Reading view, background colour of every highlight read from the page (result recorded, the checklist has no expected value)",
+    flags = [(k, v) for k, v in out.items() if k.endswith("_visible")]
+    R.add("D1", "pass" if seen else "blocked", ("Obsidian 1.x on a copy of 012-vault: 1 Emoji highlights in Live Preview and Reading view, background colour of every highlight read from the page (result recorded, the checklist has no expected value)") if seen else "both modes must be visible to be compared",
           f"Obsidian {out.get('version')}: Live Preview highlight colours {cols(out['form1_live_marks'])}; Reading view {cols(out['form1_preview_marks'])}; emoji text kept: {'🔴' in out['form1_preview_text']}", [os.path.join(OUT, "dialect-results.json")])
     R.add("D2", "pass" if seen else "blocked", "2 Comment in both modes; text read with the cursor on and off the line (result recorded)",
           f"Reading view hides the note: {'date it before' not in out['form2_preview_text']}; Live Preview note shown with the cursor on the line: {'date it before' in out['form2_live_cursor_on_line']}, off it: {'date it before' in out['form2_live_cursor_elsewhere']}; text after the comment shown: {'must show normally' in out['form2_preview_text']}; anchor colours {cols(out['form2_preview_marks'])}",
