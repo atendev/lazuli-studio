@@ -10,6 +10,7 @@ while [ $# -gt 0 ]; do
 done
 out=${out:-/tmp/verify-lazuli-$(date +%Y%m%d-%H%M%S)}; mkdir -p "$out"; out=$(realpath "$out")
 vd=$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX)
+trap 'rm -rf "$vd"' EXIT
 : > "$out/results.jsonl"
 export VERIFY_BINARY="$bin" VERIFY_RELEASE_DIR="$rel" VERIFY_REPO="$(git -C "$here" rev-parse --show-toplevel)" OUT="$out" VD="$vd"
 # the raw binary: usr/bin/lazuli-desktop out of the same AppImage, run through its own AppRun so the bundled libraries load
@@ -18,12 +19,17 @@ ex="$vd/extract"; mkdir -p "$ex"; (cd "$ex" && "$bin" --appimage-extract >/dev/n
 # the packaged binary: usr/bin/lazuli-desktop from the .deb, which runs on the host's own WebKitGTK
 deb=$(ls "$rel"/*.deb 2>/dev/null | head -1)
 if [ -n "$deb" ]; then mkdir -p "$vd/deb" && (cd "$vd/deb" && ar x "$deb" && tar xf data.tar.* 2>/dev/null) && export VERIFY_DEB_BINARY="$vd/deb/usr/bin/lazuli-desktop"; fi
-[ ${#groups[@]} -eq 0 ] && groups=(setup text ime menus window binder edge dnd)
+[ ${#groups[@]} -eq 0 ] && groups=(setup text ime menus window binder edge dnd obsidian dialect)
 rc=0
 for g in "${groups[@]}"; do
   # one fresh compositor per group: fcitx5 must only run for the ime group, a crash stays inside its group
   im=""; [ "$g" = ime ] && im=/usr/bin/fcitx5
-  VD_TAG=$g VD_IM=$im "$here/vd.sh" "$here/session.py" "$g" || rc=1
+  kw=""; kg=""
+  if [ "$g" = edge ]; then
+    # a read-only copy of the user's own look: effect plugins (not their tiling scripts), decoration theme, colours
+    kw="$vd/kwinrc.user"; python3 "$here/usersettings.py" > "$kw" || kw=""; [ -f "$HOME/.config/kdeglobals" ] && kg="$HOME/.config/kdeglobals"
+  fi
+  VD_TAG=$g VD_IM=$im VD_KWINRC=$kw VD_KDEGLOBALS=$kg "$here/vd.sh" "$here/session.py" "$g" || rc=1
 done
 python3 "$here/report.py" "$out" > "$out/report.md"
 echo "report: $out/report.md (vd exit $rc)"
