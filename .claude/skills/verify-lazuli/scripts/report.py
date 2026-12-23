@@ -26,5 +26,8 @@ print("Totals: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) + "\
 print("| Row | Status | How it was proved | Result | Fails when | Evidence |\n|---|---|---|---|---|---|")
 for k in sorted(rows, key=key):
     r = rows[k]
-    ev = ", ".join(f"[{os.path.basename(e)}]({os.path.relpath(e, out)})" if os.path.isabs(e) else e for e in r["evidence"])
+    def link(e):
+        name = os.path.basename(e)
+        return f"[{name}]({'shots/' + name if e.endswith('.png') else name})"
+    ev = ", ".join(link(e) for e in r["evidence"])
     print(f"| {k} | {r['status'].upper()} | {r['how'].replace('|', '/')} | {r['detail'].replace('|', '/').replace(chr(10), ' ')} | {FAILS_WHEN.get(k, '')} | {ev} |")
