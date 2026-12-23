@@ -9,4 +9,4 @@ Opening a long chapter; scrolling; typing latency; Binder drag and drop, Alt+Up/
 ## Gotchas
 - Clicking a Document row hands focus to the editor (ticket 141), so keyboard rows focus the tree element first.
 - Do not take a screenshot while a drag is held; it can cancel the drag.
-- A reorder drop is sometimes lost (ticket 140).
+- WebKit drops only when the last `dragenter` or `dragover` was cancelled, and a move that crosses into another element sends only `dragenter` (ticket 149).
