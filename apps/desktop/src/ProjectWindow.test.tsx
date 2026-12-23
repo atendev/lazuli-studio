@@ -432,6 +432,48 @@ test("arrowing through Documents keeps the focus on the Binder, and a click stil
   await expect.element(editor()).toHaveTextContent("text of b");
   await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
 
-  await row("Gamma").click();
+  await userEvent.keyboard("{Enter}");
   await expect.element(editor()).toHaveFocus();
+
+  await focusTree();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(editor()).toHaveTextContent("text of c");
+  await focusTree();
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(editor()).toHaveTextContent("text of b");
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+  await row("Beta").click();
+  await expect.element(editor()).toHaveFocus();
+});
+
+test("Enter on a trashed Document keeps the focus on the Binder", async () => {
+  const trashed = { ...tree([]), trash: [doc("t", "Old")] };
+  await render(<ProjectWindow view={project(trashed)} binderHidden={false} />);
+  await row("Old").click();
+  await expect.element(editor()).toHaveTextContent("text of t");
+  await focusTree();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+});
+
+test("a right-click on the open Document leaves the focus on its menu, and a double-click starts a rename", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "Alpha"), doc("b", "Beta")]))}
+      binderHidden={false}
+    />,
+  );
+  await row("Alpha").click();
+  await expect.element(editor()).toHaveFocus();
+  await focusTree();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(editor()).toHaveTextContent("text of b");
+
+  await row("Beta").click({ button: "right" });
+  await expect.element(page.getByRole("menu")).toBeVisible();
+  await vi.waitFor(() => expect(editor().element()).not.toBe(document.activeElement));
+
+  await userEvent.keyboard("{Escape}");
+  await row("Beta").dblClick();
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveFocus();
 });

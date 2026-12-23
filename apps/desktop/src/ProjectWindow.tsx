@@ -158,16 +158,18 @@ export function ProjectWindow({
 
   /** Saves the open Document first. The selection moves only when that save worked. */
   const requestSelect = useCallback(
-    async (id: string | null, via?: "key") => {
+    async (id: string | null, via?: "key" | "click") => {
       const ticket = ++selection.current;
       keyOpen.current = via === "key";
       try {
         await controller.saveNow();
       } catch (error) {
         if (ticket === selection.current) hold.current.onFailure?.(error);
-        return;
+        return false;
       }
-      if (ticket === selection.current) setSelectedId(id);
+      if (ticket !== selection.current) return false;
+      setSelectedId(id);
+      return true;
     },
     [controller],
   );
@@ -392,7 +394,22 @@ export function ProjectWindow({
               <Binder
                 tree={tree}
                 selectedId={selectedId}
-                onSelect={(id, via) => void requestSelect(id, via)}
+                onSelect={(id, via) => {
+                  const again = via === "click" && id !== null && id === selectedId;
+                  void requestSelect(id, via).then((moved) => {
+                    // The effect below only runs when the selection changes, so a click on the row that is
+                    // already open (one a Binder key reached) focuses the editor here.
+                    if (
+                      moved &&
+                      again &&
+                      !renamingInBinder() &&
+                      selectedKind === "document" &&
+                      sectionOf(treeNow.current, id) !== "trash"
+                    )
+                      controller.focus();
+                  });
+                }}
+                onWrite={() => controller.focus()}
                 expanded={expanded}
                 onExpanded={(next) => {
                   setExpanded(next);
