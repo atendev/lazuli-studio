@@ -412,3 +412,26 @@ test("a click on a trashed Document keeps the focus on the Binder, so its keys r
   await vi.waitFor(() => expect(fake.commands.itemPutBack).toHaveBeenCalledWith("t"));
   expect(fake.commands.documentSave).not.toHaveBeenCalled();
 });
+
+test("arrowing through Documents keeps the focus on the Binder, and a click still moves it to the editor", async () => {
+  await render(
+    <ProjectWindow
+      view={project(tree([doc("a", "Alpha"), doc("b", "Beta"), doc("c", "Gamma")]))}
+      binderHidden={false}
+    />,
+  );
+  await row("Alpha").click();
+  await expect.element(editor()).toHaveFocus();
+  await focusTree();
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(editor()).toHaveTextContent("text of b");
+  await userEvent.keyboard("{ArrowDown}");
+  await expect.element(editor()).toHaveTextContent("text of c");
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(editor()).toHaveTextContent("text of b");
+  await expect.element(page.getByRole("tree", { name: "Binder" })).toHaveFocus();
+
+  await row("Gamma").click();
+  await expect.element(editor()).toHaveFocus();
+});
