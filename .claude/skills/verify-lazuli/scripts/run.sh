@@ -2,6 +2,7 @@
 # usage: run.sh <Lazuli.AppImage> [--out DIR] [--release-dir DIR] [group ...]
 # Groups: setup text ime menus window binder edge dnd (default: all). Writes DIR/report.md, results.jsonl, shots/.
 set -u
+export PYTHONDONTWRITEBYTECODE=1
 here=$(cd "$(dirname "$0")" && pwd)
 bin=$(realpath "$1"); shift
 out=""; rel=""; groups=()
@@ -10,7 +11,12 @@ while [ $# -gt 0 ]; do
 done
 out=${out:-/tmp/verify-lazuli-$(date +%Y%m%d-%H%M%S)}; mkdir -p "$out"; out=$(realpath "$out")
 vd=$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX)
-trap 'rm -rf "$vd"' EXIT
+child=""
+on_exit() { [ -n "$child" ] && kill -TERM "$child" 2>/dev/null && wait "$child" 2>/dev/null; rm -rf "$vd"; }
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 : > "$out/results.jsonl"
 export VERIFY_BINARY="$bin" VERIFY_RELEASE_DIR="$rel" VERIFY_REPO="$(git -C "$here" rev-parse --show-toplevel)" OUT="$out" VD="$vd"
 # the raw binary: usr/bin/lazuli-desktop out of the same AppImage, run through its own AppRun so the bundled libraries load
@@ -29,7 +35,8 @@ for g in "${groups[@]}"; do
     # a read-only copy of the user's own look: effect plugins (not their tiling scripts), decoration theme, colours
     kw="$vd/kwinrc.user"; python3 "$here/usersettings.py" > "$kw" || kw=""; [ -f "$HOME/.config/kdeglobals" ] && kg="$HOME/.config/kdeglobals"
   fi
-  VD_TAG=$g VD_IM=$im VD_KWINRC=$kw VD_KDEGLOBALS=$kg "$here/vd.sh" "$here/session.py" "$g" || rc=1
+  VD_TAG=$g VD_IM=$im VD_KWINRC=$kw VD_KDEGLOBALS=$kg "$here/vd.sh" "$here/session.py" "$g" &
+  child=$!; wait "$child" || rc=1; child=""
 done
 python3 "$here/report.py" "$out" > "$out/report.md"
 echo "report: $out/report.md (vd exit $rc)"

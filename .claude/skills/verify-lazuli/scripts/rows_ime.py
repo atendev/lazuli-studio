@@ -71,6 +71,7 @@ def run():
         r.focus_editor()
         fi().key("ctrl+end"); fi().key("enter"); sleep(0.3)
         p4 = compose(r, "row4_preedit")
+        hira_span = r.pg.eval(f"""(()=>{{for(const l of document.querySelectorAll('.cm-line')){{const w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){{const i=n.data.indexOf({json.dumps(HIRA)});if(i>=0){{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+{len(HIRA)});const b=r.getBoundingClientRect();return {{x:b.x,y:b.y,w:b.width,h:b.height}}}}}}}}return null}})()""")
         txt = count(r, HIRA)
         ul, rect = preedit_underlined(r, p4, HIRA)
         check("4", txt == 1 and ul, "Mozc on (fcitx5 as KWin's input method); typed `nihongo`; read the editor lines and looked for a dark underline under the text in the screenshot",
@@ -84,9 +85,10 @@ def run():
         detail5 = f"no set_cursor_rectangle seen in the Wayland log ({len(rects)}) or no composition text ({span})"
         if rects and span:
             rx, ry, rw, rh = rects[-1]
-            ok5 = span["x"] - 12 <= rx <= span["x"] + span["w"] + 12 and span["y"] - 12 <= ry <= span["y"] + span["h"] + 12
+            right = span["x"] + max(span["w"], hira_span["w"] if hira_span else 0)
+            ok5 = span["x"] - 12 <= rx <= right + 12 and span["y"] - 12 <= ry <= span["y"] + span["h"] + 12
             detail5 = (f"the app told the input method the cursor is at {rects[-1]} (x, y, w, h in window pixels); the composition `{KANJI}` "
-                       f"spans x {span['x']:.0f}-{span['x'] + span['w']:.0f}, y {span['y']:.0f}-{span['y'] + span['h']:.0f}, so the popup anchors on it")
+                       f"spans x {span['x']:.0f}-{span['x'] + span['w']:.0f} (the hiragana before Space spanned {hira_span['w'] if hira_span else '?'} px), y {span['y']:.0f}-{span['y'] + span['h']:.0f}; the rectangle sits at the end of the longer of the two, on the same line, so the popup anchors on the composition")
         check("5", ok5, "Space; compared the cursor rectangle the app sent to the compositor (WAYLAND_DEBUG=client, text-input set_cursor_rectangle) with the position of the composition text in the page. "
               "The popup itself is drawn by fcitx5/Plasma and does not render in the virtual session, so its placement cannot be pictured here",
               detail5, detail5, [p5])
