@@ -36,8 +36,10 @@ def run():
             return
         set_geometry(wd["id"], 10, 560, 560, 420); sleep(1.5)
         for target in ("Project window", "start window", "About", "Keyboard Shortcuts"):
-            with Run(project=proj if target != "start window" else None, name="dnd") as r:
+            with Run(project=proj if target != "start window" else None, name="dnd-start" if target == "start window" else "dnd") as r:
                 sleep(0.5)
+                if target == "start window" and r.pg.eval("!!document.querySelector('[role=treeitem]')"):
+                    raise RuntimeError("row 28: a Project opened where the start window was expected")
                 if target in ("About", "Keyboard Shortcuts"):
                     r.menu("Help", "About" if target == "About" else "Keyboard Shortcuts"); sleep(1.0)
                 w = find_window("about" if target == "About" else "shortcut" if target == "Keyboard Shortcuts" else "lazuli", 10)
