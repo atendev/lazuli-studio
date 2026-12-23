@@ -139,12 +139,15 @@ export async function renameRow(target: ReturnType<typeof row>, title: string): 
   await browser.execute(() => {
     const seen: string[] = [];
     window.__renameEvents = seen;
-    const note = (e: Event) => seen.push(`${e.type}@${(e.target as Element).getAttribute("class")}`);
+    const note = (e: Event) =>
+      seen.push(`${e.type}@${(e.target as Element).getAttribute("class")}`);
     const off = window.__renameOff;
     if (off) off();
-    for (const type of ["click", "dblclick", "dragstart"]) document.addEventListener(type, note, true);
+    for (const type of ["click", "dblclick", "dragstart"])
+      document.addEventListener(type, note, true);
     window.__renameOff = () => {
-      for (const type of ["click", "dblclick", "dragstart"]) document.removeEventListener(type, note, true);
+      for (const type of ["click", "dblclick", "dragstart"])
+        document.removeEventListener(type, note, true);
     };
   });
   for (let attempt = 1; ; attempt++) {
