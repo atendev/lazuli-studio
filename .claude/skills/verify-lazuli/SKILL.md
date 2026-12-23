@@ -17,6 +17,7 @@ Lazuli is a Tauri 2 desktop app (Rust shell, WebKitGTK webview, CodeMirror edito
 - `--release-dir` is optional. With it, setup row S1 checks the checksums and the `.deb` binary is run for row 18's raw-binary half. Download it with `gh release download v0.1.0 -D <dir>`.
 - Ready means: the app window is in KWin's window list, the WebKit inspector lists its page, and the group's first screenshot shows the UI. Each group starts from an empty data dir and a scratch Project made by the group.
 - Output: `<out>/report.md` (table), `results.jsonl`, `shots/*.png`, per-group `task-*.log`, `kwin-*.log`, app logs.
+- The session's temp folder goes under `$TMPDIR` (default `/tmp`). A full `/tmp` quota leaves the session's files empty and the group hangs; set `TMPDIR=/dev/shm/<dir>` then.
 - Needs on the host: `kwin_wayland`, `dbus-run-session`, `spectacle`, `ffmpeg`, `python3` (standard library only), `bun` (chapter script), `fcitx5` + `fcitx5-mozc` (ime), `bwrap` (row 9), `dolphin` (row 28), `konsole` (row 29 control), `obsidian` (rows 22 to 26, dialect), `busctl`.
 
 ## Isolation (hard rules, from the user's CLAUDE.md)
