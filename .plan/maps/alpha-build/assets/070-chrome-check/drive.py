@@ -746,7 +746,7 @@ def main():
             proc.wait(10)
             vlib.wait_for(lambda: not vlib.inspector_targets(), 20)
             proc, page = start_app()
-            row(f"size on launch {n}", "info", geo())
+            row(f"size on launch {n}", near(geo()[2:], (1000, 600), 0), geo())
         return
     if "--start" in FLAGS:
         return
