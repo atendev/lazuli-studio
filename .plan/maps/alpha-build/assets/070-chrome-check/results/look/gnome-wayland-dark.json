@@ -1,0 +1,67 @@
+[
+ {
+  "row": "initial window",
+  "status": "info",
+  "detail": "{'id': 2049348099, 'title': 'Novel', 'x': 50, 'y': 82, 'w': 1100, 'h': 837, 'buffer': [50, 82, 1100, 837], 'max': 0, 'min': False, 'x11': False, 'decorated': False}"
+ },
+ {
+  "row": "window: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "window: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "window: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((13, 14, 15), (18, 20, 24)), 'right': ((16, 17, 19), (27, 30, 35)), 'top': ((14, 15, 16), (22, 24, 28)), 'bottom': ((13, 14, 15), (18, 20, 24))}"
+ },
+ {
+  "row": "maximised: corners square",
+  "status": "pass",
+  "detail": "{'top-left': 0, 'top-right': 0, 'bottom-left': 0, 'bottom-right': 0}"
+ },
+ {
+  "row": "maximised: no hairline",
+  "status": "pass",
+  "detail": "{'left': ((18, 20, 24), (18, 20, 24)), 'right': ((27, 30, 35), (27, 30, 35)), 'top': ((22, 24, 28), (22, 24, 28)), 'bottom': ((18, 20, 24), (18, 20, 24))}"
+ },
+ {
+  "row": "tiled: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "tiled: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "tiled: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((13, 14, 15), (18, 20, 24)), 'right': ((16, 17, 19), (27, 30, 35)), 'top': ((14, 15, 16), (22, 24, 28)), 'bottom': ((13, 14, 15), (18, 20, 24))}"
+ },
+ {
+  "row": "about: corners rounded and clear",
+  "status": "pass",
+  "detail": "scale 1 clear {'top-left': 3, 'top-right': 3, 'bottom-left': 3, 'bottom-right': 3}"
+ },
+ {
+  "row": "about: nothing drawn outside",
+  "status": "pass",
+  "detail": "0 changed points []"
+ },
+ {
+  "row": "about: hairline on all four edges",
+  "status": "pass",
+  "detail": "{'left': ((19, 20, 22), (35, 38, 44)), 'right': ((19, 20, 22), (35, 38, 44)), 'top': ((19, 20, 22), (35, 38, 44)), 'bottom': ((19, 20, 22), (35, 38, 44))}"
+ },
+ {
+  "row": "control: the probe sees a decorated window's shadow",
+  "status": "info",
+  "detail": "51 changed points [(48, 191), (651, 191), (200, 80), (200, 520), (48, 300), (651, 300)]"
+ }
+]

@@ -1,6 +1,11 @@
 """Drive the built app under one desktop and record each chrome check. Runs inside the lz070 container.
 
-usage: drive.py <gnome-wayland|gnome-x11|openbox|xfwm4> <light|dark> [flags]
+usage: drive.py <gnome-wayland|gnome-x11|openbox|xfwm4|kwin> <light|dark> [flags]
+
+kwin runs only --look, inside the virtual KWin session that verify-lazuli's vd.sh starts.
+
+--look           how the rounded window looks over a striped backdrop: corners, hairline, shadow or blur outside,
+                 maximised, tiled, About, and pictures of the open menu and of a drag
 
 --start          open the start window and stop after measuring it
 --scale15        1.5 scale (Mutter monitor scale, or Xft.dpi 144 on the X11 targets)
@@ -20,7 +25,8 @@ from gi.repository import Gio, GLib
 TARGET, THEME = sys.argv[1], sys.argv[2]
 FLAGS = set(sys.argv[3:])
 GNOME = TARGET.startswith("gnome")
-X11 = TARGET != "gnome-wayland"
+KWIN = TARGET == "kwin"
+X11 = TARGET not in ("gnome-wayland", "kwin")
 OUT = "/out"
 ROWS = []
 
@@ -71,15 +77,28 @@ def vdev(call):
        "k:s.create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE)}}; const t=imports.gi.GLib.get_monotonic_time(); " + call)
 
 
+POINTER = []
+
+
+def pointer():
+    if not POINTER:
+        POINTER.append(vlib.FakeInput())
+    return POINTER[0]
+
+
 def move(x, y):
-    if X11:
+    if KWIN:
+        pointer().move(x, y)
+    elif X11:
         sh("xdotool", "mousemove", str(int(x)), str(int(y)))
     else:
         vdev(f"global._lz.p.notify_absolute_motion(t,{int(x)},{int(y)})")
 
 
 def button(b, down):
-    if X11:
+    if KWIN:
+        pointer().button({1: "left", 2: "middle", 3: "right"}[b], 1 if down else 0)
+    elif X11:
         sh("xdotool", "mousedown" if down else "mouseup", str(b))
     else:
         # evdev order: 1 primary, 2 middle, 3 secondary
@@ -135,7 +154,19 @@ def drag(x0, y0, x1, y1, b=1, mod=None):
 
 
 # ---------------------------------------------------------------- windows
+KWIN_WINDOWS = ("for (const w of workspace.windowList()) if (w.normalWindow) PRINT(JSON.stringify({id: String(w.internalId),"
+                "title: w.caption, x: Math.round(w.frameGeometry.x), y: Math.round(w.frameGeometry.y),"
+                "w: Math.round(w.frameGeometry.width), h: Math.round(w.frameGeometry.height), max: w.maximizeMode,"
+                "min: w.minimized, noborder: w.noBorder}));")
+
+
+def kwin_window(win_id, code):
+    vlib.kwin_script(f'for (const w of workspace.windowList()) if (String(w.internalId) === "{win_id}") {{ {code} }}')
+
+
 def windows():
+    if KWIN:
+        return [json.loads(line) for line in vlib.kwin_script(KWIN_WINDOWS)]
     if GNOME:
         return js("global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_window_type()===0).map(w=>{"
                   "const r=w.get_frame_rect(),b=w.get_buffer_rect();return {id:w.get_id(),title:w.get_title(),x:r.x,y:r.y,"
@@ -176,7 +207,10 @@ def geo(w=None):
 
 def place(x=300, y=150, w=1100, h=700):
     cur = win()
-    if GNOME:
+    if KWIN:
+        kwin_window(cur["id"], f"w.setMaximize(false, false); w.tile = null; "
+                    f"w.frameGeometry = {{x: {x}, y: {y}, width: {w}, height: {h}}}; workspace.activeWindow = w;")
+    elif GNOME:
         js(f"const m=global.get_window_actors().map(a=>a.meta_window).find(m=>m.get_id()==={cur['id']});"
            f"m.unmaximize(3);m.unminimize();m.move_resize_frame(false,{x},{y},{w},{h});m.activate(0)")
     else:
@@ -189,6 +223,8 @@ def place(x=300, y=150, w=1100, h=700):
 
 
 def shot(name):
+    if KWIN:
+        return vlib.shot(name)
     path = f"{OUT}/{name}.png"
     if X11:
         subprocess.run(["import", "-window", "root", "-depth", "8", f"PNG24:{path}"], check=True)
@@ -207,12 +243,16 @@ BACKDROP = ("import gi; gi.require_version('Gtk','3.0'); from gi.repository impo
             "w.set_default_size(1920,1080); w.show(); Gtk.main()")
 
 def start_desktop():
+    if KWIN:
+        return
     gset("org.gnome.desktop.interface", "color-scheme", "prefer-dark" if THEME == "dark" else "default")
     gset("org.gnome.desktop.interface", "enable-animations", "false")
     gset("org.gnome.desktop.background", "picture-options", "none")
     gset("org.gnome.desktop.background", "primary-color", "#ff00ff")
     gset("org.gnome.shell", "welcome-dialog-last-shown-version", "99")
     gset("org.gnome.shell", "enabled-extensions", "[]")
+    # a banner in the backdrop picture reads as something drawn around the window
+    gset("org.gnome.desktop.notifications", "show-banners", "false")
     if "--scale15" in FLAGS and GNOME:
         gset("org.gnome.mutter", "experimental-features", "['scale-monitor-framebuffer']")
     log = open(f"{OUT}/desktop.log", "w")
@@ -281,11 +321,14 @@ def start_app():
             f.write("# Chapter 1\n\nFirst line of the chapter.\n")
         argv.append(root)
     env = dict(os.environ, LAZULI_DATA_DIR=data, WEBKIT_INSPECTOR_HTTP_SERVER="127.0.0.1:19222")
+    if KWIN and "--xwayland" not in FLAGS:
+        env["GDK_BACKEND"] = "wayland"
     if "--xwayland" in FLAGS:
         env.pop("WAYLAND_DISPLAY")
         env["GDK_BACKEND"] = "x11"
-        env["DISPLAY"] = js("imports.gi.GLib.getenv('DISPLAY')")
-        env["XAUTHORITY"] = js("imports.gi.GLib.getenv('XAUTHORITY')") or ""
+        if GNOME:
+            env["DISPLAY"] = js("imports.gi.GLib.getenv('DISPLAY')")
+            env["XAUTHORITY"] = js("imports.gi.GLib.getenv('XAUTHORITY')") or ""
     log = open(f"{OUT}/app.log", "w")
     proc = subprocess.Popen(argv, env=env, stdout=log, stderr=log, start_new_session=True)
     for _ in range(90):
@@ -517,8 +560,167 @@ def control():
     sleep(1)
 
 
+# ---------------------------------------------------------------- look
+STRIPES = ("import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk, Gdk; "
+           "p=Gtk.CssProvider(); p.load_from_data(b'window{background-image:repeating-linear-gradient("
+           "45deg,#ff00ff 0,#ff00ff 6px,#00ffff 6px,#00ffff 12px)}'); "
+           "Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, 800); "
+           "w=Gtk.Window(title='Backdrop'); w.set_decorated(False); w.maximize(); w.show(); Gtk.main()")
+
+
+def scale(image):
+    if not KWIN:
+        return 1
+    return image[0] / float(vlib.kwin_script("PRINT(workspace.virtualScreenSize.width);")[-1])
+
+
+def probe(name, g, base):
+    """Compare a screenshot with the bare backdrop around and at the corners of the frame g (logical px)."""
+    path = shot(name)
+    img = load(path)
+    k = scale(img)
+    x, y, w, h = (round(v * k) for v in g)
+    W, H = img[0], img[1]
+
+    def same(px_, py):
+        return near(px(img, px_, py), px(base, px_, py), 8)
+
+    corners = {"top-left": (x, y, 1, 1), "top-right": (x + w - 1, y, -1, 1),
+               "bottom-left": (x, y + h - 1, 1, -1), "bottom-right": (x + w - 1, y + h - 1, -1, -1)}
+    clear = {n: next((d for d in range(40) if not same(cx + sx * d, cy + sy * d)), 40)
+             for n, (cx, cy, sx, sy) in corners.items()}
+    outside = []
+    for d in (1, 2, 4, 8, 16, 32):
+        for f in (.25, .5, .75):
+            outside += [(x - 1 - d, y + int(h * f)), (x + w + d, y + int(h * f)),
+                        (x + int(w * f), y - 1 - d), (x + int(w * f), y + h + d)]
+    # GNOME's top panel and its clock are not part of the backdrop
+    top = 0 if KWIN else 40
+    changed = [(a, b) for a, b in outside if 0 <= a < W and top <= b < H and not same(a, b)]
+    deep = max(1, round(4 * k))
+    at = {"left": (x, y + h // 2, 1, 0), "right": (x + w - 1, y + h // 2, -1, 0),
+          "top": (x + w // 3 * 2, y, 0, 1), "bottom": (x + w // 2, y + h - 1, 0, -1)}
+    edges = {n: (px(img, ex, ey), px(img, ex + dx * deep, ey + dy * deep)) for n, (ex, ey, dx, dy) in at.items()}
+    return k, clear, changed, edges
+
+
+def hairline(p0, inside):
+    if THEME == "light":
+        return near(p0, tuple(round(0.82 * c + 0.18 * i) for c, i in zip(inside, (16, 20, 28))))
+    return near(p0, tuple(round(0.4 * c) for c in inside))
+
+
+def judge(case, g, base, rounded=True, edged=True):
+    k, clear, changed, edges = probe(case, g, base)
+    if rounded:
+        # a 12px radius leaves 3.5px of backdrop along each corner diagonal
+        row(f"{case}: corners rounded and clear", all(2 * k <= v <= 6 * k for v in clear.values()), f"scale {k} clear {clear}")
+        row(f"{case}: nothing drawn outside", not changed, f"{len(changed)} changed points {changed[:6]}")
+    else:
+        row(f"{case}: corners square", all(v == 0 for v in clear.values()), clear)
+    if edged:
+        row(f"{case}: hairline on all four edges", all(hairline(*v) for v in edges.values()), edges)
+    else:
+        row(f"{case}: no hairline", all(near(*v) for v in edges.values()), edges)
+
+
+def frame_of(title):
+    w = next(w for w in windows() if title in w["title"])
+    return (w["x"], w["y"], w["w"], w["h"])
+
+
+def look(page, base):
+    place(200, 120, 1100, 700)
+    move(5, 5)
+    sleep(0.5)
+    print("window", win(), flush=True)
+    judge("window", geo(), base)
+
+    bx, by = bar_point()
+    move(bx, by)
+    sleep(0.2)
+    button(1, True)
+    for i in range(1, 9):
+        move(bx + 25 * i, by + 12 * i)
+        sleep(0.03)
+    shot("mid-drag")
+    button(1, False)
+    sleep(1.0)
+
+    place(200, 120, 1100, 700)
+    items = "[role=menubar] [role=menuitem]"
+    click(*centre(page, items, 0))
+    shot("menu")
+    tap_escape = lambda: page.eval("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+    tap_escape()
+    click(*centre(page, "[aria-label=Maximise]"))
+    move(5, 5)
+    sleep(0.8)
+    judge("maximised", geo(), base, rounded=False, edged=False)
+
+    place(200, 120, 1100, 700)
+    if KWIN:
+        vlib.kwin_script("workspace.slotWindowQuickTileLeft();")
+    elif GNOME:
+        tap("super", "left")
+    sleep(1.0)
+    move(1500, 900)
+    sleep(0.5)
+    judge("tiled", geo(), base)
+
+    place(100, 100, 1100, 700)
+    names = page.eval(f"[...document.querySelectorAll('{items}')].map(e=>e.textContent.trim())")
+    click(*centre(page, items, names.index("Help")))
+    r = page.eval("(()=>{const e=[...document.querySelectorAll('[role=menu] [role^=menuitem]')]"
+                  ".find(e=>e.textContent.includes('About'));const r=e.getBoundingClientRect();"
+                  "return [r.x+r.width/2,r.y+r.height/2]})()")
+    click(geo()[0] + r[0], geo()[1] + r[1])
+    sleep(2)
+    place(20, 120, 600, 600)
+    about = next(w for w in windows() if "About" in w["title"])
+    if KWIN:
+        kwin_window(about["id"], "const g = w.frameGeometry; w.frameGeometry = {x: 750, y: 200, width: g.width, height: g.height};"
+                    " workspace.activeWindow = w;")
+    else:
+        js(f"const m=global.get_window_actors().map(a=>a.meta_window).find(m=>m.get_id()==={about['id']});"
+           "const g=m.get_frame_rect();m.move_resize_frame(false,750,200,g.width,g.height);m.activate(0)")
+    sleep(0.8)
+    move(5, 5)
+    sleep(0.5)
+    judge("about", frame_of("About"), base)
+
+    # the probe has to be able to see a shadow: a decorated window of the same session must change pixels outside it
+    argv = ["kdialog", "--title", "Control", "--msgbox", "shadow control"] if KWIN else ["python3", "-c", CONTROL]
+    proc = subprocess.Popen(argv, env=dict(os.environ, GDK_BACKEND="x11" if X11 else "wayland"))
+    sleep(3)
+    for w in windows():
+        if w["title"] not in ("Control", "Backdrop"):
+            if KWIN:
+                kwin_window(w["id"], "w.minimized = true;")
+            else:
+                js(f"global.get_window_actors().map(a=>a.meta_window).find(m=>m.get_id()==={w['id']}).minimize()")
+    sleep(1)
+    move(5, 500)
+    _, _, changed, _ = probe("control", frame_of("Control"), base)
+    row("control: the probe sees a decorated window's shadow", "info", f"{len(changed)} changed points {changed[:6]}")
+    proc.kill()
+
+
 def main():
     start_desktop()
+    if "--look" in FLAGS:
+        backdrop = subprocess.Popen(["python3", "-c", STRIPES], env=dict(os.environ, GDK_BACKEND="x11" if X11 else "wayland"))
+        sleep(3)
+        move(5, 5)
+        base = load(shot("base"))
+        proc, page = start_app()
+        row("initial window", "info", win())
+        try:
+            look(page, base)
+        finally:
+            backdrop.kill()
+            os.killpg(proc.pid, 15)
+        return
     if "--control-first" in FLAGS:
         # rules out "the first window after the shell starts" as the cause of a modifier+drag failure
         control()
