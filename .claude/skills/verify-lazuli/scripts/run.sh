@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# usage: run.sh <Lazuli.AppImage> [--out DIR] [--release-dir DIR] [group ...]
+# Groups: setup text ime menus window binder edge dnd (default: all). Writes DIR/report.md, results.jsonl, shots/.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+bin=$(realpath "$1"); shift
+out=""; rel=""; groups=()
+while [ $# -gt 0 ]; do
+  case "$1" in --out) out=$2; shift 2;; --release-dir) rel=$2; shift 2;; *) groups+=("$1"); shift;; esac
+done
+out=${out:-/tmp/verify-lazuli-$(date +%Y%m%d-%H%M%S)}; mkdir -p "$out"; out=$(realpath "$out")
+vd=$(mktemp -d /tmp/verify-lazuli-vd.XXXXXX)
+: > "$out/results.jsonl"
+export VERIFY_BINARY="$bin" VERIFY_RELEASE_DIR="$rel" VERIFY_REPO="$(git -C "$here" rev-parse --show-toplevel)" OUT="$out" VD="$vd"
+# the raw binary: usr/bin/lazuli-desktop out of the same AppImage, run through its own AppRun so the bundled libraries load
+ex="$vd/extract"; mkdir -p "$ex"; (cd "$ex" && "$bin" --appimage-extract >/dev/null 2>&1) || true
+[ -x "$ex/squashfs-root/AppRun" ] && export VERIFY_RAW_BINARY="$ex/squashfs-root/AppRun"
+[ ${#groups[@]} -eq 0 ] && groups=(setup text ime menus window binder edge dnd)
+rc=0
+for g in "${groups[@]}"; do
+  # one fresh compositor per group: fcitx5 must only run for the ime group, a crash stays inside its group
+  im=""; [ "$g" = ime ] && im=/usr/bin/fcitx5
+  VD_TAG=$g VD_IM=$im "$here/vd.sh" "$here/session.py" "$g" || rc=1
+done
+python3 "$here/report.py" "$out" > "$out/report.md"
+echo "report: $out/report.md (vd exit $rc)"
