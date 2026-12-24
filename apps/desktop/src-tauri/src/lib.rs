@@ -10,6 +10,7 @@ pub mod shell;
 pub mod signals;
 pub mod webview_input;
 pub mod window_chrome;
+mod window_corners;
 pub mod window_geometry;
 
 use host::{
