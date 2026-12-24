@@ -23,7 +23,7 @@ Where would deepening modules make Lazuli easier to change and test, according t
 - [ ] `assets/077-architecture-review.html` holds the candidate cards the skill describes, with a recommendation strength and a top recommendation, and a short `assets/077-architecture-review.md` lists the candidates in plain text.
 - [ ] No code changes, and no proposed interfaces yet.
 
-## Resolution
+## Answer
 
 Architecture review done, advice only. 11 deepening candidates (2 Strong, 6 Worth exploring, 3 Speculative), in `assets/077-architecture-review.html` (md twin beside it). Top recommendation: candidate 1, one rulebook for Item kind, title and edit legality (TS copies core's name rules and has drifted: no control-character check where `names.rs:49` has one; `toLowerCase` where core uses fold). 076 findings not repeated. Decision report: `assets/077-architecture-review-of-the-codebase-report.md`. Council round 3: claude 8, gemini 9, APPROVE; gpt skipped. Declined minor: cite `IMAGE_EXT`/`DOCUMENT_EXT` lines in candidate 1 (already cited in the report).
 

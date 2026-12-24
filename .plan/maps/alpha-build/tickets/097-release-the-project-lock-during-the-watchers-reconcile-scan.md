@@ -22,7 +22,7 @@ Can the watcher scan the disk without holding the Project lock, and apply the re
 - [x] The change is made with the gates in `scripts/ci.ts` passing and no behaviour change except where a bug is named above.
 - [x] The line counts and risks above are re-checked against the code before editing; lines can drift by a few.
 
-## Resolution
+## Answer
 
 The watcher scans the disk without the Project lock and applies the result under a short lock. `Project` carries a `rev` counter bumped on every binder, hash-cache and Document-base write; `reconcile_apply` refuses a scan if `rev`, the binder or the index moved, and the watcher rescans up to three times, the last under the lock. Lock hold on 3000 files fell from about 406 ms to about 6 ms. Gates passed locally (fmt, clippy, 446 tests). Council round 3: claude 8, gemini 9, APPROVE. Report: [097 report](../assets/097-release-the-project-lock-during-the-watchers-reconcile-scan-report.md).
 

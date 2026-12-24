@@ -23,7 +23,7 @@ Can the menu bar keep one highlight, handle submenu hover and edges, preload sta
 - [x] Findings F30-F38 are fixed in the app (or each skipped one is named with the reason).
 - [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
 
-## Resolution
+## Answer
 
 Done on branch `t3/menu-bar-behaviour-091`. F30-F38 are fixed: one `data-active` highlight, a 150ms submenu grace, disabled rows with no hover, an armed fill, a popup that paints only after `menuState` loads (refreshed on mount, focus, project change and after each command), first-letter type-ahead, a 28px row token with SVG chevron and tabular kbd, popup and submenu fitting through `useMenuPointer` and `placeSubmenu`, and a dim fade. Council: two seats, round 2, claude 8, gemini 8. Report: [091-menu-bar-behaviour-report.md](../assets/091-menu-bar-behaviour-report.md).
 

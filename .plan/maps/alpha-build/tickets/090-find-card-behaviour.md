@@ -21,7 +21,7 @@ Can the Find card keep a stable count width with accessible text, show the repla
 - [x] Findings F08, F39-F45 are fixed in the app (or each skipped one is named with the reason).
 - [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
 
-## Resolution
+## Answer
 
 Done on branch `t3/find-card-behaviour-auto-mode`. All of F08 and F39-F45 are fixed in `findPanel.ts`, `findTheme.ts` and `findPanel.test.tsx`: tokenised 28px controls, a fixed 14ch tabular count, a debounced `role=status` announcement, snapping replace row, one focus language, `scrollMargins` for the lift (padding only as fallback), a stronger current-match fill, disabled buttons with no match and a "Replaced N" notice. Group-5 tokens moved to `:root`. Details in [the report](../assets/090-find-card-behaviour-report.md). Light and dark were checked with computed-style tests on Chromium; WebKit and Playwright did not run on this host.
 

@@ -22,7 +22,7 @@ Can the Binder context menu stay on screen, work from the keyboard, return focus
 - [x] Findings F12-F15 are fixed in the app (or each skipped one is named with the reason).
 - [x] Vitest and mocked Playwright tests cover the changes in the same commit; light and dark checked on a virtual display or localhost URL.
 
-## Resolution
+## Answer
 
 F12 (clamp via `contextMenuModel.fitContextMenu`, "+" menu fixed under its button), F13 (focus into menu, arrows/Home/End/type-ahead, Enter/Space, Escape/Tab return focus, Shift+F10 and ContextMenu key), F14 (opacity fade only, one `data-active` highlight, `:active`, closers for resize, blur, scroll, outside right-click) and F15 (nested Trash shows a disabled "Put Back (inside a trashed folder)"; Empty Trash disabled when empty) are all fixed in `ContextMenu.tsx`, `Binder.tsx`, `menu.css`. Council round 3: claude 8, gemini 9 (gpt skipped, no quota). Report: `assets/080-binder-context-menu-clamp-keyboard-nav-focus-return-and-nested-trash-menu-report.md`.
 
