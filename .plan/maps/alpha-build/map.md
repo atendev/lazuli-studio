@@ -185,6 +185,8 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [A save can merge over a half written file](./tickets/151-a-save-can-merge-over-a-half-written-file.md) — it could, and should not: a dirty save is now a Conflict when the file on disk is empty or has lost the base's end. A half written append still passes, and the watcher is unchanged.
 - [Window grows by the title bar height on GNOME Wayland](./tickets/152-window-grows-by-the-title-bar-height-on-gnome-wayland.md) — tao drops decorations after the window maps, so GNOME Wayland sized it 37 px too tall. Linux page windows are now built hidden, then shown.
 - [Super drag on GNOME X11](./tickets/153-super-drag-on-gnome-x11.md) — same cause: Mutter framed the decorated window and Super+drag failed. Building it hidden fixes it (10 of 10 launches).
+- [Square window corners without a compositor](./tickets/154-square-window-corners-without-a-compositor.md) — yes, corners are square and keep the 1px edge while GDK reports no compositor, and follow it being turned on or off.
+- [Size X11 windows by the screen DPI scale](./tickets/155-size-x11-windows-by-the-screen-dpi-scale.md) — on X11 windows are sized by GDK's text DPI / 96, capped to the work area, and saved in page pixels; About, Shortcuts, live DPI change and a second monitor are unchecked.
 
 ## Not yet specified
 

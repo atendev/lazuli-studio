@@ -10,12 +10,13 @@ pub mod shell;
 pub mod signals;
 pub mod webview_input;
 pub mod window_chrome;
+mod window_corners;
 pub mod window_geometry;
 
 use host::{
     ActionFailed, BinderChanged, DocumentChanged, DocumentMissing, FlushRequest, FlushTimedOut,
     MenuChosen, NewProjectRequested, OpenFailed, PrefsChanged, ProjectAttached, ProjectChanged,
-    ProjectFileInvalid, TauriHost,
+    ProjectFileInvalid, TauriHost, TextScale,
 };
 use shell::{ExitDecision, Shell};
 use std::path::PathBuf;
@@ -35,6 +36,33 @@ fn gdk_display_type() -> Option<String> {
 fn gdk_display_type() -> Option<String> {
     None
 }
+
+#[cfg(target_os = "linux")]
+fn screen_text_scale() -> f64 {
+    let dpi = gtk::gdk::Screen::default().map_or(-1.0, |screen| screen.resolution());
+    window_geometry::text_scale(gdk_display_type().as_deref(), dpi)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn screen_text_scale() -> f64 {
+    1.0
+}
+
+/// Keeps [`TextScale`] current when the desktop's text DPI changes while Lazuli runs.
+#[cfg(target_os = "linux")]
+fn watch_text_scale(app: &tauri::AppHandle) {
+    use gtk::glib::prelude::ObjectExt;
+    let Some(screen) = gtk::gdk::Screen::default() else {
+        return;
+    };
+    let app = app.clone();
+    screen.connect_notify_local(Some("resolution"), move |_, _| {
+        app.state::<TextScale>().set(screen_text_scale());
+    });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn watch_text_scale(_app: &tauri::AppHandle) {}
 
 /// Fixed at compile time, so the working directory cannot move it.
 #[cfg(any(debug_assertions, test))]
@@ -173,11 +201,11 @@ pub fn run() {
                     if window.is_fullscreen().unwrap_or(false) => {}
                 WindowEvent::Resized(size) => {
                     let logical = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
-                    shell.window_resized(
-                        window.label(),
-                        logical.width.round() as u32,
-                        logical.height.round() as u32,
+                    let (width, height) = window_geometry::page_size(
+                        (logical.width, logical.height),
+                        window.state::<TextScale>().get(),
                     );
+                    shell.window_resized(window.label(), width, height);
                 }
                 WindowEvent::Moved(at) => shell.window_moved(window.label(), at.x, at.y),
                 _ => {}
@@ -191,6 +219,8 @@ pub fn run() {
                 app.set_menu(menu)?;
                 app.manage(handles);
             }
+            app.manage(TextScale::new(screen_text_scale()));
+            watch_text_scale(app.handle());
             let host = Arc::new(TauriHost {
                 app: app.handle().clone(),
             });
