@@ -7,12 +7,13 @@ use crate::menu::{MenuState, Native};
 use crate::native_menu::MenuHandles;
 use crate::shell::{Outbox, Shell, ShellEvent, Target, WindowHost};
 use crate::window_chrome::{chrome, Kind, ABOUT, OWN_CHROME, SHORTCUTS};
-use crate::window_geometry::{place, Rect};
+use crate::window_geometry::{place, window_size, Rect};
 use lazuli_core::project::{Label, Status};
 use lazuli_core::{CoreError, Event};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -115,6 +116,24 @@ impl ProjectFileInvalid {
     }
 }
 
+/// [`text_scale`](crate::window_geometry::text_scale) as GTK last reported it. GTK answers only on the
+/// main thread, and windows are made off it too.
+pub struct TextScale(AtomicU64);
+
+impl TextScale {
+    pub fn new(scale: f64) -> Self {
+        TextScale(AtomicU64::new(scale.to_bits()))
+    }
+
+    pub fn set(&self, scale: f64) {
+        self.0.store(scale.to_bits(), Ordering::Relaxed);
+    }
+
+    pub fn get(&self) -> f64 {
+        f64::from_bits(self.0.load(Ordering::Relaxed))
+    }
+}
+
 /// The real windowing system and event bus. With `LAZULI_LOG_EVENTS` set, the document events and flush
 /// events are also written to stderr, one line each, so a script can check what the shell sent.
 pub struct TauriHost {
@@ -200,17 +219,31 @@ fn open_window(
     Ok(window)
 }
 
+impl TauriHost {
+    /// The size to give a window whose page should be `page` pixels.
+    fn window_size(&self, page: (u32, u32)) -> tauri::LogicalSize<f64> {
+        let area = self.app.primary_monitor().ok().flatten().map(|monitor| {
+            let size = monitor.work_area().size.to_logical(monitor.scale_factor());
+            (size.width, size.height)
+        });
+        let scale = self.app.state::<TextScale>().get();
+        let (width, height) = window_size(page, scale, area);
+        tauri::LogicalSize::new(f64::from(width), f64::from(height))
+    }
+}
+
 impl WindowHost for TauriHost {
     fn create_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
         let chrome = chrome(Kind::Main, OWN_CHROME);
-        let (w, h) = size.unwrap_or(chrome.size);
+        let size = self.window_size(size.unwrap_or(chrome.size));
         let mut builder = page_window(&self.app, label, "index.html")
             .title(title)
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
-            .inner_size(f64::from(w), f64::from(h));
-        if let Some((min_w, min_h)) = chrome.min_size {
-            builder = builder.min_inner_size(f64::from(min_w), f64::from(min_h));
+            .inner_size(size.width, size.height);
+        if let Some(min) = chrome.min_size {
+            let min = self.window_size(min);
+            builder = builder.min_inner_size(min.width, min.height);
         }
         match open_window(builder) {
             Ok(window) => {
@@ -224,8 +257,8 @@ impl WindowHost for TauriHost {
     fn update_window(&self, label: &str, title: &str, size: Option<(u32, u32)>) {
         if let Some(window) = self.app.get_webview_window(label) {
             let _ = window.set_title(title);
-            if let Some((w, h)) = size {
-                let _ = window.set_size(tauri::LogicalSize::new(f64::from(w), f64::from(h)));
+            if let Some(size) = size {
+                let _ = window.set_size(self.window_size(size));
             }
             let _ = window.set_focus();
         }
@@ -293,10 +326,8 @@ impl WindowHost for TauriHost {
                 )
             })
             .collect();
-        let physical = (
-            (f64::from(size.0) * scale) as u32,
-            (f64::from(size.1) * scale) as u32,
-        );
+        let size = self.window_size(size).to_physical::<u32>(scale);
+        let physical = (size.width, size.height);
         if let Some((x, y)) = place(Some(position), physical, &monitors) {
             let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
         }
@@ -309,11 +340,12 @@ impl WindowHost for TauriHost {
             return;
         }
         let chrome = chrome(Kind::About, OWN_CHROME);
+        let size = self.window_size(chrome.size);
         let builder = page_window(&self.app, ABOUT, "about")
             .title("About Lazuli")
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
-            .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
+            .inner_size(size.width, size.height)
             .resizable(false)
             .minimizable(false)
             .maximizable(false);
@@ -329,13 +361,14 @@ impl WindowHost for TauriHost {
             return;
         }
         let chrome = chrome(Kind::Shortcuts, OWN_CHROME);
-        let (min_w, min_h) = chrome.min_size.unwrap_or(chrome.size);
+        let size = self.window_size(chrome.size);
+        let min = self.window_size(chrome.min_size.unwrap_or(chrome.size));
         let builder = page_window(&self.app, SHORTCUTS, "shortcuts")
             .title("Keyboard Shortcuts")
             .decorations(chrome.decorations)
             .transparent(!chrome.decorations)
-            .inner_size(f64::from(chrome.size.0), f64::from(chrome.size.1))
-            .min_inner_size(f64::from(min_w), f64::from(min_h))
+            .inner_size(size.width, size.height)
+            .min_inner_size(min.width, min.height)
             .maximizable(false)
             .minimizable(false);
         if let Err(err) = open_window(builder) {

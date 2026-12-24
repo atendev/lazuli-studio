@@ -353,7 +353,8 @@ def state(page):
 def centre(page, selector, index=0):
     r = page.rect(selector, index)
     x, y, _, _ = geo()
-    return x + r["x"] + r["w"] / 2, y + r["y"] + r["h"] / 2
+    dpr = page.eval("devicePixelRatio") if X11 else 1
+    return x + (r["x"] + r["w"] / 2) * dpr, y + (r["y"] + r["h"] / 2) * dpr
 
 
 def bar_point():

@@ -30,6 +30,36 @@ pub fn display_reports_position(display_type: Option<&str>) -> bool {
     !display_type.is_some_and(|name| name.contains("Wayland"))
 }
 
+/// How much larger than its size in page pixels a window must be, so the page gets that many. On X11
+/// WebKit zooms the page by the screen's text DPI over 96, which GTK does not apply to window sizes.
+/// `dpi` is GDK's screen resolution, -1 when nothing set one.
+pub fn text_scale(display_type: Option<&str>, dpi: f64) -> f64 {
+    let x11 = display_type.is_some_and(|name| name.contains("X11"));
+    if x11 && dpi > 0.0 {
+        dpi / 96.0
+    } else {
+        1.0
+    }
+}
+
+/// The window size for a page size. An enlarged window is held inside `area`, the monitor's work area.
+pub fn window_size(page: (u32, u32), scale: f64, area: Option<(u32, u32)>) -> (u32, u32) {
+    let scaled = |side: u32| (f64::from(side) * scale).round() as u32;
+    let size = (scaled(page.0), scaled(page.1));
+    match area {
+        Some(area) if scale > 1.0 => (size.0.min(area.0), size.1.min(area.1)),
+        _ => size,
+    }
+}
+
+/// The page size inside a window, the reverse of [`window_size`].
+pub fn page_size(window: (f64, f64), scale: f64) -> (u32, u32) {
+    (
+        (window.0 / scale).round() as u32,
+        (window.1 / scale).round() as u32,
+    )
+}
+
 /// The part of a window's top edge that must sit on a monitor for the window to be grabbed.
 const STRIP_HEIGHT: i64 = 32;
 /// How much of the strip's width and height must be on one monitor.
@@ -100,6 +130,33 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn x11_text_dpi_scales_the_window() {
+        assert_eq!(text_scale(Some("GdkX11Display"), 144.0), 1.5);
+        assert_eq!(text_scale(Some("GdkX11Display"), -1.0), 1.0);
+        assert_eq!(text_scale(Some("GdkWaylandDisplay"), 144.0), 1.0);
+        assert_eq!(text_scale(None, 144.0), 1.0);
+    }
+
+    #[test]
+    fn a_scaled_window_stays_inside_the_work_area() {
+        let area = Some((1920, 1040));
+        assert_eq!(window_size((1100, 800), 1.5, area), (1650, 1040));
+        assert_eq!(window_size((480, 320), 1.5, area), (720, 480));
+        assert_eq!(window_size((1100, 800), 1.5, None), (1650, 1200));
+        assert_eq!(window_size((2000, 800), 1.0, area), (2000, 800));
+    }
+
+    #[test]
+    fn a_scaled_size_saves_as_the_page_size_it_came_from() {
+        for scale in [1.0, 1.25, 1.5, 1.875] {
+            for width in 480..600 {
+                let (window, _) = window_size((width, 320), scale, None);
+                assert_eq!(page_size((f64::from(window), 320.0), scale).0, width);
+            }
+        }
+    }
 
     const MAIN: Rect = Rect::new(0, 0, 1920, 1080);
     const LEFT: Rect = Rect::new(-1280, 0, 1280, 1024);
