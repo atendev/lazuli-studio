@@ -129,7 +129,7 @@ Linux and Windows only. Behaviour is in `docs/v010-scope.md`, and the boards are
 - Controls: minimise, maximise, close, each 42px wide and the full height of the bar, with a 16px line icon. Hover is `--lz-bg-hover`. Close on hover is `--lz-danger` with `--lz-text-on-danger`. Each has an accessible name, and the maximise button becomes Restore when the window is maximised.
 - An unfocused window dims the text and icons to `--lz-text-tertiary`.
 - With a dialog open the menu labels are at 45% opacity and don't respond. The scrim starts below the bar, so the name and controls look as usual.
-- The window has `--lz-radius-window` (12px) corners and the `--lz-window-edge` hairline, both removed when maximised or full screen. See [layout.md](foundations/layout.md) Window edge.
+- The window has `--lz-radius-window` (12px) corners and the `--lz-window-edge` hairline, both removed when maximised or full screen. Without a compositor the corners are square. See [layout.md](foundations/layout.md) Window edge.
 
 ## Command palette
 
