@@ -24,7 +24,7 @@ This covers Linux, and Windows later. On macOS the OS title bar, the traffic lig
 - **Windows.** Project windows and the start window have the menus and all three controls. The start window's title is "Lazuli". About and Keyboard Shortcuts have only a title and a close button, and Escape closes both.
 - **Moving and sizing.** Dragging any empty part of the bar or the name moves the window. Double-click maximises and restores. Edges and corners resize. About has a fixed size, and neither About nor Keyboard Shortcuts can be maximised. Snapping and tiling by the desktop keep working.
 - **Close button.** It takes the same path as File > Close Window, so unsaved text is written first.
-- **Edge.** Corners are square, with a 1px `--lz-border-strong` border drawn by the page. The border stays when the window is snapped or tiled, and goes when it is maximised or full screen.
+- **Edge.** Corners are rounded (`--lz-radius-window`, 12px), with an inset hairline (`--lz-window-edge`) drawn by the page. Where no compositor runs the corners are square and the hairline stays. Both stay when the window is snapped or tiled, and go when it is maximised or full screen. See [Window edge](../design-system/foundations/layout.md#window-edge).
 - **Right-click** on the bar does nothing. The editor keeps its own context menu.
 - **Window not focused.** The bar's text and controls dim to `--lz-text-tertiary`.
 - **Long Project names** end in an ellipsis. The tooltip and the OS window title (used by the taskbar) carry the full name. A Project or start window is never narrower than 480px, so the menus, the controls and a place to drag always fit. (The minimum was set in auto mode on 2026-12-13 and is not yet reviewed by the user.)
