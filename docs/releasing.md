@@ -44,8 +44,9 @@ An alpha is `v0.1.0-alpha.N`. The first release is `v0.1.0`. After it come `0.1.
 7. Watch the run in the Actions tab (workflow **Release**). It takes about 20 to 30 minutes on a cold cache.
 8. When all three jobs are green, open the draft under **Releases**. It must hold the `.AppImage`, the `.deb` and `SHA256SUMS`.
 9. Download the packages and run `sha256sum --check SHA256SUMS` next to them.
-10. Run the manual checklist on Arch (`docs/release-checklist.md`): IME, spellcheck, scrolling a 10k-word chapter in the AppImage, and light and dark.
-11. Edit the draft: replace its notes with `docs/releases/<version>.md` (what changed, known issues) and press **Publish release** yourself. Publishing is always a manual step.
+10. Run the `verify-lazuli` skill on the downloaded AppImage. Every release gets this run before it is published. Fix or accept each failing row first.
+11. Run what it could not cover of the manual checklist on Arch (`docs/release-checklist.md`): IME, spellcheck, scrolling a 10k-word chapter in the AppImage, and light and dark.
+12. Edit the draft: replace its notes with `docs/releases/<version>.md` (what changed, known issues) and press **Publish release** yourself. Publishing is always a manual step.
 
 ## When a run fails
 
