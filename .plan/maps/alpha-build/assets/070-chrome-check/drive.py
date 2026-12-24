@@ -353,7 +353,8 @@ def state(page):
 def centre(page, selector, index=0):
     r = page.rect(selector, index)
     x, y, _, _ = geo()
-    return x + r["x"] + r["w"] / 2, y + r["y"] + r["h"] / 2
+    dpr = page.eval("devicePixelRatio") if X11 else 1
+    return x + (r["x"] + r["w"] / 2) * dpr, y + (r["y"] + r["h"] / 2) * dpr
 
 
 def bar_point():
@@ -432,12 +433,43 @@ def border():
         else:
             ok = near(p0, tuple(round(0.4 * c) for c in p3)) and not near(p1, p3, 3)
         row(f"border: 1px on the {side}", ok, f"edge {p0} next {p1} inside {p3}")
-    img = load(path)
+    if TARGET == "openbox":
+        square_corners(path, "square")
+        return
+    clear_corners(path, "transparent")
+    if TARGET == "xfwm4":
+        for composited, label in ((False, "square after compositor stops"), (True, "transparent after compositor returns")):
+            sh("xfconf-query", "-c", "xfwm4", "-p", "/general/use_compositing", "-s", str(composited).lower())
+            sleep(3)
+            (clear_corners if composited else square_corners)(shot(f"window-composited-{composited}".lower()), label)
+
+
+def corners():
     x, y, w, h = geo()
-    for name, (cx, cy) in {"top-left": (x, y), "top-right": (x + w - 1, y), "bottom-left": (x, y + h - 1),
-                           "bottom-right": (x + w - 1, y + h - 1)}.items():
+    return {"top-left": (x, y, 1, 1), "top-right": (x + w - 1, y, -1, 1), "bottom-left": (x, y + h - 1, 1, -1),
+            "bottom-right": (x + w - 1, y + h - 1, -1, -1)}
+
+
+def clear_corners(path, label):
+    img = load(path)
+    for name, (cx, cy, _, _) in corners().items():
         c = px(img, cx, cy)
-        row(f"corner transparent: {name}", c[0] > 100 and c[2] > 100 and c[1] < 90, c)
+        row(f"corner {label}: {name}", c[0] > 100 and c[2] > 100 and c[1] < 90, c)
+
+
+def square_corners(path, label):
+    """The corner pixel is the window's own edge over what is just inside it, so neither black nor backdrop."""
+    img = load(path)
+    at = corners()
+    for name, (cx, cy, _, _) in at.items():
+        # the top left's neighbours can hold a menu's focus ring, so it borrows the top right's title bar
+        ix, iy, sx, sy = at["top-right" if name == "top-left" else name]
+        c, inside = px(img, cx, cy), px(img, ix + 3 * sx, iy + 3 * sy)
+        if THEME == "light":
+            want = tuple(round(0.82 * v + 0.18 * i) for v, i in zip(inside, (16, 20, 28)))
+        else:
+            want = tuple(round(0.4 * v) for v in inside)
+        row(f"corner {label}: {name}", near(c, want), f"corner {c} inside {inside}")
 
 
 RESIZE = {
