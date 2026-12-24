@@ -26,7 +26,7 @@ The scale uses a 4px base, with a 2px step for tight icon and text gaps.
 | `--lz-radius-window` | 12px | The app window's corners when it is not maximised or full screen |
 | `--lz-radius-full` | 999px | Pills, toggles |
 
-These are decided (074, approved). v0.1.0 had 4/6/10px and square window corners; [preview/index.html](../preview/index.html) keeps the before/after comparison.
+These are decided (074, approved). Before 074 the app had 4/6/10px and square window corners; [preview/index.html](../preview/index.html) keeps the before/after comparison.
 
 The step stays 2px between sizes so nested corners keep reading as one family. A menu is `lg` with a 6px inner padding and `sm` items: 6 + 6 = 12, so the item corners sit concentric with the menu's. A dialog is `lg` with 24px padding; at that distance the inner controls (`md`) read as separate objects, so they are not matched to it.
 
@@ -79,7 +79,7 @@ The editor can split vertically or horizontally into two panes. Each pane has it
 
 ## Window edge
 
-v0.1.0 drew a 1px `--lz-border-strong` frame round a window that was not maximised or full screen, with square corners. Against a dark desktop it read as a light grey outline.
+Before 074 the app drew a 1px `--lz-border-strong` frame round a window that was not maximised or full screen, with square corners. Against a dark desktop it read as a light grey outline.
 
 The window now has, in both themes, `--lz-radius-window` (12px) corners and `--lz-window-edge`: an inset hairline drawn on a layer above the page, so it never shifts the layout.
 
