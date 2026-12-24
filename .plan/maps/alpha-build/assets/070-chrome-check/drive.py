@@ -731,6 +731,10 @@ def main():
     proc, page = start_app()
     w = win()
     row("opened without a dialog", not page.eval("!!document.querySelector('[role=dialog]')"), w["title"])
+    if GNOME and X11:
+        # Mutter sets this on a window that was mapped decorated, which also loses it the Super+drag grabs
+        prop = sh("xprop", "-name", w["title"], "_MUTTER_NEEDS_FRAME")
+        row("mapped without a frame", "not found" in prop, prop.strip())
     size = page.eval("({inner:[innerWidth,innerHeight],dpr:devicePixelRatio,"
                      "dark:matchMedia('(prefers-color-scheme: dark)').matches,"
                      "bg:getComputedStyle(document.querySelector('.titlebar')).backgroundColor})")
@@ -746,7 +750,7 @@ def main():
             proc.wait(10)
             vlib.wait_for(lambda: not vlib.inspector_targets(), 20)
             proc, page = start_app()
-            row(f"size on launch {n}", "info", geo())
+            row(f"size on launch {n}", near(geo()[2:], (1000, 600), 0), geo())
         return
     if "--start" in FLAGS:
         return
