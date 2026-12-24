@@ -187,6 +187,7 @@ A runnable Lazuli v0.1.0: a native-Project desktop app on Tauri 2 with a Rust co
 - [Super drag on GNOME X11](./tickets/153-super-drag-on-gnome-x11.md) — same cause: Mutter framed the decorated window and Super+drag failed. Building it hidden fixes it (10 of 10 launches).
 - [Square window corners without a compositor](./tickets/154-square-window-corners-without-a-compositor.md) — yes, corners are square and keep the 1px edge while GDK reports no compositor, and follow it being turned on or off.
 - [Size X11 windows by the screen DPI scale](./tickets/155-size-x11-windows-by-the-screen-dpi-scale.md) — on X11 windows are sized by GDK's text DPI / 96, capped to the work area, and saved in page pixels; About, Shortcuts, live DPI change and a second monitor are unchecked.
+- [Update the scope page on window corners](./tickets/157-update-the-scope-page-on-window-corners.md) — the scope page says corners are rounded at 12px, square without a compositor; the unpublished v0.1.0 draft lacks the square-corner fix.
 
 ## Not yet specified
 
