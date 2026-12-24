@@ -196,6 +196,7 @@ fn open_window(
         return builder.build();
     }
     let window = builder.visible(false).build()?;
+    crate::window_corners::follow_compositor(&window);
     window.show()?;
     Ok(window)
 }
